@@ -8,6 +8,7 @@ export default class UsuarioEnt extends Base {
 	#usu_senha;
 
 	constructor(usu_id, usu_nome, usu_email, usu_senha) {
+		super();
 		this.#usu_id = usu_id;
 		this.#usu_nome = usu_nome;
 		this.#usu_email = usu_email;
