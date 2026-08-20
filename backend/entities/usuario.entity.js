@@ -7,6 +7,13 @@ export default class UsuarioEnt extends Base {
 	//senhas deveram ser armazenadas com criptografia via bcrypt
 	#usuario_senha;
 
+	constructor(usuario_id, usuario_nome, usuario_email,usuario_senha){
+		this.#usuario_id = usuario_id;
+		this.#usuario_nome = usuario_nome
+		this.#usuario_email = usuario_email
+		this.#usuario_senha = usuario_senha;
+	}
+
 	get usuario_id() {
 		return this.#usuario_id;
 	}
