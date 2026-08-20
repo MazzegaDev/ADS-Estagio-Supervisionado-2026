@@ -1,0 +1,32 @@
+create table Usuario(
+	usu_id int not null auto_increment,
+    usu_nome varchar(100) not null,
+    usu_email varchar(100) not null unique,
+    usu_senha varchar(255) not null,
+	primary key(usu_id)
+);
+
+create table Paciente(
+	pac_id int not null auto_increment,
+	pac_nome varchar(100) not null,
+	pac_sobrenome varchar(100) not null,
+	pac_telefone varchar(30) not null,
+	pac_cpf varchar(14) not null unique,
+	pac_sexo varchar(30) not null,
+	pac_dataDeCadastro datetime not null,
+	pac_status boolean default true,
+    primary key(pac_id)
+);
+
+create table Profissional(
+	prof_id int not null auto_increment,
+	prof_nome varchar(100) not null,
+	prof_dataCadastro datetime,
+	prof_status boolean default true,
+	usu_id int not null unique, 
+    primary key(prof_id),
+    constraint fk_usu_id 
+    foreign key(usu_id) 
+    references Usuario(usu_id)
+    on delete cascade
+);
