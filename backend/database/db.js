@@ -12,9 +12,11 @@ export default class Database {
 
 	constructor() {
 		this.#conexao = mysql.createPool({
-			host: "", //endereço do nosso banco de dados na nuvem
-			database: "", //nome do banco
-			user: "", // senha do banco
+			host: process.env.DB_HOST,
+			port: process.env.DB_PORT,
+			database: process.env.DB_NAME,
+			user: process.env.DB_USER,
+			password: process.env.DB_PASSWORD,
 		});
 	}
 
