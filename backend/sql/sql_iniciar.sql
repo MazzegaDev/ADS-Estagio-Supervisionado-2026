@@ -1,8 +1,8 @@
 create table Usuario(
 	usu_id int not null auto_increment,
-    usu_nome varchar(100) not null,
-    usu_email varchar(100) not null unique,
-    usu_senha varchar(255) not null,
+   su_nome varchar(100) not null,
+   usu_email varchar(100) not null unique,
+   usu_senha varchar(255) not null,
 	primary key(usu_id)
 );
 
@@ -15,7 +15,7 @@ create table Paciente(
 	pac_sexo varchar(30) not null,
 	pac_dataDeCadastro datetime not null,
 	pac_status boolean default true,
-    primary key(pac_id)
+   primary key(pac_id)
 );
 
 create table Profissional(
@@ -24,9 +24,16 @@ create table Profissional(
 	prof_dataCadastro datetime,
 	prof_status boolean default true,
 	usu_id int not null unique, 
-    primary key(prof_id),
-    constraint fk_usu_id 
-    foreign key(usu_id) 
-    references Usuario(usu_id)
-    on delete cascade
+   primary key(prof_id),
+   constraint fk_usu_id 
+   foreign key(usu_id) 
+   references Usuario(usu_id)
+   on delete cascade
+);
+
+create table Servico(
+	serv_id int not null auto_increment,
+	serv_nome varchar(100) not null,
+	serv_preco decimal(10,2) not null,
+	primary key(serv_id)
 );
