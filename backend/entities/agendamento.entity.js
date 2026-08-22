@@ -13,7 +13,7 @@ export default class AgendamentoEnt extends Base {
 		this.#agen_diaAgendamento = agen_diaAgendamento;
 		this.#agen_horaAgendamento = agen_horaAgendamento;
 		this.#agen_status = agen_status;
-		this.#prof_id = prof_id
+		this.#prof_id = prof_id;
 	}
 
 	get agen_id() {
@@ -32,7 +32,7 @@ export default class AgendamentoEnt extends Base {
 		return this.#agen_status;
 	}
 
-	get prof_id(){
+	get prof_id() {
 		return this.#prof_id;
 	}
 
@@ -52,7 +52,7 @@ export default class AgendamentoEnt extends Base {
 		this.#agen_status = agen_status;
 	}
 
-	set prof_id(prof_id){
+	set prof_id(prof_id) {
 		this.#prof_id = prof_id;
 	}
 }
