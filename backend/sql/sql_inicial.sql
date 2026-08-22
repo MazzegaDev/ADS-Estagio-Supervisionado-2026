@@ -62,3 +62,22 @@ create table Avaliacao(
 	constraint fk_agen_id foreign key(agen_id) references Agendamento(agen_id),
 	constraint fk_pac_id foreign key(pac_id) references Paciente(pac_id)
 )
+
+create table Atendimento(
+	ate_id int not null auto_increment,
+	ate_dataAtendimento datetime not null,
+	ate_horaInicio datetime not null,
+	ate_horaFim datetime,
+	primary key(ate_id),
+
+	pac_id int not null,
+	constraint fk_pac_id foreign key(pac_id) references Paciente(pac_id),
+	ava_id int not null,
+	constraint fk_ava_id foreign key(ava_id) references Avaliacao(ava_id),
+	agen_id int not null,
+	constraint fk_agen_id foreign key(agen_id) references Agendamento(agen_id),
+	prof_id int not null,
+	constraint fk_prof_id foreign key(prof_id) references Profissional(prof_id)
+
+
+)
