@@ -3,6 +3,7 @@ create table Usuario(
    su_nome varchar(100) not null,
    usu_email varchar(100) not null unique,
    usu_senha varchar(255) not null,
+	usu_adm boolean default true,
 	primary key(usu_id)
 );
 
