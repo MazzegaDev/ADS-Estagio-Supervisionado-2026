@@ -5,14 +5,18 @@ export default class AvaliacaoEnt extends Base {
 	#ava_desc;
 	#ava_observacao;
 	#ava_dataAvalicao;
-	#agen_id;
-	constructor(ava_id, ava_desc, ava_observacao, ava_dataAvaliacao, agen_id) {
+
+	#agen_id; //Agendamento
+	#pac_id; //Paciente
+
+	constructor(ava_id, ava_desc, ava_observacao, ava_dataAvaliacao, agen_id, pac_id) {
 		super();
 		this.#ava_id = ava_id;
 		this.#ava_desc = ava_desc;
 		this.#ava_observacao = ava_observacao;
 		this.#ava_dataAvalicao = ava_dataAvaliacao;
 		this.#agen_id = agen_id;
+		this.#pac_id = pac_id;
 	}
 
 	get ava_id() {
@@ -29,6 +33,10 @@ export default class AvaliacaoEnt extends Base {
 
 	get ava_dataAvaliacao() {
 		return this.#ava_dataAvalicao;
+	}
+
+	get pac_id() {
+		return this.#pac_id;
 	}
 
 	get agen_id() {
@@ -50,8 +58,12 @@ export default class AvaliacaoEnt extends Base {
 	set ava_dataAvaliacao(ava_dataAvaliacao) {
 		this.#ava_dataAvalicao = ava_dataAvaliacao;
 	}
-	
+
 	set agen_id(agen_id) {
 		this.#agen_id = agen_id;
+	}
+
+	set pac_id(pac_id) {
+		this.#pac_id = pac_id;
 	}
 }
