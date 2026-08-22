@@ -5,13 +5,15 @@ export default class AgendamentoEnt extends Base {
 	#agen_diaAgendamento;
 	#agen_horaAgendamento;
 	#agen_status; //Agendado, EmAvaliacao, Finalizado, Cancelado
+	#prof_id;
 
-	constructor(agen_id, agen_diaAgendamento, agen_horaAgendamento, agen_status) {
+	constructor(agen_id, agen_diaAgendamento, agen_horaAgendamento, agen_status, prof_id) {
 		super();
 		this.#agen_id = agen_id;
 		this.#agen_diaAgendamento = agen_diaAgendamento;
 		this.#agen_horaAgendamento = agen_horaAgendamento;
 		this.#agen_status = agen_status;
+		this.#prof_id = prof_id
 	}
 
 	get agen_id() {
@@ -30,6 +32,10 @@ export default class AgendamentoEnt extends Base {
 		return this.#agen_status;
 	}
 
+	get prof_id(){
+		return this.#prof_id;
+	}
+
 	set agen_id(agen_id) {
 		this.#agen_id = agen_id;
 	}
@@ -44,5 +50,9 @@ export default class AgendamentoEnt extends Base {
 
 	set agen_status(agen_status) {
 		this.#agen_status = agen_status;
+	}
+
+	set prof_id(prof_id){
+		this.#prof_id = prof_id;
 	}
 }
