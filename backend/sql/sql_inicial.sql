@@ -37,3 +37,27 @@ create table Servico(
 	serv_preco decimal(10,2) not null,
 	primary key(serv_id)
 );
+
+create table Agendamento(
+	agen_id int not null auto_increment,
+	agen_diaAgendamento datetime not null,
+	agen_dataAgendamento datetime not null,
+	agen_status enum("Agendado", "Finalizado", "Cancelado") not null,
+	prof_id int not null,
+	pac_id int not null,
+	primary key(agen_id),
+	constraint fk_prof_id foreign key(prof_id) references Profissional(prof_id),
+	constraint fk_pac_id foreign key(pac_id) references Paciente(pac_id)
+)
+
+create table Avaliacao(
+	ava_id int not null auto_increment,
+	ava_desc varchar(150) not null,
+	ava_observacao varchar(150) not null,
+	ava_dataAvaliacao datetime not null,
+	agen_id int not null,
+	pac_id int not null,
+	primary key(ava_id),
+	constraint fk_agen_id foreign key(agen_id) references Agendamento(agen_id),
+	constraint fk_pac_id foreign key(pac_id) references Paciente(pac_id)
+)
