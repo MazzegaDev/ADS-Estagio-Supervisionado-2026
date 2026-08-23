@@ -5,11 +5,20 @@ export default class AgendamentoEnt extends Base {
 	#agen_diaAgendamento;
 	#agen_horaAgendamento;
 	#agen_status; //Agendado, EmAvaliacao, Finalizado, Cancelado
+	#agen_tipo; //Agendamento, ReAgendamento
 
 	#prof_id; //Profissional
 	#pac_id; //Paciente
 
-	constructor(agen_id, agen_diaAgendamento, agen_horaAgendamento, agen_status, prof_id, pac_id) {
+	constructor(
+		agen_id,
+		agen_diaAgendamento,
+		agen_horaAgendamento,
+		agen_status,
+		prof_id,
+		pac_id,
+		agen_tipo,
+	) {
 		super();
 		this.#agen_id = agen_id;
 		this.#agen_diaAgendamento = agen_diaAgendamento;
@@ -17,6 +26,7 @@ export default class AgendamentoEnt extends Base {
 		this.#agen_status = agen_status;
 		this.#prof_id = prof_id;
 		this.#pac_id = pac_id;
+		this.#agen_tipo = agen_tipo;
 	}
 
 	get agen_id() {
@@ -43,6 +53,10 @@ export default class AgendamentoEnt extends Base {
 		return this.#pac_id;
 	}
 
+	get agen_tipo(){
+		return this.#agen_tipo;
+	}
+
 	set agen_id(agen_id) {
 		this.#agen_id = agen_id;
 	}
@@ -65,5 +79,9 @@ export default class AgendamentoEnt extends Base {
 
 	set pac_id(pac_id) {
 		this.#pac_id = pac_id;
+	}
+
+	set agen_tipo(agen_tipo){
+		this.#agen_tipo = agen_tipo;
 	}
 }
