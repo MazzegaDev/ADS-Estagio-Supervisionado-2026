@@ -44,6 +44,7 @@ create table Agendamento(
 	agen_diaAgendamento datetime not null,
 	agen_dataAgendamento datetime not null,
 	agen_status enum("Agendado", "Finalizado", "Cancelado") not null,
+	agen_tipo enum("Agendamento", "ReAgendamento") not null default "Agendamento";
 	prof_id int not null,
 	pac_id int not null,
 	primary key(agen_id),
