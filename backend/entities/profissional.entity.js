@@ -3,16 +3,14 @@ import Base from "./base.entity";
 export default class ProfissionalEnt extends Base {
 	#prof_id;
 	#prof_nome;
-	#prof_dataCadastro;
-	#prof_status;
+	#prof_telefone;
 	#usu_id;
 
-	constructor(prof_id, prof_nome, prof_dataCadastro, prof_status, usu_id) {
+	constructor(prof_id, prof_nome, prof_telefone, usu_id) {
 		super();
 		this.#prof_id = prof_id;
 		this.#prof_nome = prof_nome;
-		this.#prof_dataCadastro = prof_dataCadastro;
-		this.#prof_status = prof_status;
+		this.#prof_telefone = prof_telefone;
 		this.#usu_id = usu_id;
 	}
 
@@ -24,12 +22,8 @@ export default class ProfissionalEnt extends Base {
 		return this.#prof_nome;
 	}
 
-	get prof_dataCadastro() {
-		return this.#prof_dataCadastro;
-	}
-
-	get prof_status() {
-		return this.#prof_status;
+	get prof_telefone() {
+		return this.#prof_telefone;
 	}
 
 	get usu_id() {
@@ -44,12 +38,8 @@ export default class ProfissionalEnt extends Base {
 		this.#prof_nome = prof_nome;
 	}
 
-	set prof_dataCadastro(prof_dataCadastro) {
-		this.#prof_dataCadastro = prof_dataCadastro;
-	}
-
-	set prof_status(prof_status) {
-		this.#prof_status = prof_status;
+	set prof_telefone(prof_telefone) {
+		this.#prof_telefone = prof_telefone;
 	}
 
 	set usu_id(usu_id) {
