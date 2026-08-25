@@ -2,17 +2,17 @@ import Base from "./base.entity";
 
 export default class RetornoEnt extends Base {
 	#ret_id;
-	#ret_diaRetorno;
-	#ret_horaRetorno;
+	#ret_dataRetorno;
+	#ret_observacoes;
 
 	#ate_id; //Atendimento que esse retorno é vinculado
 	#pac_id; //Paciente que foi nesse retorno
 
-	constructor(ret_id, ret_diaRetorno, ret_horaRetorno, ate_id, pac_id) {
+	constructor(ret_id, ret_dataRetorno, ret_observacoes, ate_id, pac_id) {
 		super();
 		this.#ret_id = ret_id;
-		this.#ret_diaRetorno = ret_diaRetorno;
-		this.#ret_horaRetorno = ret_horaRetorno;
+		this.#ret_dataRetorno = ret_dataRetorno;
+		this.#ret_observacoes = ret_observacoes;
 		this.#ate_id = ate_id;
 		this.#pac_id = pac_id;
 	}
@@ -24,18 +24,18 @@ export default class RetornoEnt extends Base {
 		this.#ret_id = ret_id;
 	}
 
-	get ret_diaRetorno() {
-		return this.#ret_diaRetorno;
+	get ret_dataRetorno() {
+		return this.#ret_dataRetorno;
 	}
-	set ret_diaRetorno(ret_diaRetorno) {
-		this.#ret_diaRetorno = ret_diaRetorno;
+	set ret_dataRetorno(ret_dataRetorno) {
+		this.#ret_dataRetorno = ret_dataRetorno;
 	}
 
-	get ret_horaRetorno() {
-		return this.#ret_horaRetorno;
+	get ret_observacoes() {
+		return this.#ret_observacoes;
 	}
-	set ret_horaRetorno(ret_horaRetorno) {
-		this.#ret_horaRetorno = ret_horaRetorno;
+	set ret_observacoes(ret_observacoes) {
+		this.#ret_observacoes = ret_observacoes;
 	}
 
 	get ate_id() {

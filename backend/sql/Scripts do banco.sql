@@ -96,7 +96,12 @@ CREATE TABLE retorno (
     dataRetorno DATETIME NOT NULL,
     observacoes TEXT,
     atendimento_id INT NOT NULL,
+    paciente_id INT NOT NULL,
+    
     CONSTRAINT fk_retorno_atendimento FOREIGN KEY (atendimento_id) REFERENCES atendimento(id)
+    
+    CONSTRAINT fk_retorno_paciente FOREIGN KEY (paciente_id) REFERENCES paciente(id)
+    
 );
 
 CREATE TABLE progressao (
