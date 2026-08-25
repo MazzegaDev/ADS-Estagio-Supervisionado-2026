@@ -6,15 +6,17 @@ export default class UsuarioEnt extends Base {
 	#usu_email;
 	//senhas deveram ser armazenadas com criptografia via bcrypt
 	#usu_senha;
-	#usu_adm;
+	#usu_perfil;
+	#usu_ativo;
 
-	constructor(usu_id, usu_nome, usu_email, usu_senha, usu_adm) {
+	constructor(usu_id, usu_nome, usu_email, usu_senha, usu_perfil, usu_ativo) {
 		super();
 		this.#usu_id = usu_id;
 		this.#usu_nome = usu_nome;
 		this.#usu_email = usu_email;
 		this.#usu_senha = usu_senha;
-		this.#usu_adm = usu_adm;
+		this.#usu_perfil = usu_perfil;
+		this.#usu_ativo = usu_ativo;
 	}
 
 	get usu_id() {
@@ -33,8 +35,12 @@ export default class UsuarioEnt extends Base {
 		return this.#usu_senha;
 	}
 
-	get usu_adm() {
-		return this.#usu_adm;
+	get usu_perfil() {
+		return this.#usu_perfil;
+	}
+
+	get usu_ativo() {
+		return this.#usu_ativo;
 	}
 
 	set usu_id(usu_id) {
@@ -53,7 +59,11 @@ export default class UsuarioEnt extends Base {
 		this.#usu_senha = usu_senha;
 	}
 
-	set usu_adm(usu_adm) {
-		this.#usu_adm = usu_adm;
+	set usu_perfil(usu_perfil) {
+		this.#usu_perfil = usu_perfil;
+	}
+
+	set usu_ativo(usu_ativo) {
+		this.#usu_ativo = usu_ativo;
 	}
 }
