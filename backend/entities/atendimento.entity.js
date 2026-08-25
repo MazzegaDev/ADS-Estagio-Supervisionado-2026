@@ -2,96 +2,78 @@ import Base from "./base.entity";
 
 export default class AtendimentoEnt extends Base {
 	#ate_id;
-	#ate_dataAtendimento;
-	#hora_inicio;
-	#hora_fim;
+	#ate_dataHoraInicio;
+	#ate_dataHoraFim;
+	#ate_observacoes;
 
-	#pac_id; //Paciente que foi atendido
-	#ava_id; //Avaliacao do paciente que foi usada
-	#agen_id; //Agendamento que deu origem ao atendimento
-	#prof_id; //Profissional que realizou o atendimento
+	#agen_id;
+	#pac_id;
+	#prof_id;
 
 	constructor(
 		ate_id,
-		ate_dataAtendimento,
-		hora_inicio,
-		hora_fim,
-		pac_id,
-		ava_id,
+		ate_dataHoraInicio,
+		ate_dataHoraFim,
+		ate_observacoes,
 		agen_id,
+		pac_id,
 		prof_id,
 	) {
 		super();
 		this.#ate_id = ate_id;
-		this.#ate_dataAtendimento = ate_dataAtendimento;
-		this.#hora_inicio = hora_inicio;
-		this.#hora_fim = hora_fim;
-		this.#pac_id = pac_id;
-		this.#ava_id = ava_id;
+		this.#ate_dataHoraInicio = ate_dataHoraInicio;
+		this.#ate_dataHoraFim = ate_dataHoraFim;
+		this.#ate_observacoes = ate_observacoes;
 		this.#agen_id = agen_id;
+		this.#pac_id = pac_id;
 		this.#prof_id = prof_id;
 	}
 
 	get ate_id() {
 		return this.#ate_id;
 	}
-
 	set ate_id(ate_id) {
 		this.#ate_id = ate_id;
 	}
 
-	get ate_dataAtendimento() {
-		return this.#ate_dataAtendimento;
+	get ate_dataHoraInicio() {
+		return this.#ate_dataHoraInicio;
+	}
+	set ate_dataHoraInicio(ate_dataHoraInicio) {
+		this.#ate_dataHoraInicio = ate_dataHoraInicio;
 	}
 
-	set ate_dataAtendimento(ate_dataAtendimento) {
-		this.#ate_dataAtendimento = ate_dataAtendimento;
+	get ate_dataHoraFim() {
+		return this.#ate_dataHoraFim;
+	}
+	set ate_dataHoraFim(ate_dataHoraFim) {
+		this.#ate_dataHoraFim = ate_dataHoraFim;
 	}
 
-	get hora_inicio() {
-		return this.#hora_inicio;
+	get ate_observacoes() {
+		return this.#ate_observacoes;
 	}
-
-	set hora_inicio(hora_inicio) {
-		this.#hora_inicio = hora_inicio;
-	}
-
-	get hora_fim() {
-		return this.#hora_fim;
-	}
-
-	set hora_fim(hora_fim) {
-		this.#hora_fim = hora_fim;
-	}
-
-	get pac_id() {
-		return this.#pac_id;
-	}
-
-	set pac_id(pac_id) {
-		this.#pac_id = pac_id;
-	}
-
-	get ava_id() {
-		return this.#ava_id;
-	}
-
-	set ava_id(ava_id) {
-		this.#ava_id = ava_id;
+	set ate_observacoes(ate_observacoes) {
+		this.#ate_observacoes = ate_observacoes;
 	}
 
 	get agen_id() {
 		return this.#agen_id;
 	}
-
 	set agen_id(agen_id) {
 		this.#agen_id = agen_id;
+	}
+
+	get pac_id() {
+		return this.#pac_id;
+	}
+	set pac_id(pac_id) {
+		this.#pac_id = pac_id;
 	}
 
 	get prof_id() {
 		return this.#prof_id;
 	}
-
 	set prof_id(prof_id) {
 		this.#prof_id = prof_id;
 	}

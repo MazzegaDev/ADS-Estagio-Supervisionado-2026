@@ -82,7 +82,13 @@ CREATE TABLE atendimento (
     dataHoraFim DATETIME,
     observacoes TEXT,
     agendamento_id INT NOT NULL,
+    paciente_id INT NOT NULL,
+    profissional_id INT NOT NULL,
     CONSTRAINT fk_atendimento_agendamento FOREIGN KEY (agendamento_id) REFERENCES agendamento(id)
+
+    CONSTRAINT fk_atendimento_paciente FOREIGN KEY (paciente_id) REFERENCES paciente(id)
+
+    CONSTRAINT fk_atendimento_profissional FOREIGN KEY (profissional_id) REFERENCES profissional(id)
 );
 
 CREATE TABLE retorno (
