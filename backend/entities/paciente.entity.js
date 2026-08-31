@@ -1,6 +1,6 @@
 import Base from "./base.entity";
 
-export default class PacienteEntity {
+export default class PacienteEntity extends Base {
 	#pac_id;
 	#pac_nome;
 	#pac_cpf;
