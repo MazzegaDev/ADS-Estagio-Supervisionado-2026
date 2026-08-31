@@ -1,0 +1,69 @@
+import Base from "./base.entity";
+
+export default class AtendimentoEntity extends Base {
+	#ate_id;
+	#ate_horarioInicio;
+	#ate_horarioFim;
+	#ate_observacoes;
+	#ate_tipo; //CONSULTA, RETORNO
+
+	#age_id;
+
+	constructor(ate_id, ate_horarioInicio, ate_horarioFim, ate_observacoes, ate_tipo, age_id) {
+		super();
+		this.#ate_id = ate_id;
+		this.#ate_horarioInicio = ate_horarioInicio;
+		this.#ate_horarioFim = ate_horarioFim;
+		this.#ate_observacoes = ate_observacoes;
+		this.#ate_tipo = ate_tipo;
+		this.#age_id = age_id;
+	}
+
+	get ate_id() {
+		return this.#ate_id;
+	}
+
+	set ate_id(ate_id) {
+		this.#ate_id = ate_id;
+	}
+
+	get ate_horarioInicio() {
+		return this.#ate_horarioInicio;
+	}
+
+	set ate_horarioInicio(ate_horarioInicio) {
+		this.#ate_horarioInicio = ate_horarioInicio;
+	}
+
+	get ate_horarioFim() {
+		return this.#ate_horarioFim;
+	}
+
+	set ate_horarioFim(ate_horarioFim) {
+		this.#ate_horarioFim = ate_horarioFim;
+	}
+
+	get ate_observacoes() {
+		return this.#ate_observacoes;
+	}
+
+	set ate_observacoes(ate_observacoes) {
+		this.#ate_observacoes = ate_observacoes;
+	}
+
+	get ate_tipo() {
+		return this.#ate_tipo;
+	}
+
+	set ate_tipo(ate_tipo) {
+		this.#ate_tipo = ate_tipo;
+	}
+
+	get age_id() {
+		return this.#age_id;
+	}
+
+	set age_id(age_id) {
+		this.#age_id = age_id;
+	}
+}
