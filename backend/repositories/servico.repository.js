@@ -43,7 +43,7 @@ export default class ServicoRepository {
 		const rows = await this.#db.ExecutaComando(sql, values);
 
 		//Verifica se o sql retornou algo
-		if (rows.length() > 0) {
+		if (rows.length > 0) {
 			//Retorna um array apenas com uma posição [0]
 			const row = rows[0];
 

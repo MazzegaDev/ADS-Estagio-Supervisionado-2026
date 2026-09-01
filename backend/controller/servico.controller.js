@@ -14,6 +14,7 @@ export default class ServicoController {
 
 			return res.status(201).json({ msg: "Serviço cadastrado", servico });
 		} catch (error) {
+			console.log(error);
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -30,6 +31,8 @@ export default class ServicoController {
 
 			return res.status(200).json(servicos);
 		} catch (error) {
+			console.log(error);
+
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -47,6 +50,8 @@ export default class ServicoController {
 
 			return res.status(200).json(servico);
 		} catch (error) {
+			console.log(error);
+
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -64,6 +69,8 @@ export default class ServicoController {
 
 			return res.status(200).json({ msg: "Dados do serviço atualizado", servico });
 		} catch (error) {
+			console.log(error);
+
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -81,6 +88,8 @@ export default class ServicoController {
 
 			return res.status(200).json({ msg: "Serviço deletado" });
 		} catch (error) {
+			console.log(error);
+
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
