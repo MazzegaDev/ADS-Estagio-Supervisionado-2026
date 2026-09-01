@@ -1,5 +1,6 @@
 import ServicoRepository from "../repositories/servico.repository";
 import ServicoEntity from "../entities/servico.entity";
+import AppError from "../exceptions/appError.middleware";
 
 const timeRegex = /^\d{2}:[0-5]\d$/;
 /*
@@ -19,13 +20,13 @@ export default class ServicoService {
 		let { serv_nome, serv_duracao, serv_valor } = servicoData;
 
 		if (!serv_nome?.trim()) {
-			throw new Error("Informe um nome para o serviço");
+			throw new AppError("Informe um nome para o serviço", 400);
 		}
 		if (!timeRegex.test(serv_duracao)) {
-			throw new Error("Informe uma duração media para o serviço");
+			throw new AppError("Informe uma duração media para o serviço", 400);
 		}
 		if (serv_valor <= 0) {
-			throw new Error("O valor do serviço deve ser maior que R$0");
+			throw new AppError("O valor do serviço deve ser maior que R$0", 400);
 		}
 
 		//Estruturação dos dados em ServicoEntity
@@ -36,17 +37,17 @@ export default class ServicoService {
 
 		//Verificando
 		if (!servico) {
-			throw new Error("Não foi possivel cadastrar o serviço");
+			throw new AppError("Não foi possivel cadastrar o serviço", 500);
 		}
 
-		return;
+		return servico;
 	}
 
 	async consultar() {
 		const servicos = await this.#serv_repo.consultar();
 
 		if (!servicos?.length) {
-			throw new Error("Nenhum serviço foi encontrado");
+			throw new AppError("Nenhum serviço foi encontrado", 404);
 		}
 
 		return servicos;
@@ -56,7 +57,7 @@ export default class ServicoService {
 		const servico = await this.#serv_repo.consultarPorId(id);
 
 		if (!servico) {
-			throw new Error("Serviço não encontrado");
+			throw new AppError("Serviço não encontrado", 404);
 		}
 
 		return servico;
@@ -67,16 +68,15 @@ export default class ServicoService {
 
 		await this.consultarPorId(serv_id);
 
-		const timeRegex = /^\d{2}:[0-5]\d$/;
 
 		if (!serv_nome?.trim()) {
-			throw new Error("Informe um nome para o serviço");
+			throw new AppError("Informe um nome para o serviço", 400);
 		}
 		if (!timeRegex.test(serv_duracao)) {
-			throw new Error("Informe uma duração media para o serviço");
+			throw new AppError("Informe uma duração media para o serviço", 400);
 		}
 		if (serv_valor <= 0) {
-			throw new Error("O valor do serviço deve ser maior que R$0");
+			throw new AppError("O valor do serviço deve ser maior que R$0", 400);
 		}
 
 		const servicoEntity = new ServicoEntity(serv_id, serv_nome, serv_duracao, serv_valor);
@@ -84,10 +84,10 @@ export default class ServicoService {
 		const servico = await this.#serv_repo.atualizar(servicoEntity);
 
 		if (!servico) {
-			throw new Error("Não foi possivel atualizar o serviço");
+			throw new AppError("Não foi possivel atualizar o serviço", 500);
 		}
 
-		return;
+		return servico;
 	}
 
 	async deletar(id) {
