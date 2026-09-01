@@ -1,4 +1,5 @@
 import ServicoRepository from "../repositories/servico.repository";
+import ServicoEntity from "../entities/servico.entity";
 
 const timeRegex = /^\d{2}:[0-5]\d$/;
 /*
@@ -27,7 +28,18 @@ export default class ServicoService {
 			throw new Error("O valor do serviço deve ser maior que R$0");
 		}
 
-		return await this.#serv_repo.cadastrar(servicoData);
+		//Estruturação dos dados em ServicoEntity
+		const servicoEntity = new ServicoEntity(0, serv_nome, serv_duracao, serv_valor);
+
+		//Persistindo no banco
+		const servico = await this.#serv_repo.cadastrar(servicoEntity);
+
+		//Verificando
+		if (!servico) {
+			throw new Error("Não foi possivel cadastrar o serviço");
+		}
+
+		return;
 	}
 
 	async consultar() {
@@ -67,7 +79,15 @@ export default class ServicoService {
 			throw new Error("O valor do serviço deve ser maior que R$0");
 		}
 
-		return await this.#serv_repo.atualizar(servicoData);
+		const servicoEntity = new ServicoEntity(serv_id, serv_nome, serv_duracao, serv_valor);
+
+		const servico = await this.#serv_repo.atualizar(servicoEntity);
+
+		if (!servico) {
+			throw new Error("Não foi possivel atualizar o serviço");
+		}
+
+		return;
 	}
 
 	async deletar(id) {
