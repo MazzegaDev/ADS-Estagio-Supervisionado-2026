@@ -12,7 +12,7 @@ export default class ServicoController {
 
 			const servico = await this.#serv_service.cadastrar(body);
 
-			return res.status(201).json({ msg: "Serviço cadastrado", servico });
+			return res.status(201).json({ msg: "Serviço cadastrado"});
 		} catch (error) {
 			console.log(error);
 			if (error.statusCode) {
@@ -67,7 +67,7 @@ export default class ServicoController {
 
 			const servico = await this.#serv_service.atualizar(body);
 
-			return res.status(200).json({ msg: "Dados do serviço atualizado", servico });
+			return res.status(200).json({ msg: "Dados do serviço atualizado"});
 		} catch (error) {
 			console.log(error);
 
