@@ -1,5 +1,5 @@
-import ServicoEntity from "../entities/servico.entity";
-import Database from "../database/db";
+import ServicoEntity from "../entities/servico.entity.js";
+import Database from "../database/db.js";
 
 export default class ServicoRepository {
 	#db;
@@ -60,23 +60,27 @@ export default class ServicoRepository {
 	async atualizar(servicoData) {
 		const sql = "update servico set nome = ?, duracao = ?, valor = ? where id = ?";
 
-		const values = [servicoData.serv_nome, servicoData.serv_duracao, servicoData.serv_valor, servicoData.serv_id];
+		const values = [
+			servicoData.serv_nome,
+			servicoData.serv_duracao,
+			servicoData.serv_valor,
+			servicoData.serv_id,
+		];
 
-      const servico = await this.#db.ExecutaComandoNonQuery(sql, values);
+		const servico = await this.#db.ExecutaComandoNonQuery(sql, values);
 
-      return servico;
+		return servico;
 	}
 
 	async deletar(id) {
-      const sql = "delete from servico where id = ?";
+		const sql = "delete from servico where id = ?";
 
-      const values = [id];
+		const values = [id];
 
-      const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 
-      return result;
-
-   }
+		return result;
+	}
 
 	toMap(row) {
 		// Estrutura o dado que veio do banco em um objeto do tipo ServicoEntity

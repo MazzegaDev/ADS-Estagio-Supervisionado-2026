@@ -1,5 +1,5 @@
 import express from "express";
-import ServicoController from "../controller/servico.controller";
+import ServicoController from "../controller/servico.controller.js";
 
 const router = express.Router();
 

@@ -1,7 +1,7 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 
-import servicoRouter from "./routes/servico.route";
+import servicoRouter from "./routes/servico.route.js";
 
 const app = express();
 

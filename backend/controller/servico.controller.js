@@ -1,4 +1,4 @@
-import ServicoService from "../service/servico.service";
+import ServicoService from "../service/servico.service.js";
 
 export default class ServicoController {
 	#serv_service;

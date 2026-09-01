@@ -1,4 +1,4 @@
-import Base from "./base.entity";
+import Base from "./base.entity.js";
 
 export default class PacienteEntity extends Base {
 	#pac_id;
@@ -9,7 +9,7 @@ export default class PacienteEntity extends Base {
 	#pac_observacoes;
 
 	constructor(pac_id, pac_nome, pac_cpf, pac_dataNascimento, pac_telefone, pac_observacoes) {
-      super();
+		super();
 		this.#pac_id = pac_id;
 		this.#pac_nome = pac_nome;
 		this.#pac_cpf = pac_cpf;

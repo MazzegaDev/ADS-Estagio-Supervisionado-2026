@@ -1,4 +1,4 @@
-import Base from "./base.entity";
+import Base from "./base.entity.js";
 
 export default class ServicoEntity extends Base {
 	#serv_id;

@@ -1,4 +1,4 @@
-import Base from "./base.entity";
+import Base from "./base.entity.js";
 
 export default class InsumoEntity extends Base {
 	#ins_id;
@@ -18,7 +18,7 @@ export default class InsumoEntity extends Base {
 	set ins_id(ins_id) {
 		this.#ins_id = ins_id;
 	}
-   
+
 	get ins_nome() {
 		return this.#ins_nome;
 	}

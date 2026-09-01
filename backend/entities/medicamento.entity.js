@@ -1,4 +1,4 @@
-import Base from "./base.entity";
+import Base from "./base.entity.js";
 
 export default class MedicamentoEntity extends Base {
 	#med_id;

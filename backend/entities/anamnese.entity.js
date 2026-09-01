@@ -1,4 +1,4 @@
-import Base from "./base.entity";
+import Base from "./base.entity.js";
 
 export default class AnamneseEntity extends Base {
 	#ana_id;

@@ -1,4 +1,4 @@
-import Base from "./base.entity";
+import Base from "./base.entity.js";
 
 export default class ProfissionalEntity extends Base {
 	#pro_id;
@@ -60,6 +60,4 @@ export default class ProfissionalEntity extends Base {
 	set usu_id(usu_id) {
 		this.#usu_id = usu_id;
 	}
-
-   
 }

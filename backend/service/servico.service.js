@@ -1,6 +1,6 @@
-import ServicoRepository from "../repositories/servico.repository";
-import ServicoEntity from "../entities/servico.entity";
-import AppError from "../exceptions/appError";
+import ServicoRepository from "../repositories/servico.repository.js";
+import ServicoEntity from "../entities/servico.entity.js";
+import AppError from "../exceptions/appError.js";
 
 const timeRegex = /^\d{2}:[0-5]\d$/;
 /*
