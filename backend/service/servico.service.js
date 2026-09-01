@@ -40,7 +40,6 @@ export default class ServicoService {
 			throw new AppError("Não foi possivel cadastrar o serviço", 500);
 		}
 
-		return servico;
 	}
 
 	async consultar() {
@@ -87,7 +86,6 @@ export default class ServicoService {
 			throw new AppError("Não foi possivel atualizar o serviço", 500);
 		}
 
-		return servico;
 	}
 
 	async deletar(id) {
