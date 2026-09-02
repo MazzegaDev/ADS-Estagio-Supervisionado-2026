@@ -17,7 +17,7 @@ router.get("/:id", (req, res) => {
 });
 
 router.put("/", (req, res) => {
-	ctrl.atualizar(req, ers);
+	ctrl.atualizar(req, res);
 });
 
 router.delete("/:id", (req, res) => {

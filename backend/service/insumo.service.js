@@ -22,8 +22,8 @@ export default class InsumoService {
 			throw new AppError("Informe um nome para o insumo", 400);
 		}
 
-		if (ins_quantidade > 0) {
-			throw new AppError("A quantidade do insumo precisa ser maior que zero");
+		if (ins_quantidade <= 0) {
+			throw new AppError("A quantidade do insumo precisa ser maior que zero", 400);
 		}
 
 		const insumoEntity = new InsumoEntity(0, ins_nome, ins_quantidade);
@@ -38,7 +38,7 @@ export default class InsumoService {
 	async consultar() {
 		const insumos = await this.#ins_repo.consultar();
 
-		if (insumos?.length) {
+		if (!insumos?.length) {
 			throw new AppError("Nenhum insumo foi encontrado", 404);
 		}
 
@@ -64,8 +64,8 @@ export default class InsumoService {
 			throw new AppError("Informe um nome para o insumo", 400);
 		}
 
-		if (ins_quantidade > 0) {
-			throw new AppError("A quantidade do insumo precisa ser maior que zero");
+		if (ins_quantidade <= 0) {
+			throw new AppError("A quantidade do insumo precisa ser maior que zero", 400);
 		}
 
 		const insumoEntity = new InsumoEntity(ins_id, ins_nome, ins_quantidade);

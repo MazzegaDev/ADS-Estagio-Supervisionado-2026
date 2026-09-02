@@ -48,7 +48,7 @@ export default class InsumoRepository {
 	}
 
 	async atualizar(insumoData) {
-		const sql = "update Insumos nome = ? quantidade = ? where id = ?";
+		const sql = "update Insumos set nome = ?, quantidade = ? where id = ?";
 		const values = [insumoData.ins_nome, insumoData.ins_quantidade, insumoData.ins_id];
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
@@ -57,7 +57,8 @@ export default class InsumoRepository {
 	}
 
 	async deletar(id) {
-		const sql = "delete from Insumo where id = ?";
+
+		const sql = "delete from Insumos where id = ?";
 		const values = [id];
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
@@ -80,6 +81,7 @@ export default class InsumoRepository {
 
 	toMap(row) {
 		let insumo = new InsumoEntity();
+		insumo.ins_id = row["id"];
 		insumo.ins_nome = row["nome"];
 		insumo.ins_quantidade = row["quantidade"];
 
