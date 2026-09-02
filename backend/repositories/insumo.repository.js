@@ -56,6 +56,15 @@ export default class InsumoRepository {
 		return result;
 	}
 
+	async deletar(id) {
+		const sql = "delete from Insumo where id = ?";
+		const values = [id];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
 	async registrarConsumo(consumoData) {
 		const sql = "insert into ServicoInsumo (unidades, id_servico, id_insumo) values (?, ?, ?)";
 		const values = [

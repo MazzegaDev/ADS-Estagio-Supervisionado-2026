@@ -1,11 +1,11 @@
 import InsumoEntity from "../entities/insumo.entity.js";
-import InsumoServicoEntity from "../entities/servicoInsumo.entity.js";
+import ServicoInsumoEntity from "../entities/servicoInsumo.entity.js";
+import ServicoEntity from "../entities/servico.entity.js";
+
 
 import InsumoRepository from "../repositories/insumo.repository.js";
 import ServicoService from "../service/servico.service.js";
 import AppError from "../exceptions/appError.js";
-import ServicoInsumoEntity from "../entities/servicoInsumo.entity.js";
-import ServicoEntity from "../entities/servico.entity.js";
 
 export default class InsumoService {
 	#ins_repo;
@@ -73,10 +73,18 @@ export default class InsumoService {
 		const insumo = await this.#ins_repo.atualizar(insumoEntity);
 
 		if (!insumo) {
-			throw new AppError("Não foi possivel cadastrar insumo", 500);
+			throw new AppError("Não foi possivel cadastrar o insumo", 500);
 		}
 	}
 
+	async deletar(id){
+		await this.consultarPorId(id);
+
+		const deletado = await this.#ins_repo.deletar(id);
+		if(!deletado){
+			throw new AppError("Não foi possivel deletar o insumo", 500);
+		}
+	}
 
    //Validar regra de negocio
 	async registrarConsumo(consumoData) {
