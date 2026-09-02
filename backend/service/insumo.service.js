@@ -1,0 +1,106 @@
+import InsumoEntity from "../entities/insumo.entity.js";
+import InsumoServicoEntity from "../entities/servicoInsumo.entity.js";
+
+import InsumoRepository from "../repositories/insumo.repository.js";
+import ServicoService from "../service/servico.service.js";
+import AppError from "../exceptions/appError.js";
+import ServicoInsumoEntity from "../entities/servicoInsumo.entity.js";
+import ServicoEntity from "../entities/servico.entity.js";
+
+export default class InsumoService {
+	#ins_repo;
+	#serv_serv;
+	constructor() {
+		this.#ins_repo = new InsumoRepository();
+		this.#serv_serv = new ServicoService();
+	}
+
+	async cadastrar(insumoData) {
+		const { ins_nome, ins_quantidade } = insumoData;
+
+		if (!ins_nome?.trim()) {
+			throw new AppError("Informe um nome para o insumo", 400);
+		}
+
+		if (ins_quantidade > 0) {
+			throw new AppError("A quantidade do insumo precisa ser maior que zero");
+		}
+
+		const insumoEntity = new InsumoEntity(0, ins_nome, ins_quantidade);
+
+		const insumo = await this.#ins_repo.cadastrar(insumoEntity);
+
+		if (!insumo) {
+			throw new AppError("Não foi possivel cadastrar o insumo", 500);
+		}
+	}
+
+	async consultar() {
+		const insumos = await this.#ins_repo.consultar();
+
+		if (insumos?.length) {
+			throw new AppError("Nenhum insumo foi encontrado", 404);
+		}
+
+		return insumos;
+	}
+
+	async consultarPorId(id) {
+		const insumo = await this.#ins_repo.consultarPorId(id);
+		if (!insumo) {
+			throw new AppError("Insumo não encontrado", 404);
+		}
+
+		return insumo;
+	}
+
+	async atualizar(insumoData) {
+		const { ins_id, ins_nome, ins_quantidade } = insumoData;
+
+		//Espera a promisse desse metodo ser resolvida antes de avançar
+		await this.consultarPorId(ins_id);
+
+		if (!ins_nome?.trim()) {
+			throw new AppError("Informe um nome para o insumo", 400);
+		}
+
+		if (ins_quantidade > 0) {
+			throw new AppError("A quantidade do insumo precisa ser maior que zero");
+		}
+
+		const insumoEntity = new InsumoEntity(ins_id, ins_nome, ins_quantidade);
+
+		const insumo = await this.#ins_repo.atualizar(insumoEntity);
+
+		if (!insumo) {
+			throw new AppError("Não foi possivel cadastrar insumo", 500);
+		}
+	}
+
+
+   //Validar regra de negocio
+	async registrarConsumo(consumoData) {
+		const { servIns_unidades, serv_id, ins_id } = consumoData;
+
+		await this.#serv_serv.consultarPorId(serv_id.serv_id);
+
+		await this.#ins_repo.consultarPorId(ins_id.ins_id);
+
+		if (servIns_unidades > 0) {
+			throw new AppError("A unidade deve ser maior que zero", 400);
+		}
+
+		const insumoServicoEntity = new ServicoInsumoEntity(
+			0,
+			servIns_unidades,
+			new ServicoEntity(serv_id.serv_id),
+			new InsumoEntity(ins_id.ins_id),
+		);
+
+		const insumoServico = await this.#ins_repo.registrarConsumo(insumoServicoEntity);
+
+		if (!insumoServico) {
+			throw new AppError("Não foi possivel registrar o consumo", 500);
+		}
+	}
+}
