@@ -1,10 +1,10 @@
-'use client'
+"use client";
 
 import Link from "next/link";
 
-import {useEffect, useState} from "react";
-import {apiClient, ApiClient} from "../../../../utils/apiClient";
-import toast, {Toaster} from "react-hot-toast";
+import { useEffect, useState } from "react";
+import { apiClient, ApiClient } from "../../../../utils/apiClient";
+import toast, { Toaster } from "react-hot-toast";
 
 import { Pencil, Trash2, SquarePlus } from "lucide-react";
 
@@ -18,7 +18,8 @@ export default function InsumoPage() {
 						<h1 className="text-lg font-semibold text-white">Gerenciar insumos</h1>
 					</div>
 
-					<button
+					<Link
+						href={"/adm/insumos/cadastrar"}
 						className="
             rounded-md
             bg-green-500
@@ -37,7 +38,7 @@ export default function InsumoPage() {
 					>
 						<SquarePlus></SquarePlus>
 						Cadastrar insumo
-					</button>
+					</Link>
 				</div>
 
 				{/* Tabela */}
