@@ -41,11 +41,6 @@ export default function AdminLayout({ children }) {
 			icon: LayoutDashboard,
 		},
 		{
-			name: "Pacientes",
-			href: "/adm/pacientes",
-			icon: Users,
-		},
-		{
 			name: "Insumos",
 			href: "/adm/insumos",
 			icon: Package,
@@ -54,31 +49,6 @@ export default function AdminLayout({ children }) {
 			name: "Serviços",
 			href: "/adm/servicos",
 			icon: Wrench,
-		},
-		{
-			name: "Avaliações",
-			href: "/adm/avaliacoes",
-			icon: ClipboardCheck,
-		},
-		{
-			name: "Procedimentos",
-			href: "/adm/procedimentos",
-			icon: BriefcaseMedical,
-		},
-		{
-			name: "Retorno",
-			href: "/adm/retorno",
-			icon: RotateCcw,
-		},
-		{
-			name: "Agendamento",
-			href: "/adm/agendamento",
-			icon: CalendarDays,
-		},
-		{
-			name: "Históricos",
-			href: "/adm/historicos",
-			icon: History,
 		},
 	];
 
