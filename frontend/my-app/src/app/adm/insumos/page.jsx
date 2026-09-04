@@ -109,7 +109,7 @@ export default function InsumoPage() {
 										<td className="px-5 py-4">
 											<div className="flex justify-center gap-3">
 												<Link
-													href="/adm"
+													href={`/adm/insumos/alterar/${obj.ins_id}`}
 													className="text-gray-500 transition hover:text-blue-500"
 												>
 													<Pencil size={17} />
