@@ -9,6 +9,40 @@ import toast, { Toaster } from "react-hot-toast";
 import { Pencil, Trash2, SquarePlus } from "lucide-react";
 
 export default function InsumoPage() {
+	const [insumo, setInsumo] = useState([]);
+
+	useEffect(() => {
+		getInsumo();
+	}, []);
+	console.log(insumo);
+
+	//Buscar insumos
+	async function getInsumo() {
+		console.log("Chamou insumo");
+		try {
+			const response = await apiClient.get("/insumo");
+			if (response) {
+				setInsumo(response);
+			}
+		} catch (error) {
+			console.log("Erro ao buscar insumos", error);
+		}
+	}
+
+	//Deletar Insumo
+	async function deletarInsumo(id) {
+		try {
+			const response = await apiClient.delete(`/insumo/${id}`);
+			if (response.msg) {
+				getInsumo();
+
+				toast.success(response.msg);
+			}
+		} catch (error) {
+			console.log("Erro ao deletar o insumo", error);
+		}
+	}
+
 	return (
 		<div className="w-full">
 			<div className="overflow-hidden rounded-lg bg-white shadow-md">
@@ -40,96 +74,60 @@ export default function InsumoPage() {
 						Cadastrar insumo
 					</Link>
 				</div>
-
-				{/* Tabela */}
 				<div className="overflow-x-auto">
-					<table className="min-w-full">
-						<thead className="bg-gray-300">
-							<tr className="border-b border-gray-200 text-left text-xs font-semibold uppercase text-gray-500">
-								<th className="px-5 py-3">ID</th>
+					<Toaster position="top-right" reverseOrder={false} />
 
-								<th className="px-5 py-3">Nome</th>
+					{!insumo?.length > 0 ? (
+						<h1 className="px-5 py-3 text-center text-black">Nenhum insumo foi cadastrado</h1>
+					) : (
+						<table className="min-w-full">
+							<thead className="bg-gray-300">
+								<tr className="border-b border-gray-200 text-left text-xs font-semibold uppercase text-gray-500">
+									<th className="px-5 py-3">ID</th>
 
-								<th className="px-5 py-3">Quantidade</th>
+									<th className="px-5 py-3">Nome</th>
 
-								<th className="px-5 py-3 text-center">Ações</th>
-							</tr>
-						</thead>
+									<th className="px-5 py-3">Quantidade</th>
 
-						<tbody>
-							{/* Insumo 1 */}
-							<tr className="border-b border-gray-100 text-sm transition hover:bg-gray-100">
-								<td className="px-5 py-4 text-gray-500">1</td>
+									<th className="px-5 py-3 text-center">Ações</th>
+								</tr>
+							</thead>
+							<tbody>
+								{insumo.map((obj, index) => (
+									<tr
+										className="border-b border-gray-100 text-sm transition hover:bg-gray-100"
+										key={index}
+									>
+										<td className="px-5 py-4 text-gray-500">{obj.ins_id}</td>
 
-								<td className="px-5 py-4 font-medium text-gray-800">Botox Tipo 2</td>
+										<td className="px-5 py-4 font-medium text-gray-800">
+											{obj.ins_nome}
+										</td>
 
-								<td className="px-5 py-4 text-gray-600">5</td>
+										<td className="px-5 py-4 text-gray-600">{obj.ins_quantidade}</td>
 
-								<td className="px-5 py-4">
-									<div className="flex justify-center gap-3">
-										<Link
-											href="/adm"
-											className="text-gray-500 transition hover:text-blue-500"
-										>
-											<Pencil size={17} />
-										</Link>
+										<td className="px-5 py-4">
+											<div className="flex justify-center gap-3">
+												<Link
+													href="/adm"
+													className="text-gray-500 transition hover:text-blue-500"
+												>
+													<Pencil size={17} />
+												</Link>
 
-										<button className="text-gray-500 transition hover:text-red-500">
-											<Trash2 size={17} />
-										</button>
-									</div>
-								</td>
-							</tr>
-
-							{/* Insumo 2 */}
-							<tr className="border-b border-gray-100 text-sm transition hover:bg-gray-100">
-								<td className="px-5 py-4 text-gray-500">2</td>
-
-								<td className="px-5 py-4 font-medium text-gray-800">Ácido Hialurônico</td>
-
-								<td className="px-5 py-4 text-gray-600">2</td>
-
-								<td className="px-5 py-4">
-									<div className="flex justify-center gap-3">
-										<Link
-											href="/adm"
-											className="text-gray-500 transition hover:text-blue-500"
-										>
-											<Pencil size={17} />
-										</Link>
-
-										<button className="text-gray-500 transition hover:text-red-500">
-											<Trash2 size={17} />
-										</button>
-									</div>
-								</td>
-							</tr>
-
-							{/* Insumo 3 */}
-							<tr className="border-b border-gray-100 text-sm transition hover:bg-gray-100">
-								<td className="px-5 py-4 text-gray-500">3</td>
-
-								<td className="px-5 py-4 font-medium text-gray-800">Anestésico</td>
-
-								<td className="px-5 py-4 text-gray-600">6</td>
-
-								<td className="px-5 py-4">
-									<div className="flex justify-center gap-3">
-										<Link
-											href="/adm"
-											className="text-gray-500 transition hover:text-blue-500"
-										>
-											<Pencil size={17} />
-										</Link>
-
-										<button className="text-gray-500 transition hover:text-red-500">
-											<Trash2 size={17} />
-										</button>
-									</div>
-								</td>
-							</tr>
-						</tbody>
-					</table>
+												<button
+													className="text-gray-500 transition hover:text-red-500"
+													onClick={() => deletarInsumo(obj.ins_id)}
+												>
+													<Trash2 size={17} />
+												</button>
+											</div>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					)}
 				</div>
 			</div>
 		</div>

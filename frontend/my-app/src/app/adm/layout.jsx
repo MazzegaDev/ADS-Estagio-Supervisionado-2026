@@ -208,6 +208,7 @@ export default function AdminLayout({ children }) {
                     CONTEÚDO
                 ================================================== */}
 				<main className="min-h-[calc(100vh-62px)] bg-[#f5f7f8] p-5 sm:p-6 lg:p-8">
+					
 					<div className="mx-auto w-full max-w-[1600px]">{children}</div>
 				</main>
 			</div>
