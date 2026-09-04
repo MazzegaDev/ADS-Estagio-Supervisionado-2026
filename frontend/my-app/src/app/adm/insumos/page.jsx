@@ -3,10 +3,10 @@
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
-import { apiClient, ApiClient } from "../../../../utils/apiClient";
+import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
 
-import { Pencil, Trash2, SquarePlus } from "lucide-react";
+import { PackageOpen, Pencil, Trash2, SquarePlus } from "lucide-react";
 
 export default function InsumoPage() {
 	const [insumo, setInsumo] = useState([]);
@@ -14,11 +14,9 @@ export default function InsumoPage() {
 	useEffect(() => {
 		getInsumo();
 	}, []);
-	console.log(insumo);
 
 	//Buscar insumos
 	async function getInsumo() {
-		console.log("Chamou insumo");
 		try {
 			const response = await apiClient.get("/insumo");
 			if (response) {
@@ -45,58 +43,65 @@ export default function InsumoPage() {
 
 	return (
 		<div className="w-full">
-			<div className="overflow-hidden rounded-lg bg-white shadow-md">
+			<div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 				{/* Cabeçalho */}
-				<div className="flex items-center justify-between bg-gray-600 px-5 py-4">
+				<div className="flex flex-col gap-3 bg-gray-700 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 					<div>
-						<h1 className="text-lg font-semibold text-white">Gerenciar insumos</h1>
+						<p className="text-xs font-medium uppercase tracking-wider text-gray-300">
+							Estoque
+						</p>
+						<h1 className="mt-1 text-lg font-semibold text-white">Gerenciar insumos</h1>
 					</div>
 
 					<Link
-						href={"/adm/insumos/cadastrar"}
-						className="
-            rounded-md
-            bg-green-500
-            px-4
-            py-2
-            gap-2
-            text-sm
-            font-medium
-            text-white
-            transition
-            hover:bg-green-600
-            flex
-            items-center
-            justify-center
-            "
+						href="/adm/insumos/cadastrar"
+						className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2 sm:w-auto"
 					>
-						<SquarePlus></SquarePlus>
+						<SquarePlus size={19} />
 						Cadastrar insumo
 					</Link>
 				</div>
 				<div className="overflow-x-auto">
 					<Toaster position="top-right" reverseOrder={false} />
 
-					{!insumo?.length > 0 ? (
-						<h1 className="px-5 py-3 text-center text-black">Nenhum insumo foi cadastrado</h1>
+					{!insumo?.length ? (
+						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
+							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-600">
+								<PackageOpen size={24} strokeWidth={1.8} />
+							</div>
+							<h2 className="mt-4 text-sm font-semibold text-gray-800">
+								Nenhum insumo cadastrado
+							</h2>
+							<p className="mt-1 text-sm text-gray-500">
+								Cadastre um insumo para acompanhar o estoque.
+							</p>
+						</div>
 					) : (
-						<table className="min-w-full">
-							<thead className="bg-gray-300">
-								<tr className="border-b border-gray-200 text-left text-xs font-semibold uppercase text-gray-500">
-									<th className="px-5 py-3">ID</th>
+						<table className="min-w-full divide-y divide-gray-200">
+							<thead className="bg-gray-50">
+								<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+									<th scope="col" className="whitespace-nowrap px-5 py-3.5">
+										ID
+									</th>
 
-									<th className="px-5 py-3">Nome</th>
+									<th scope="col" className="px-5 py-3.5">
+										Nome
+									</th>
 
-									<th className="px-5 py-3">Quantidade</th>
+									<th scope="col" className="px-5 py-3.5">
+										Quantidade
+									</th>
 
-									<th className="px-5 py-3 text-center">Ações</th>
+									<th scope="col" className="px-5 py-3.5 text-center">
+										Ações
+									</th>
 								</tr>
 							</thead>
-							<tbody>
-								{insumo.map((obj, index) => (
+							<tbody className="divide-y divide-gray-100">
+								{insumo.map((obj) => (
 									<tr
-										className="border-b border-gray-100 text-sm transition hover:bg-gray-100"
-										key={index}
+										className="text-sm transition-colors hover:bg-green-50/40"
+										key={obj.ins_id}
 									>
 										<td className="px-5 py-4 text-gray-500">{obj.ins_id}</td>
 
@@ -104,19 +109,27 @@ export default function InsumoPage() {
 											{obj.ins_nome}
 										</td>
 
-										<td className="px-5 py-4 text-gray-600">{obj.ins_quantidade}</td>
+										<td className="px-5 py-4">
+											<span className="inline-flex min-w-10 justify-center rounded-md bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+												{obj.ins_quantidade}
+											</span>
+										</td>
 
 										<td className="px-5 py-4">
 											<div className="flex justify-center gap-3">
 												<Link
 													href={`/adm/insumos/alterar/${obj.ins_id}`}
-													className="text-gray-500 transition hover:text-blue-500"
+													aria-label={`Editar insumo ${obj.ins_nome}`}
+													title="Editar insumo"
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200"
 												>
 													<Pencil size={17} />
 												</Link>
 
 												<button
-													className="text-gray-500 transition hover:text-red-500"
+													aria-label={`Excluir insumo ${obj.ins_nome}`}
+													title="Excluir insumo"
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
 													onClick={() => deletarInsumo(obj.ins_id)}
 												>
 													<Trash2 size={17} />

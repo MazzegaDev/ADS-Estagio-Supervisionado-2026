@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Pencil, Trash2, SquarePlus } from "lucide-react";
+import { Clock3, Pencil, Trash2, SquarePlus } from "lucide-react";
 
 export default function ServicoPage() {
 	const [servicos, setServicos] = useState([]);
@@ -36,17 +36,20 @@ export default function ServicoPage() {
 
 	return (
 		<div className="w-full">
-			<div className="overflow-hidden rounded-lg bg-white shadow-md">
-				<div className="flex items-center justify-between bg-gray-600 px-5 py-4">
+			<div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+				<div className="flex flex-col gap-3 bg-gray-700 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 					<div>
-						<h1 className="text-lg font-semibold text-white">Gerenciar serviços</h1>
+						<p className="text-xs font-medium uppercase tracking-wider text-gray-300">
+							Catálogo
+						</p>
+						<h1 className="mt-1 text-lg font-semibold text-white">Gerenciar serviços</h1>
 					</div>
 
 					<Link
 						href="/adm/servicos/cadastrar"
-						className="flex items-center justify-center gap-2 rounded-md bg-green-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-600"
+						className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2 sm:w-auto"
 					>
-						<SquarePlus />
+						<SquarePlus size={19} />
 						Cadastrar serviço
 					</Link>
 				</div>
@@ -55,44 +58,71 @@ export default function ServicoPage() {
 					<Toaster position="top-right" reverseOrder={false} />
 
 					{!servicos.length ? (
-						<h1 className="px-5 py-3 text-center text-black">
-							Nenhum serviço foi cadastrado
-						</h1>
+						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
+							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-600">
+								<Clock3 size={24} strokeWidth={1.8} />
+							</div>
+							<h2 className="mt-4 text-sm font-semibold text-gray-800">
+								Nenhum serviço cadastrado
+							</h2>
+							<p className="mt-1 text-sm text-gray-500">
+								Cadastre um serviço para começar seu catálogo.
+							</p>
+						</div>
 					) : (
-						<table className="min-w-full">
-							<thead className="bg-gray-300">
-								<tr className="border-b border-gray-200 text-left text-xs font-semibold uppercase text-gray-500">
-									<th className="px-5 py-3">ID</th>
-									<th className="px-5 py-3">Nome</th>
-									<th className="px-5 py-3">Duração</th>
-									<th className="px-5 py-3">Valor</th>
-									<th className="px-5 py-3 text-center">Ações</th>
+						<table className="min-w-full divide-y divide-gray-200">
+							<thead className="bg-gray-50">
+								<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+									<th scope="col" className="whitespace-nowrap px-5 py-3.5">
+										ID
+									</th>
+									<th scope="col" className="px-5 py-3.5">
+										Nome
+									</th>
+									<th scope="col" className="px-5 py-3.5">
+										Duração
+									</th>
+									<th scope="col" className="px-5 py-3.5">
+										Valor
+									</th>
+									<th scope="col" className="px-5 py-3.5 text-center">
+										Ações
+									</th>
 								</tr>
 							</thead>
-							<tbody>
+							<tbody className="divide-y divide-gray-100">
 								{servicos.map((obj) => (
 									<tr
-										className="border-b border-gray-100 text-sm transition hover:bg-gray-100"
+										className="text-sm transition-colors hover:bg-green-50/40"
 										key={obj.serv_id}
 									>
 										<td className="px-5 py-4 text-gray-500">{obj.serv_id}</td>
 										<td className="px-5 py-4 font-medium text-gray-800">
 											{obj.serv_nome}
 										</td>
-										<td className="px-5 py-4 text-gray-600">{obj.serv_duracao}</td>
-										<td className="px-5 py-4 text-gray-600">
+										<td className="px-5 py-4">
+											<span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
+												<Clock3 size={14} />
+												{obj.serv_duracao}
+											</span>
+										</td>
+										<td className="px-5 py-4 font-semibold text-gray-700">
 											R$ {Number(obj.serv_valor).toFixed(2)}
 										</td>
 										<td className="px-5 py-4">
 											<div className="flex justify-center gap-3">
 												<Link
 													href={`/adm/servicos/alterar/${obj.serv_id}`}
-													className="text-gray-500 transition hover:text-blue-500"
+													aria-label={`Editar serviço ${obj.serv_nome}`}
+													title="Editar serviço"
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200"
 												>
 													<Pencil size={17} />
 												</Link>
 												<button
-													className="text-gray-500 transition hover:text-red-500"
+													aria-label={`Excluir serviço ${obj.serv_nome}`}
+													title="Excluir serviço"
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
 													onClick={() => deletarServico(obj.serv_id)}
 												>
 													<Trash2 size={17} />
