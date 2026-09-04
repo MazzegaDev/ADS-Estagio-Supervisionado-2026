@@ -45,9 +45,7 @@ export default class ServicoService {
 	async consultar() {
 		const servicos = await this.#serv_repo.consultar();
 
-		if (!servicos?.length) {
-			throw new AppError("Nenhum serviço foi encontrado", 404);
-		}
+
 
 		return servicos;
 	}

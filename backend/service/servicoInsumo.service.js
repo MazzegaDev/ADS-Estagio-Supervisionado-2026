@@ -10,9 +10,7 @@ export default class ServicoInsumoService {
 	async listarServicoInsumo() {
 		const servicoInsumo = await this.#serv_repo.listarServicoInsumo();
 
-		if (!servicoInsumo?.length) {
-			throw new AppError("Não foi registrado nenhum consumo", 404);
-		}
+
 
 		return servicoInsumo;
 	}

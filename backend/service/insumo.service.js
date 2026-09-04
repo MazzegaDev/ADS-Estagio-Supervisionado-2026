@@ -38,9 +38,7 @@ export default class InsumoService {
 	async consultar() {
 		const insumos = await this.#ins_repo.consultar();
 
-		if (!insumos?.length) {
-			throw new AppError("Nenhum insumo foi encontrado", 404);
-		}
+
 
 		return insumos;
 	}
