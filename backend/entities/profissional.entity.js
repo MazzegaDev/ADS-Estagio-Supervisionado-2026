@@ -60,4 +60,13 @@ export default class ProfissionalEntity extends Base {
 	set usu_id(usu_id) {
 		this.#usu_id = usu_id;
 	}
+	static toMap(row) {
+		return new ProfissionalEntity(row["id"], row["nome"], row["cpf"], row["telefone"], row["especialidade"], row["id_usuario"]);
+	}
+
+	validar() {
+		return typeof this.#pro_nome === "string" && this.#pro_nome.length > 0
+			&& typeof this.#pro_cpf === "string" && this.#pro_cpf.length > 0
+			&& Number.isInteger(Number(this.#usu_id)) && Number(this.#usu_id) > 0;
+	}
 }
