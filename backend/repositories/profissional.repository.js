@@ -1,0 +1,31 @@
+import Database from "../database/db.js";
+import ProfissionalEntity from "../entities/profissional.entity.js";
+
+export default class ProfissionalRepository {
+    constructor() { this.banco = new Database(); }
+
+    async listar() {
+        let rows = await this.banco.ExecutaComando("SELECT id, nome, cpf, telefone, especialidade, id_usuario FROM profissional");
+        return rows.map(row => ProfissionalEntity.toMap(row));
+    }
+
+    async gravar(entidade) {
+        let sql = "INSERT INTO profissional (nome, cpf, telefone, especialidade, id_usuario) VALUES (?, ?, ?, ?, ?)";
+        entidade.pro_id = await this.banco.ExecutaComandoLastInserted(sql, [entidade.pro_nome, entidade.pro_cpf, entidade.pro_telefone, entidade.pro_especialidade, entidade.usu_id]);
+        return true;
+    }
+
+    async atualizar(entidade) {
+        let sql = "UPDATE profissional SET nome = ?, cpf = ?, telefone = ?, especialidade = ?, id_usuario = ? WHERE id = ?";
+        return await this.banco.ExecutaComandoNonQuery(sql, [entidade.pro_nome, entidade.pro_cpf, entidade.pro_telefone, entidade.pro_especialidade, entidade.usu_id, entidade.pro_id]);
+    }
+
+    async obter(id) {
+        let rows = await this.banco.ExecutaComando("SELECT id, nome, cpf, telefone, especialidade, id_usuario FROM profissional WHERE id = ?", [id]);
+        return rows.length > 0 ? ProfissionalEntity.toMap(rows[0]) : null;
+    }
+
+    async excluir(id) {
+        return await this.banco.ExecutaComandoNonQuery("DELETE FROM profissional WHERE id = ?", [id]);
+    }
+}

@@ -32,4 +32,12 @@ export default class MedicamentoEntity extends Base {
 	set med_principioAtivo(med_principioAtivo) {
 		this.#med_principioAtivo = med_principioAtivo;
 	}
+	static toMap(row) {
+		return new MedicamentoEntity(row["id"], row["nome"], row["principioAtivo"]);
+	}
+
+	validar() {
+		return typeof this.#med_nome === "string" && this.#med_nome.length > 0
+			&& typeof this.#med_principioAtivo === "string" && this.#med_principioAtivo.length > 0;
+	}
 }

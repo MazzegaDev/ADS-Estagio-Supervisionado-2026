@@ -6,6 +6,11 @@ import cors from "cors";
 import servicoRouter from "./routes/servico.route.js";
 import insumoRouter from "./routes/insumo.route.js";
 import insumoServicoRouter from "./routes/servicoInsumo.route.js";
+import usuarioRouter from "./routes/usuario.route.js";
+import profissionalRouter from "./routes/profissional.route.js";
+import pacienteRouter from "./routes/paciente.route.js";
+import medicamentoRouter from "./routes/medicamento.route.js";
+import receitaFinanceiraRouter from "./routes/receitaFinanceira.route.js";
 
 const app = express();
 app.use(cors({ credentials: true, origin: "http://localhost:3000" }));
@@ -15,6 +20,11 @@ app.use(express.json());
 app.use("/servico", servicoRouter);
 app.use("/insumo", insumoRouter);
 app.use("/consumo", insumoServicoRouter);
+app.use("/usuario", usuarioRouter);
+app.use("/profissional", profissionalRouter);
+app.use("/paciente", pacienteRouter);
+app.use("/medicamento", medicamentoRouter);
+app.use("/receita-financeira", receitaFinanceiraRouter);
 
 app.use(cookieParser());
 

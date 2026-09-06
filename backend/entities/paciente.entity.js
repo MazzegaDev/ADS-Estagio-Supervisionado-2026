@@ -59,4 +59,11 @@ export default class PacienteEntity extends Base {
 	set pac_observacoes(pac_observacoes) {
 		this.#pac_observacoes = pac_observacoes;
 	}
+	static toMap(row){
+		return new PacienteEntity(row["id"], row["nome"], row["cpf"], row["dataNascimento"], row["telefone"], row["observacoes"]);
+	}
+	validar() {
+		return typeof this.#pac_nome === "string" && this.#pac_nome.length > 0
+			&& typeof this.#pac_cpf === "string" && this.#pac_cpf.length > 0;
+	}
 }

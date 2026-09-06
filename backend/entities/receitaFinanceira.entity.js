@@ -2,13 +2,15 @@ import Base from "./base.entity.js";
 
 export default class ReceitaFinanceira extends Base {
 	#rece_id;
+	#rece_data;
 	#rece_valor;
 	#rece_pagamento;
 	#ate_id;
 
-	constructor(rece_id, rece_valor, rece_pagamento, ate_id) {
+	constructor(rece_id, rece_data, rece_valor, rece_pagamento, ate_id) {
 		super();
 		this.#rece_id = rece_id;
+		this.#rece_data = rece_data;
 		this.#rece_valor = rece_valor;
 		this.#rece_pagamento = rece_pagamento;
 		this.#ate_id = ate_id;
@@ -20,6 +22,14 @@ export default class ReceitaFinanceira extends Base {
 
 	set rece_id(rece_id) {
 		this.#rece_id = rece_id;
+	}
+
+	get rece_data() {
+		return this.#rece_data;
+	}
+
+	set rece_data(rece_data) {
+		this.#rece_data = rece_data;
 	}
 
 	get rece_valor() {
@@ -44,5 +54,15 @@ export default class ReceitaFinanceira extends Base {
 
 	set ate_id(ate_id) {
 		this.#ate_id = ate_id;
+	}
+	static toMap(row) {
+		return new ReceitaFinanceira(row["id"], row["data"], row["valor"], row["pagamento"], row["id_atendimento"]);
+	}
+
+	validar() {
+		return typeof this.#rece_data === "string" && this.#rece_data.length > 0
+			&& Number.isFinite(Number(this.#rece_valor)) && Number(this.#rece_valor) > 0
+			&& typeof this.#rece_pagamento === "string" && this.#rece_pagamento.length > 0
+			&& Number.isInteger(Number(this.#ate_id)) && Number(this.#ate_id) > 0;
 	}
 }
