@@ -2,7 +2,6 @@ import InsumoEntity from "../entities/insumo.entity.js";
 import ServicoInsumoEntity from "../entities/servicoInsumo.entity.js";
 import ServicoEntity from "../entities/servico.entity.js";
 
-
 import InsumoRepository from "../repositories/insumo.repository.js";
 import ServicoService from "../service/servico.service.js";
 import AppError from "../exceptions/appError.js";
@@ -38,13 +37,24 @@ export default class InsumoService {
 	async consultar() {
 		const insumos = await this.#ins_repo.consultar();
 
-
-
 		return insumos;
 	}
 
 	async consultarPorId(id) {
 		const insumo = await this.#ins_repo.consultarPorId(id);
+		if (!insumo) {
+			throw new AppError("Insumo não encontrado", 404);
+		}
+
+		return insumo;
+	}
+
+	async consultarPorNome(nome) {
+		if (!nome?.trim()) {
+			throw new AppError("Informe o nome do insumo", 400);
+		}
+
+		const insumo = await this.#ins_repo.listarPorNome(nome);
 		if (!insumo) {
 			throw new AppError("Insumo não encontrado", 404);
 		}
@@ -75,16 +85,16 @@ export default class InsumoService {
 		}
 	}
 
-	async deletar(id){
+	async deletar(id) {
 		await this.consultarPorId(id);
 
 		const deletado = await this.#ins_repo.deletar(id);
-		if(!deletado){
+		if (!deletado) {
 			throw new AppError("Não foi possivel deletar o insumo", 500);
 		}
 	}
 
-   //Validar regra de negocio
+	//Validar regra de negocio
 	async registrarConsumo(consumoData) {
 		const { servIns_unidades, serv_id, ins_id } = consumoData;
 

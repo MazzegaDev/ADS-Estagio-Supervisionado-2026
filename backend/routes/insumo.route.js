@@ -16,6 +16,10 @@ router.get("/:id", (req, res) => {
 	ctrl.consultarPorId(req, res);
 });
 
+router.get("/:nome", (req, res) => {
+	ctrl.consultarPorNome(req, res);
+});
+
 router.put("/", (req, res) => {
 	ctrl.atualizar(req, res);
 });

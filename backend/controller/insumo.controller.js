@@ -64,6 +64,26 @@ export default class InsumoController {
 		}
 	}
 
+	async consultarPorNome(req, res) {
+		try {
+			const { nome } = req.params;
+
+			const insumo = await this.#ins_serv.consultarPorNome(nome);
+
+			return res.status(200).json(insumo);
+		} catch (error) {
+			console.log(error);
+
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
 	async atualizar(req, res) {
 		try {
 			const body = req.body;
