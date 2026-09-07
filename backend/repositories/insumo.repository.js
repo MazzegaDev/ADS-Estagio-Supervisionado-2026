@@ -47,6 +47,22 @@ export default class InsumoRepository {
 		return null;
 	}
 
+	async listarPorNome(nome) {
+		const sql = "";
+		const value = [nome];
+
+		const rows = await this.#db.ExecutaComando(sql, value);
+
+		if (rows.length > 0) {
+			let row = rows[0];
+			let insumo = this.toMap(row);
+
+			return insumo;
+		}
+
+		return null;
+	}
+
 	async atualizar(insumoData) {
 		const sql = "update Insumos set nome = ?, quantidade = ? where id = ?";
 		const values = [insumoData.ins_nome, insumoData.ins_quantidade, insumoData.ins_id];
@@ -57,7 +73,6 @@ export default class InsumoRepository {
 	}
 
 	async deletar(id) {
-
 		const sql = "delete from Insumos where id = ?";
 		const values = [id];
 
