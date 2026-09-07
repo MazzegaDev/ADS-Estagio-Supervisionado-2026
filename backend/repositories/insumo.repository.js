@@ -48,8 +48,8 @@ export default class InsumoRepository {
 	}
 
 	async listarPorNome(nome) {
-		const sql = "";
-		const value = [nome];
+		const sql = "select * from Insumos where nome like ?";
+		const value = [`%${nome}%`];
 
 		const rows = await this.#db.ExecutaComando(sql, value);
 
