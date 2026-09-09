@@ -81,14 +81,14 @@ export default function FormInsumo({ insumo }) {
 		<div className="h-full w-full p-4 sm:p-6">
 			<Toaster position="top-right" reverseOrder={false} />
 
-			<div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+			<div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 				{/* Cabeçalho */}
-				<div className="flex flex-col gap-4 bg-gray-700 px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+				<div className="flex flex-col gap-4 bg-[#fefae0] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
 					{/* Voltar */}
 					<Link
 						href="/adm/insumos"
 						aria-label="Voltar para insumos"
-						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-gray-200 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-green-300"
+						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555] focus:outline-none focus:ring-2 focus:ring-[#c9a45c]"
 					>
 						<ArrowLeft size={20} />
 					</Link>
@@ -97,10 +97,7 @@ export default function FormInsumo({ insumo }) {
 					<div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						{/* Título */}
 						<div>
-							<p className="text-xs font-medium uppercase tracking-wider text-gray-300">
-								Cadastro de estoque
-							</p>
-							<h1 className="mt-1 text-xl font-semibold text-white">
+							<h1 className="mt-1 text-xl font-semibold text-[#514743]">
 								{alterar ? "Alterar insumo" : "Cadastrar insumo"}
 							</h1>
 						</div>
@@ -108,7 +105,7 @@ export default function FormInsumo({ insumo }) {
 						{/* Botão */}
 						<button
 							type="submit"
-							className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2 sm:w-auto"
+							className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] sm:w-auto"
 							onClick={alterar ? alterarInsumo : cadastrarInsumo}
 						>
 							{alterar ? (
@@ -131,7 +128,7 @@ export default function FormInsumo({ insumo }) {
 						<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 							{/* Nome */}
 							<div className="flex flex-col gap-2">
-								<label htmlFor="nome" className="text-sm font-semibold text-gray-700">
+								<label htmlFor="nome" className="text-sm font-semibold text-[#514743]">
 									Nome do insumo
 								</label>
 								<input
@@ -140,12 +137,15 @@ export default function FormInsumo({ insumo }) {
 									type="text"
 									ref={nomeRef}
 									placeholder="Digite o nome do insumo"
-									className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 shadow-sm outline-none transition hover:border-gray-300 hover:bg-white placeholder:text-gray-400 focus:border-green-500 focus:bg-white focus:ring-2 focus:ring-green-100"
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 								/>
 							</div>
 							{/* Quantidade */}
 							<div className="flex flex-col gap-2">
-								<label htmlFor="quantidade" className="text-sm font-semibold text-gray-700">
+								<label
+									htmlFor="quantidade"
+									className="text-sm font-semibold text-[#514743]"
+								>
 									Quantidade
 								</label>
 								<input
@@ -155,12 +155,11 @@ export default function FormInsumo({ insumo }) {
 									ref={quantidadeRef}
 									min="0"
 									placeholder="Digite a quantidade"
-									className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 shadow-sm outline-none transition hover:border-gray-300 hover:bg-white placeholder:text-gray-400 focus:border-green-500 focus:bg-white focus:ring-2 focus:ring-green-100"
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 								/>
 							</div>
 						</div>
 						{/* Área inferior */}
-						<div className="mt-8 flex justify-end border-t border-gray-100 pt-6"></div>
 					</form>
 				</div>
 			</div>

@@ -53,7 +53,7 @@ export default function AdminLayout({ children }) {
 	];
 
 	return (
-		<div className="min-h-screen bg-[#f5f7f8]">
+		<div className="min-h-screen bg-[#fff8f7]">
 			{/* Overlay para telas menores */}
 			{sidebarOpen && (
 				<div
@@ -76,8 +76,8 @@ export default function AdminLayout({ children }) {
                     w-[250px]
                     flex-col
                     border-r
-                    border-gray-200
-                    bg-white
+					border-[#eadbd7]
+					bg-[#FFE3DC]
                     transition-transform
                     duration-300
                     lg:translate-x-0
@@ -85,23 +85,23 @@ export default function AdminLayout({ children }) {
                 `}
 			>
 				{/* Logo */}
-				<div className="flex h-[62px] items-center border-b border-gray-100 px-5">
-					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e4f1e9]">
-						<Stethoscope size={23} strokeWidth={1.8} className="text-[#72aa8c]" />
+				<div className="flex h-[62px] items-center  px-5">
+					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fff8f7]">
+						<Stethoscope size={23} strokeWidth={1.8} className="text-[#b89555]" />
 					</div>
 
 					<div className="ml-3">
-						<h1 className="text-[17px] font-semibold leading-tight text-green-300">
+						<h1 className="text-[17px] font-semibold leading-tight text-[#b89555]">
 							Clínica Pro
 						</h1>
 
-						<span className="text-[12px] font-medium text-gray-500">SAGE</span>
+						<span className="text-[12px] font-medium text-[#514743]">SAGE</span>
 					</div>
 
 					{/* Fechar menu no mobile */}
 					<button
 						onClick={() => setSidebarOpen(false)}
-						className="ml-auto rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
+						className="ml-auto rounded-lg p-2 text-[#514743] hover:bg-white/40 lg:hidden"
 					>
 						<X size={20} />
 					</button>
@@ -127,11 +127,11 @@ export default function AdminLayout({ children }) {
                                         px-4
                                         text-[15px]
                                         font-medium
-                                        text-gray-700
+										text-[#514743]
                                         transition-all
                                         duration-200
-                                        hover:bg-[#edf6f0]
-                                        hover:text-[#5d9677]
+										hover:bg-[#a66f6b]
+										hover:text-[#514743]
                                     "
 								>
 									<Icon
@@ -139,9 +139,9 @@ export default function AdminLayout({ children }) {
 										strokeWidth={1.8}
 										className="
                                             mr-4
-                                            text-gray-600
+											text-[#b89555]
                                             transition-colors
-                                            group-hover:text-[#5d9677]
+											group-hover:text-[#b89555]
                                         "
 									/>
 
@@ -160,7 +160,7 @@ export default function AdminLayout({ children }) {
 				{/* =================================================
                     HEADER
                 ================================================== */}
-				<header className="sticky top-0 z-30 h-[62px] bg-green-200 shadow-sm">
+				<header className="sticky top-0 z-30 h-[62px] bg-[#FFE3DC]">
 					<div className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-8">
 						{/* Menu mobile */}
 						<button
@@ -168,9 +168,9 @@ export default function AdminLayout({ children }) {
 							className="
                                 rounded-lg
                                 p-2
-                                text-white
-                                transition
-                                hover:bg-white/20
+								text-[#514743]
+								transition
+								hover:bg-white/30
                                 lg:hidden
                             "
 						>
@@ -193,8 +193,8 @@ export default function AdminLayout({ children }) {
                                     items-center
                                     justify-center
                                     rounded-full
-                                    bg-white
-                                    text-gray-600
+									bg-[#fff8f7]
+									text-[#514743]
                                     shadow-sm
                                 "
 							>
@@ -207,8 +207,7 @@ export default function AdminLayout({ children }) {
 				{/* =================================================
                     CONTEÚDO
                 ================================================== */}
-				<main className="min-h-[calc(100vh-62px)] bg-[#f5f7f8] p-5 sm:p-6 lg:p-8">
-					
+				<main className="min-h-[calc(100vh-62px)] bg-[#fff8f7] p-5 sm:p-6 lg:p-8">
 					<div className="mx-auto w-full max-w-[1600px]">{children}</div>
 				</main>
 			</div>
