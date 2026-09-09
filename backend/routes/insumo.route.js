@@ -12,12 +12,12 @@ router.get("/", (req, res) => {
 	ctrl.consultar(req, res);
 });
 
-router.get("/:id", (req, res) => {
-	ctrl.consultarPorId(req, res);
+router.get("/nome/:nome", (req, res) => {
+	ctrl.consultarPorNome(req, res);
 });
 
-router.get("/:nome", (req, res) => {
-	ctrl.consultarPorNome(req, res);
+router.get("/:id", (req, res) => {
+	ctrl.consultarPorId(req, res);
 });
 
 router.put("/", (req, res) => {

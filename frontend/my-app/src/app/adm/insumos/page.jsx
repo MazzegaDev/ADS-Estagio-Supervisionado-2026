@@ -6,25 +6,39 @@ import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
 
-import { PackageOpen, Pencil, Trash2, SquarePlus } from "lucide-react";
+import { PackageOpen, Pencil, Search, Trash2, SquarePlus, X } from "lucide-react";
 
 export default function InsumoPage() {
 	const [insumo, setInsumo] = useState([]);
+	const [nomeBusca, setNomeBusca] = useState("");
+	const [buscaAtiva, setBuscaAtiva] = useState("");
 
 	useEffect(() => {
 		getInsumo();
 	}, []);
 
 	//Buscar insumos
-	async function getInsumo() {
+	async function getInsumo(nome = "") {
 		try {
-			const response = await apiClient.get("/insumo");
-			if (response) {
-				setInsumo(response);
-			}
+			const termo = nome.trim();
+			const endpoint = termo ? `/insumo/nome/${encodeURIComponent(termo)}` : "/insumo";
+			const response = await apiClient.get(endpoint);
+			setInsumo(termo ? (response ? [response] : []) : (response ?? []));
+			setBuscaAtiva(termo);
 		} catch (error) {
 			console.log("Erro ao buscar insumos", error);
+			setInsumo([]);
 		}
+	}
+
+	function pesquisarInsumo(event) {
+		event.preventDefault();
+		getInsumo(nomeBusca);
+	}
+
+	function limparBusca() {
+		setNomeBusca("");
+		getInsumo();
 	}
 
 	//Deletar Insumo
@@ -47,22 +61,76 @@ export default function InsumoPage() {
 				{/* Cabeçalho */}
 				<div className="flex flex-col gap-3 bg-gray-700 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 					<div>
-						<p className="text-xs font-medium uppercase tracking-wider text-gray-300">
-							Estoque
-						</p>
 						<h1 className="mt-1 text-lg font-semibold text-white">Gerenciar insumos</h1>
 					</div>
 
 					<Link
 						href="/adm/insumos/cadastrar"
-						className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2 sm:w-auto"
+						className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-green-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300 focus:ring-offset-2 sm:w-auto"
 					>
 						<SquarePlus size={19} />
 						Cadastrar insumo
 					</Link>
 				</div>
+				<div className="border-b border-gray-200 bg-white px-5 py-4">
+					<form
+						onSubmit={pesquisarInsumo}
+						className="flex flex-col gap-2 sm:flex-row sm:items-end"
+					>
+						<div className="w-full sm:max-w-md">
+							<div className="relative">
+								<Search
+									size={17}
+									aria-hidden="true"
+									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+								/>
+								<input
+									id="pesquisa-insumo"
+									value={nomeBusca}
+									onChange={(event) => setNomeBusca(event.target.value)}
+									placeholder="Digite o nome do insumo"
+									aria-label="Pesquisar insumo pelo nome"
+									className="h-10 w-full rounded-lg border border-gray-300 bg-white px-10 pr-10 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+								/>
+								{nomeBusca && (
+									<button
+										type="button"
+										onClick={limparBusca}
+										aria-label="Limpar pesquisa"
+										title="Limpar pesquisa"
+										className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+									>
+										<X size={15} />
+									</button>
+								)}
+							</div>
+						</div>
+						<button
+							type="submit"
+							className="flex h-10 items-center justify-center gap-2 rounded-lg bg-gray-800 px-4 text-sm font-semibold text-white transition hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-400 sm:w-auto"
+						>
+							<Search size={16} />
+							Pesquisar
+						</button>
+					</form>
+				</div>
 				<div className="overflow-x-auto">
 					<Toaster position="top-right" reverseOrder={false} />
+					{buscaAtiva && (
+						<div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-5 py-3 text-sm">
+							<p className="text-gray-600">
+								Resultados para{" "}
+								<strong className="font-semibold text-gray-800">{buscaAtiva}</strong>
+							</p>
+							<button
+								type="button"
+								onClick={limparBusca}
+								className="font-medium text-green-700 transition hover:text-green-800"
+							>
+								Ver todos
+							</button>
+						</div>
+					)}
 
 					{!insumo?.length ? (
 						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
