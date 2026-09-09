@@ -1,0 +1,33 @@
+import AppError from "../exceptions/appError";
+import AuthService from "../service/auth.service";
+
+export default class AuthController {
+	#auth;
+	constructor() {
+		this.#auth = new AuthService();
+	}
+
+	async usuarioLogado(req, res) {
+		try {
+			if (!req.usuarioLogado) {
+				throw new AppError("Token não encontrado", 404);
+			}
+			return res.status(200).json(req.usuarioLogado);
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ msg: "Não foi possivel processar a requisição." });
+		}
+	}
+
+	async login(req, res) {
+		let body = req.body;
+
+		const usuarioToken = await this.#auth.login(body);
+
+		res.cookie(`token`, usuarioToken, {
+			httpOnly: true,
+		});
+
+		return res.status(200).json(usuarioToken);
+	}
+}
