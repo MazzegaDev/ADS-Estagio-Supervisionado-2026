@@ -22,15 +22,19 @@ export default function Home() {
 		}
 
 		setEnviando(true);
-		const response = await apiClient.post("/auth/", {
-			email: email.trim(),
-			senha,
-		});
+		try {
+			const response = await apiClient.post("/auth/", {
+				email: email.trim(),
+				senha,
+			});
 
-		if (response) {
-			toast.success("Login realizado com sucesso");
-			router.replace("/adm");
-		} else {
+			if (response) {
+				toast.success("Login realizado com sucesso");
+				router.replace("/adm");
+			}
+		} catch (error) {
+			console.error("Não foi possível conectar ao servidor:", error);
+			toast.error("Não foi possível conectar ao servidor");
 			setEnviando(false);
 		}
 	}
@@ -38,33 +42,8 @@ export default function Home() {
 	return (
 		<div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#fff8f7] px-5 py-10 text-[#514743] sm:px-8">
 			<Toaster position="top-right" />
-			<div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-[#f3d6d2]/60 blur-3xl" />
-			<div className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-[#fefae0]/90 blur-3xl" />
 
-			<main className="relative grid w-full max-w-5xl overflow-hidden rounded-2xl border border-[#eadbd7] bg-white shadow-[0_24px_70px_rgba(81,71,67,0.12)] lg:grid-cols-[0.9fr_1.1fr]">
-				<section className="hidden flex-col justify-between bg-[#ffe3dc] p-10 lg:flex xl:p-14">
-					<div>
-						<div className="mb-10 flex items-center gap-3">
-							<div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff8f7] text-[#b89555]">
-								<Stethoscope size={27} strokeWidth={1.8} />
-							</div>
-							<div>
-								<p className="text-xl font-semibold text-[#b89555]">Clínica Pro</p>
-								<p className="text-xs font-medium tracking-[0.25em] text-[#514743]">SAGE</p>
-							</div>
-						</div>
-						<p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#b89555]">
-							Gestão clínica
-						</p>
-						<h1 className="max-w-sm text-4xl font-semibold leading-tight text-[#514743] xl:text-5xl">
-							Cuidado que começa com organização.
-						</h1>
-					</div>
-					<p className="max-w-xs text-sm leading-6 text-[#776763]">
-						Acesse seu ambiente de trabalho e acompanhe a rotina da clínica com mais clareza.
-					</p>
-				</section>
-
+			<main className="flex justify-center w-full max-w-5xl overflow-hidden rounded-2xl border border-[#eadbd7] bg-white shadow-[0_24px_70px_rgba(81,71,67,0.12)] lg:grid-cols-[0.9fr_1.1fr]">
 				<section className="p-7 sm:p-10 lg:p-14">
 					<div className="mb-9 flex items-center gap-3 lg:hidden">
 						<div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ffe3dc] text-[#b89555]">
@@ -79,9 +58,6 @@ export default function Home() {
 					</div>
 
 					<div className="mb-8">
-						<p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-[#b89555]">
-							Bem-vindo de volta
-						</p>
 						<h2 className="text-3xl font-semibold text-[#514743]">Entrar na sua conta</h2>
 						<p className="mt-2 text-sm leading-6 text-[#8a7773]">
 							Use suas credenciais para acessar o sistema.

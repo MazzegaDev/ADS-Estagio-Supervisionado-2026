@@ -94,6 +94,11 @@ export class ApiClient {
 			return json;
 		} else {
 			let resposta = await response.json();
+			if (response.status === 401 && typeof window !== "undefined") {
+				window.location.replace("/");
+				return;
+			}
+
 			console.log(`Erro ao realizar requisição! HTTP Status: ${response.status}`);
 			if (resposta.msg) {
 				toast.error(resposta.msg);

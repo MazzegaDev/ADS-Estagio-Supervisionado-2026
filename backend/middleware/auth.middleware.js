@@ -1,10 +1,11 @@
 import jwt from "jsonwebtoken";
 import UsuarioController from "../controller/usuario.controller.js";
+import UsuarioRepository from "../repositories/usuario.repository.js";
 
 export default class AuthMiddleware {
-	#userCtrl;
+	#userRepo;
 	constructor() {
-		this.#userCtrl = new UsuarioController();
+		this.#userRepo = new UsuarioRepository();
 	}
 
 	gerarToken(id, nome, email, perfil) {
@@ -22,21 +23,21 @@ export default class AuthMiddleware {
 		return JWT;
 	}
 
-	async validarToken(req, res, next) {
+	validarToken = async (req, res, next) => {
 		if (!req.cookies.token) {
-			return res.status(404).json({ msg: "Token não encontrado" });
+			return res.status(401).json({ msg: "Token não encontrado" });
 		}
 		let token = req.cookies.token;
 		try {
 			let payload = jwt.verify(token, process.env.SECRET);
 
-			let usuario = await this.#userCtrl.consultarPorId(payload.id);
+			let usuario = await this.#userRepo.obter(payload.id);
 
 			if (!usuario) {
-				return res.status(404).json({ msg: "Usuario não encontrado" });
+				return res.status(401).json({ msg: "Usuario não encontrado" });
 			}
 
-			if (usuario.usu_perfil.toUpper() != "ADM") {
+			if (usuario.usu_perfil.toUpperCase() != "ADM") {
 				return res.status(403).json({ msg: "Usuario sem permissão" });
 			}
 
@@ -44,7 +45,7 @@ export default class AuthMiddleware {
 			next();
 		} catch (error) {
 			console.log(error);
-			return res.status(404).json({ msg: "Token invalido" });
+			return res.status(401).json({ msg: "Token invalido" });
 		}
-	}
+	};
 }

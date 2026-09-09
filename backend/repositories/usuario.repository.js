@@ -42,8 +42,7 @@ export default class UsuarioRepository {
 	async validarAcesso(email, senha) {
 		let rows = await this.banco.ExecutaComando(
 			"select * from usuario where email = ? and senha = ?",
-			[email],
-			[senha],
+			[email, senha],
 		);
 		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
 	}

@@ -17,6 +17,7 @@ const app = express();
 app.use(cors({ credentials: true, origin: "http://localhost:3000" }));
 
 app.use(express.json());
+app.use(cookieParser());
 
 app.use("/servico", servicoRouter);
 app.use("/insumo", insumoRouter);
@@ -27,7 +28,5 @@ app.use("/paciente", pacienteRouter);
 app.use("/medicamento", medicamentoRouter);
 app.use("/receita-financeira", receitaFinanceiraRouter);
 app.use("/auth", authRouter);
-
-app.use(cookieParser());
 
 export default app;
