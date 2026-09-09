@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import UsuarioController from "../controller/usuario.controller";
+import UsuarioController from "../controller/usuario.controller.js";
 
 export default class AuthMiddleware {
 	#userCtrl;

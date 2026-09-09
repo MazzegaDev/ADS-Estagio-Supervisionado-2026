@@ -1,5 +1,5 @@
-import AppError from "../exceptions/appError";
-import AuthService from "../service/auth.service";
+import AppError from "../exceptions/appError.js";
+import AuthService from "../service/auth.service.js";
 
 export default class AuthController {
 	#auth;

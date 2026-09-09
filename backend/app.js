@@ -11,6 +11,7 @@ import profissionalRouter from "./routes/profissional.route.js";
 import pacienteRouter from "./routes/paciente.route.js";
 import medicamentoRouter from "./routes/medicamento.route.js";
 import receitaFinanceiraRouter from "./routes/receitaFinanceira.route.js";
+import authRouter from "./routes/auth.route.js";
 
 const app = express();
 app.use(cors({ credentials: true, origin: "http://localhost:3000" }));
@@ -25,6 +26,7 @@ app.use("/profissional", profissionalRouter);
 app.use("/paciente", pacienteRouter);
 app.use("/medicamento", medicamentoRouter);
 app.use("/receita-financeira", receitaFinanceiraRouter);
+app.use("/auth", authRouter);
 
 app.use(cookieParser());
 

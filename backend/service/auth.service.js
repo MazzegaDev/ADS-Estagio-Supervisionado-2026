@@ -1,6 +1,6 @@
-import AppError from "../exceptions/appError";
-import UsuarioRepository from "../repositories/usuario.repository";
-import AuthMiddleware from "../middleware/auth.middleware";
+import AppError from "../exceptions/appError.js";
+import UsuarioRepository from "../repositories/usuario.repository.js";
+import AuthMiddleware from "../middleware/auth.middleware.js";
 
 export default class AuthService {
 	#userRepo;
