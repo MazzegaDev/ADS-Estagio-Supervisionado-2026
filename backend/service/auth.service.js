@@ -19,16 +19,19 @@ export default class AuthService {
 		const validado = await this.#userRepo.validarAcesso(email, senha);
 
 		if (!validado) {
-			throw new AppError("Usuario não encontrado", 404);
+			throw new AppError("Email ou senha não batem", 403);
 		}
 
-		const token = this.#middleware.gerarToken(
-			validado.usu_id,
-			validado.usu_nome,
-			validado.usu_email,
-			validado.usu_perfil,
-		);
+		//Pegar id pelo validado e procurar o completo
+		const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
 
+		const token = this.#middleware.gerarToken(
+			usuarioCompleto.usu_id.usu_id,
+			usuarioCompleto.usu_id.usu_nome,
+			usuarioCompleto.usu_id.usu_email,
+			usuarioCompleto.usu_id.usu_perfil,
+			usuarioCompleto.pro_nome,
+		);
 
 		return token;
 	}

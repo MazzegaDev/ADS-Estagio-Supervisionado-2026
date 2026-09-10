@@ -1,17 +1,11 @@
 "use client";
 
-import { apiClient } from "@/utils/apiClient";
-//importa o hook de context.
+import { apiClient } from "../../../utils/apiClient.js";
 import { createContext, useEffect, useState } from "react";
 
-//Cria um contexto
 const appContexto = createContext();
 
-//Cria um provider
-/*
-    O provider é quem fornece o contexto para os filhos,
-    devemos chamar ele quando queremos acessar o contexto
-*/
+
 export const ContextProvider = ({ children }) => {
 	const [user, setUser] = useState(null);
 	const [loading, setLoading] = useState(true);

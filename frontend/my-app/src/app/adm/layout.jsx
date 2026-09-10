@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useContext } from "react";
-import appContexto from "./context/appContext";
+// import appContexto from "./context/appContext";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
 import {
@@ -23,7 +23,7 @@ import {
 
 export default function AdminLayout({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
-	const {user} = useContext(appContexto);
+	// const {user} = useContext(appContexto);
 	/*
       Responsavel por gerar os icones e seus atributos no menu lateral
 
@@ -192,7 +192,7 @@ export default function AdminLayout({ children }) {
 						<div className="ml-auto flex items-center gap-4">
 							{/* Nome estático */}
 							<span className="hidden text-[15px] font-medium text-slate-800 sm:block">
-								Dra. Meire Mazzega
+								Nome dinamico
 							</span>
 
 							{/* Avatar */}

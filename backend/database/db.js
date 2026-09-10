@@ -16,7 +16,6 @@ export default class Database {
 			database: process.env.DB_DATABASE,
 			user: process.env.DB_USER,
 		});
-		console.log("Conexão efetuada");
 	}
 
 	AbreTransacao() {

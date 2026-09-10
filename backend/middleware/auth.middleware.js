@@ -8,13 +8,14 @@ export default class AuthMiddleware {
 		this.#userRepo = new UsuarioRepository();
 	}
 
-	gerarToken(id, nome, email, perfil) {
+	gerarToken(id, nome, email, perfil, nomeProfissional) {
 		const JWT = jwt.sign(
 			{
 				id,
 				nome,
 				email,
 				perfil,
+				nomeProfissional,
 			},
 			process.env.SECRET,
 			{ expiresIn: "1h" },
@@ -31,13 +32,13 @@ export default class AuthMiddleware {
 		try {
 			let payload = jwt.verify(token, process.env.SECRET);
 
-			let usuario = await this.#userRepo.obter(payload.id);
+			let usuario = await this.#userRepo.obterComRelacionamento(payload.id);
 
 			if (!usuario) {
 				return res.status(401).json({ msg: "Usuario não encontrado" });
 			}
 
-			if (usuario.usu_perfil.toUpperCase() != "ADM") {
+			if (usuario.usu_id.usu_perfil.toUpperCase() != "ADM") {
 				return res.status(403).json({ msg: "Usuario sem permissão" });
 			}
 

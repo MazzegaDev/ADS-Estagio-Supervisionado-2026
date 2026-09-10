@@ -1,5 +1,6 @@
 import Database from "../database/db.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
+import ProfissionalEntity from "../entities/profissional.entity.js";
 
 export default class UsuarioRepository {
 	constructor() {
@@ -39,6 +40,24 @@ export default class UsuarioRepository {
 		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
 	}
 
+	async obterComRelacionamento(id) {
+		const sql =
+			"select * from usuario inner join profissional on usuario.id = profissional.id_usuario where usuario.id = ?";
+		const value = [id];
+
+		const rows = await this.banco.ExecutaComando(sql, value);
+
+		if (rows.length > 0) {
+			const row = rows[0];
+
+			const usuarioProfissional = this.toInnerJoin(row);
+
+			return usuarioProfissional;
+		}
+
+		return null;
+	}
+
 	async validarAcesso(email, senha) {
 		let rows = await this.banco.ExecutaComando(
 			"select * from usuario where email = ? and senha = ?",
@@ -51,5 +70,21 @@ export default class UsuarioRepository {
 		let sql = "DELETE FROM usuario WHERE id = ?";
 		let result = await this.banco.ExecutaComandoNonQuery(sql, [id]);
 		return result;
+	}
+
+	toInnerJoin(row) {
+		let profissional = new ProfissionalEntity();
+		profissional.pro_id = row["id"];
+		profissional.pro_nome = row["nome"];
+		profissional.pro_cpf = row["pro_cpf"];
+		profissional.pro_telefone = row["telefone"];
+
+		profissional.usu_id = new UsuarioEntity();
+		profissional.usu_id.usu_id = row["id"];
+		profissional.usu_id.usu_email = row["email"];
+		profissional.usu_id.usu_senha = row["senha"];
+		profissional.usu_id.usu_perfil = row["perfil"];
+
+		return profissional;
 	}
 }
