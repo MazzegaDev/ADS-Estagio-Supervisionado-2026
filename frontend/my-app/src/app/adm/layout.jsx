@@ -51,6 +51,16 @@ export default function AdminLayout({ children }) {
 			href: "/adm/servicos",
 			icon: Wrench,
 		},
+		{
+			name: "Profissionais",
+			href: "/adm/profissionais",
+			icon: Stethoscope,
+		},
+		{
+			name: "Usuários",
+			href: "/adm/usuarios",
+			icon: Users,
+		},
 	];
 
 	return (
