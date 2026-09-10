@@ -20,14 +20,26 @@ export default class AuthController {
 	}
 
 	async login(req, res) {
-		let body = req.body;
+		try {
+			let body = req.body;
 
-		const usuarioToken = await this.#auth.login(body);
+			const usuarioToken = await this.#auth.login(body);
 
-		res.cookie(`token`, usuarioToken, {
-			httpOnly: true,
-		});
+			res.cookie(`token`, usuarioToken, {
+				httpOnly: true,
+			});
 
-		return res.status(200).json(usuarioToken);
+			return res.status(200).json(usuarioToken);
+		} catch (error) {
+			console.log(error);
+
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
 	}
 }

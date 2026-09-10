@@ -24,12 +24,15 @@ export default class AuthService {
 
 		//Pegar id pelo validado e procurar o completo
 		const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
+		if (!usuarioCompleto) {
+			throw new AppError("Usuário não possui um profissional relacionado", 403);
+		}
 
 		const token = this.#middleware.gerarToken(
-			usuarioCompleto.usu_id.usu_id,
-			usuarioCompleto.usu_id.usu_nome,
-			usuarioCompleto.usu_id.usu_email,
-			usuarioCompleto.usu_id.usu_perfil,
+			validado.usu_id,
+			usuarioCompleto.pro_nome,
+			validado.usu_email,
+			validado.usu_perfil,
 			usuarioCompleto.pro_nome,
 		);
 
