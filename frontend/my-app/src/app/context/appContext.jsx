@@ -5,7 +5,6 @@ import { createContext, useEffect, useState } from "react";
 
 const appContexto = createContext();
 
-
 export const ContextProvider = ({ children }) => {
 	const [user, setUser] = useState(null);
 	const [loading, setLoading] = useState(true);
@@ -27,11 +26,9 @@ export const ContextProvider = ({ children }) => {
 	return (
 		<appContexto.Provider value={{ user, setUser }}>
 			{loading ? (
-				<html>
-					<body>
-						<h1>Carregando...</h1>
-					</body>
-				</html>
+				<div className="flex min-h-screen items-center justify-center">
+					<h1>Carregando...</h1>
+				</div>
 			) : (
 				children
 			)}
