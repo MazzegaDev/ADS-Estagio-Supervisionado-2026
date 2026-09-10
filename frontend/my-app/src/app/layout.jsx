@@ -1,6 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ContextProvider } from "./context/appContext";
 
 const geistSans = Geist({
 	variable: "--font-geist-sans",
@@ -23,9 +22,7 @@ export default function RootLayout({ children }) {
 			lang="pt-BR"
 			className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
 		>
-			<body className="min-h-full flex flex-col">
-				<ContextProvider>{children}</ContextProvider>
-			</body>
+			<body className="min-h-full flex flex-col">{children}</body>
 		</html>
 	);
 }

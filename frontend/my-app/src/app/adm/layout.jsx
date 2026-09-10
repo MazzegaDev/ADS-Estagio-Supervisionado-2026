@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useContext } from "react";
-import appContexto from "../context/appContext";
+import appContexto, { ContextProvider } from "../context/appContext";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
 import {
@@ -21,7 +21,7 @@ import {
 	Stethoscope,
 } from "lucide-react";
 
-export default function AdminLayout({ children }) {
+function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user } = useContext(appContexto);
 	/*
@@ -96,9 +96,7 @@ export default function AdminLayout({ children }) {
                 `}
 			>
 				{/* Logo */}
-				<div
-					className="flex h-[62px] items-center border-[#eadbd7] px-5"
-				>
+				<div className="flex h-[62px] items-center border-[#eadbd7] px-5">
 					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fff8f7]">
 						<Stethoscope size={23} strokeWidth={1.8} className="text-[#b89555]" />
 					</div>
@@ -173,9 +171,7 @@ export default function AdminLayout({ children }) {
 				{/* =================================================
                     HEADER
                 ================================================== */}
-				<header
-					className="sticky top-0 z-30 h-[62px] bg-[#fefae0] border-[#eadbd7]"
-				>
+				<header className="sticky top-0 z-30 h-[62px] bg-[#fefae0] border-[#eadbd7]">
 					<div className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-8">
 						{/* Menu mobile */}
 						<button
@@ -227,5 +223,13 @@ export default function AdminLayout({ children }) {
 				</main>
 			</div>
 		</div>
+	);
+}
+
+export default function AdminLayout({ children }) {
+	return (
+		<ContextProvider>
+			<AdminLayoutContent>{children}</AdminLayoutContent>
+		</ContextProvider>
 	);
 }
