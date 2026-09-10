@@ -106,6 +106,17 @@ CREATE TABLE avaliacao (
     id_agendamento INT UNIQUE NOT NULL,
     FOREIGN KEY (id_agendamento) REFERENCES agendamento(id)
 );
+CREATE TABLE Tratamento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    data DATE NOT NULL,
+    resultado TEXT,
+    quantidadeSessoes INT NOT NULL,
+    id_paciente INT NOT NULL,
+    id_servico INT NOT NULL,
+    FOREIGN KEY (id_servico) REFERENCES servico(id),
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id)
+);
 
 CREATE TABLE atendimento (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -115,23 +126,11 @@ CREATE TABLE atendimento (
     observacoes TEXT,
     tipo VARCHAR(30) NOT NULL, -- CONSULTA, RETORNO
     id_agendamento INT UNIQUE NOT NULL,
+	id_tratamento INT NOT NULL,
+	FOREIGN KEY (id_tratamento) REFERENCES Tratamento(id),
     FOREIGN KEY (id_agendamento) REFERENCES agendamento(id)
 );
 
-
-CREATE TABLE Tratamento (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    data DATE NOT NULL,
-    resultado TEXT,
-    quantidadeSessoes INT NOT NULL,
-    id_paciente INT NOT NULL,
-    id_atendimento INT NOT NULL,
-    id_servico INT NOT NULL,
-    FOREIGN KEY (id_servico) REFERENCES servico(id),
-    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id),
-    FOREIGN KEY (id_paciente) REFERENCES paciente(id)
-);
 
 CREATE TABLE tratamento_servico (
     id_tratamento INT NOT NULL,
