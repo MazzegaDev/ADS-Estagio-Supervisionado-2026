@@ -60,7 +60,7 @@ export default function InsumoPage() {
 			<div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 				{/* Cabeçalho */}
 
-				<div className="flex flex-col gap-3 bg-[#fefae0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+				<div className="flex flex-col gap-3 bg-[#f3e1de] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 					<div>
 						<h1 className="mt-1 text-lg font-semibold text-[#514743]">Gerenciar insumos</h1>
 					</div>
@@ -145,7 +145,7 @@ export default function InsumoPage() {
 						</div>
 					) : (
 						<table className="min-w-full divide-y divide-[#eadbd7]">
-							<thead className="bg-[#fefae0]">
+							<thead className="bg-[#fcefed]">
 								<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[#514743]">
 									<th scope="col" className="whitespace-nowrap px-5 py-3.5">
 										ID
