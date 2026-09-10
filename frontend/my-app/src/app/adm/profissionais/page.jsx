@@ -3,7 +3,7 @@
 import { Pencil, SquarePlus, Stethoscope, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useState } from "react";
-import { ApiClient } from "../../../../utils/apiClient";
+import { ApiClient,apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
 
 export default function ProfissionalPage() {
@@ -15,7 +15,7 @@ export default function ProfissionalPage() {
 
 	async function getProfissionais() {
 		try {
-			const response = await ApiClient.get("/profissional");
+			const response = await apiClient.get("/profissional");
 			if (response) {
 				setProfissionais(response);
 			}
@@ -26,7 +26,7 @@ export default function ProfissionalPage() {
 
 	async function deletarProfissional(id) {
 		try {
-			const response = await ApiClient.delete(`/profissional/${id}`);
+			const response = await apiClient.delete(`/profissional/${id}`);
 			if (response?.msg) {
 				await getProfissionais();
 				toast.success(response.msg);
