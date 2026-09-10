@@ -9,6 +9,18 @@ CREATE TABLE usuario (
     perfil VARCHAR(50) NOT NULL
 );
 
+CREATE TABLE log(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT,
+    acao VARCHAR(50) NOT NULL,
+    modulo VARCHAR(50) NOT NULL,
+    registro_id INT,
+    descricao VARCHAR(255),
+    data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	FOREIGN KEY (id_usuario) REFERENCES usuario(id)
+
+);
+
 CREATE TABLE paciente (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
