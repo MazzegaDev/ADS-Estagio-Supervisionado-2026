@@ -1,16 +1,27 @@
 import InsumoService from "../service/insumo.service.js";
+import LogService from "../service/log.service.js";
 
 export default class InsumoController {
 	#ins_serv;
+	#log_serv;
 	constructor() {
 		this.#ins_serv = new InsumoService();
+		this.#log_serv = new LogService();
 	}
 
 	async cadastrar(req, res) {
 		try {
 			const body = req.body;
 
-			await this.#ins_serv.cadastrar(body);
+			const insumo = await this.#ins_serv.cadastrar(body);
+
+			await this.#log_serv.gerarLog(
+				req.usuarioLogado.usu_id,
+				"CADASTRO",
+				"INSUMO",
+				insumo,
+				"Foi criado um novo insumo "
+			);
 
 			return res.status(201).json({ msg: "Insumo cadastrado" });
 		} catch (error) {
