@@ -8,7 +8,7 @@ export default class AuthMiddleware {
 		this.#userRepo = new UsuarioRepository();
 	}
 
-	gerarToken(id, nome, email, perfil, nomeProfissional) {
+	gerarToken(id, nome, email, perfil, nomeProfissional, idProfissional) {
 		const JWT = jwt.sign(
 			{
 				id,
@@ -16,6 +16,7 @@ export default class AuthMiddleware {
 				email,
 				perfil,
 				nomeProfissional,
+				idProfissional,
 			},
 			process.env.SECRET,
 			{ expiresIn: "1h" },

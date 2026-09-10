@@ -34,6 +34,7 @@ export default class AuthService {
 			validado.usu_email,
 			validado.usu_perfil,
 			usuarioCompleto.pro_nome,
+			usuarioCompleto.pro_id,
 		);
 
 		return token;
