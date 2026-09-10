@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useContext } from "react";
+import appContexto from "./context/appContext";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
 import {
@@ -22,7 +23,7 @@ import {
 
 export default function AdminLayout({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
-
+	const {user} = useContext(appContexto);
 	/*
       Responsavel por gerar os icones e seus atributos no menu lateral
 
