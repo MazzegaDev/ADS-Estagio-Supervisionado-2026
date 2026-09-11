@@ -33,7 +33,6 @@ export default class InsumoService {
 			throw new AppError("Não foi possivel cadastrar o insumo", 500);
 		}
 
-		return insumo;
 	}
 
 	async consultar() {

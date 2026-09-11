@@ -1,10 +1,13 @@
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
+import LogService from "../service/log.service.js";
 
 export default class UsuarioController {
 	#repo;
+	#log
 	constructor() {
 		this.#repo = new UsuarioRepository();
+		this.#log = new LogService();
 	}
 
 	async cadastrar(req, res) {
@@ -17,7 +20,20 @@ export default class UsuarioController {
 				return res.status(400).json({ msg: "Parâmetros incorretos ou faltando." });
 			}
 
-			await this.#repo.gravar(entidade);
+			const usuario = await this.#repo.gravar(entidade);
+
+			if(!usuario){
+				return res.status(500).json({msg: "Não foi possivel cadastrar o usuario"});
+			}
+
+			await this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"CADASTRO",
+				"USUARIO",
+				usuario,
+				"Novo usuario cadastrado"
+			)
+
 			return res.status(201).json({ msg: "Usuário cadastrado com sucesso" });
 		} catch (error) {
 			console.log(error);
@@ -99,8 +115,19 @@ export default class UsuarioController {
 				return res.status(400).json({ msg: "Dados inválidos para atualização." });
 			}
 
-			await this.#repo.atualizar(entidade);
-			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
+			const usuario = await this.#repo.atualizar(entidade);
+
+			if (!usuario) {
+				return res.status(500).json({ msg: "Não foi possivel cadastrar o usuario" });
+			}
+
+			await this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"ATUALIZAÇÃO",
+				"USUARIO",
+				usuario,
+				"Dados do usuario foi atualizados",
+			);
 		} catch (error) {
 			console.log(error);
 			if (error.statusCode) {

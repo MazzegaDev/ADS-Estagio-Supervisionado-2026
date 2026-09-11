@@ -14,22 +14,21 @@ export default class UsuarioRepository {
 
 	async gravar(entidade) {
 		let sql = "INSERT INTO usuario (email, senha, perfil) VALUES (?, ?, ?)";
-		entidade.usu_id = await this.banco.ExecutaComandoLastInserted(sql, [
-			entidade.usu_email,
-			entidade.usu_senha,
-			entidade.usu_perfil,
-		]);
-		return true;
+		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil];
+
+		const result = await this.banco.ExecutaComandoLastInserted(sql, values);
+
+		return result;
 	}
 
 	async atualizar(entidade) {
 		let sql = "UPDATE usuario SET email = ?, senha = ?, perfil = ? WHERE id = ?";
-		return await this.banco.ExecutaComandoNonQuery(sql, [
-			entidade.usu_email,
-			entidade.usu_senha,
-			entidade.usu_perfil,
-			entidade.usu_id,
-		]);
+
+		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil, entidade.usu_id];
+
+		const result = await this.banco.ExecutaComandoLastInserted(sql, values);
+
+		return result;
 	}
 
 	async obter(id) {

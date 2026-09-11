@@ -13,15 +13,7 @@ export default class InsumoController {
 		try {
 			const body = req.body;
 
-			const insumo = await this.#ins_serv.cadastrar(body);
-
-			await this.#log_serv.gerarLog(
-				req.usuarioLogado.usu_id,
-				"CADASTRO",
-				"INSUMO",
-				insumo,
-				"Foi criado um novo insumo "
-			);
+			await this.#ins_serv.cadastrar(body);
 
 			return res.status(201).json({ msg: "Insumo cadastrado" });
 		} catch (error) {
