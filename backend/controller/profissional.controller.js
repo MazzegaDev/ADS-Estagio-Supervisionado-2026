@@ -35,7 +35,6 @@ export default class ProfissionalController {
 
 	async consultar(req, res) {
 		try {
-			console.log(req.usuarioLogado.pro_id == req.usuarioLogado.usu_id);
 
 			return res.status(200).json(await this.#repo.listar());
 		} catch (error) {
