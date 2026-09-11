@@ -26,7 +26,7 @@ export default class UsuarioRepository {
 
 		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil, entidade.usu_id];
 
-		const result = await this.banco.ExecutaComandoLastInserted(sql, values);
+		const result = await this.banco.ExecutaComandoNonQuery(sql, values);
 
 		return result;
 	}
