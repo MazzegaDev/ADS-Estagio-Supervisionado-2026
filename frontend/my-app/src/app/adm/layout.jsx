@@ -15,6 +15,7 @@ import {
 	History,
 	Wrench,
 	UserCircle,
+	DollarSign,
 	Menu,
 	X,
 	Stethoscope,
@@ -59,6 +60,11 @@ export default function AdminLayout({ children }) {
 			name: "Usuários",
 			href: "/adm/usuarios",
 			icon: Users,
+		},
+		{
+			name: "Financeiro",
+			href: "/adm/financeiro",
+			icon: DollarSign,
 		},
 	];
 
