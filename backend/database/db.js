@@ -18,7 +18,6 @@ export default class Database {
 			password: process.env.DB_PASSWORD,
 			port: process.env.DB_PORT || 3306
 		});
-		console.log("Conexão efetuada");
 	}
 
 	AbreTransacao() {

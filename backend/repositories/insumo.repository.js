@@ -12,7 +12,7 @@ export default class InsumoRepository {
 
 		const values = [insumoData.ins_nome, insumoData.ins_quantidade];
 
-		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+		const result = await this.#db.ExecutaComando(sql, values);
 
 		return result;
 	}

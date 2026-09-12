@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useContext } from "react";
+import appContexto, { ContextProvider } from "../context/appContext";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
 import {
@@ -21,9 +22,9 @@ import {
 	Stethoscope,
 } from "lucide-react";
 
-export default function AdminLayout({ children }) {
+function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
-
+	const { user } = useContext(appContexto);
 	/*
       Responsavel por gerar os icones e seus atributos no menu lateral
 
@@ -93,7 +94,7 @@ export default function AdminLayout({ children }) {
                     flex-col
                     border-r
 					border-[#eadbd7]
-					bg-[#FFE3DC]
+					bg-[#fefae0]
                     transition-transform
                     duration-300
                     lg:translate-x-0
@@ -101,13 +102,13 @@ export default function AdminLayout({ children }) {
                 `}
 			>
 				{/* Logo */}
-				<div className="flex h-[62px] items-center  px-5">
+				<div className="flex h-[62px] items-center border-[#eadbd7] px-5">
 					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fff8f7]">
 						<Stethoscope size={23} strokeWidth={1.8} className="text-[#b89555]" />
 					</div>
 
 					<div className="ml-3">
-						<h1 className="text-[17px] font-semibold leading-tight text-[#b89555]">
+						<h1 className="text-[17px] font-semibold leading-tight text-[#b9827d]">
 							Clínica Pro
 						</h1>
 
@@ -143,10 +144,10 @@ export default function AdminLayout({ children }) {
                                         px-4
                                         text-[15px]
                                         font-medium
-										text-[#514743]
+										text-[#b9827d]
                                         transition-all
                                         duration-200
-										hover:bg-[#a66f6b]
+										hover:bg-[#f3e1de]
 										hover:text-[#514743]
                                     "
 								>
@@ -155,9 +156,9 @@ export default function AdminLayout({ children }) {
 										strokeWidth={1.8}
 										className="
                                             mr-4
-											text-[#b89555]
+											text-[#b9827d]
                                             transition-colors
-											group-hover:text-[#b89555]
+											group-hover:text-[#eb6666]
                                         "
 									/>
 
@@ -176,7 +177,7 @@ export default function AdminLayout({ children }) {
 				{/* =================================================
                     HEADER
                 ================================================== */}
-				<header className="sticky top-0 z-30 h-[62px] bg-[#FFE3DC]">
+				<header className="sticky top-0 z-30 h-[62px] bg-[#fefae0] border-[#eadbd7]">
 					<div className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-8">
 						{/* Menu mobile */}
 						<button
@@ -195,9 +196,9 @@ export default function AdminLayout({ children }) {
 
 						{/* Área direita */}
 						<div className="ml-auto flex items-center gap-4">
-							{/* Nome estático */}
-							<span className="hidden text-[15px] font-medium text-slate-800 sm:block">
-								Dra. Meire Mazzega
+							{/* Nome do profissional autenticado */}
+							<span className="hidden text-[13px] font-medium text-[#b9827d] sm:block">
+								{user?.pro_nome.toUpperCase() || "Usuário"}
 							</span>
 
 							{/* Avatar */}
@@ -228,5 +229,13 @@ export default function AdminLayout({ children }) {
 				</main>
 			</div>
 		</div>
+	);
+}
+
+export default function AdminLayout({ children }) {
+	return (
+		<ContextProvider>
+			<AdminLayoutContent>{children}</AdminLayoutContent>
+		</ContextProvider>
 	);
 }

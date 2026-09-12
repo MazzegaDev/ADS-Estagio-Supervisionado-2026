@@ -9,6 +9,18 @@ CREATE TABLE usuario (
     perfil VARCHAR(50) NOT NULL
 );
 
+CREATE TABLE log(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT,
+    acao VARCHAR(50) NOT NULL,
+    modulo VARCHAR(50) NOT NULL,
+    registro_id INT,
+    descricao VARCHAR(255),
+    data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	FOREIGN KEY (id_usuario) REFERENCES usuario(id)
+
+);
+
 CREATE TABLE paciente (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
@@ -34,7 +46,8 @@ CREATE TABLE Insumos (
 CREATE TABLE Medicamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    principioAtivo VARCHAR(100) NOT NULL
+    principioAtivo VARCHAR(100) NOT NULL,
+    modoDeUso VARCHAR(100) NOT NULL
 );
 
 -- 2. TABELAS COM DEPENDÊNCIA DIRETA (NÍVEL 1)
@@ -84,7 +97,17 @@ CREATE TABLE agendamento (
     FOREIGN KEY (id_profissional) REFERENCES profissional(id)
 );
 
-
+CREATE TABLE Tratamento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    data DATE NOT NULL,
+    resultado TEXT,
+    quantidadeSessoes INT NOT NULL,
+    id_paciente INT NOT NULL,
+    id_servico INT NOT NULL,
+    FOREIGN KEY (id_servico) REFERENCES servico(id),
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id)
+);
 
 -- Tabela associativa criada para refletir a multiplicidade 1..* da linha Agendamento -> Servico sem alterar a estrutura de catálogo do Serviço.
 CREATE TABLE agendamento_servico (
@@ -95,7 +118,14 @@ CREATE TABLE agendamento_servico (
     FOREIGN KEY (id_servico) REFERENCES servico(id)
 );
 
-
+CREATE TABLE tratamento_servico (
+    id_tratamento INT NOT NULL,
+    id_servico INT NOT NULL,
+    valorFinal FLOAT NOT NULL,
+    PRIMARY KEY (id_tratamento, id_servico),
+    FOREIGN KEY (id_tratamento) REFERENCES tratamento(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_servico) REFERENCES servico(id)
+);
 
 
 CREATE TABLE avaliacao (
@@ -107,6 +137,7 @@ CREATE TABLE avaliacao (
     FOREIGN KEY (id_agendamento) REFERENCES agendamento(id)
 );
 
+
 CREATE TABLE atendimento (
     id INT AUTO_INCREMENT PRIMARY KEY,
     data DATE NOT NULL,
@@ -115,32 +146,10 @@ CREATE TABLE atendimento (
     observacoes TEXT,
     tipo VARCHAR(30) NOT NULL, -- CONSULTA, RETORNO
     id_agendamento INT UNIQUE NOT NULL,
+	id_tratamento INT NOT NULL,
+	FOREIGN KEY (id_tratamento) REFERENCES Tratamento(id),
     FOREIGN KEY (id_agendamento) REFERENCES agendamento(id)
 );
-
-
-CREATE TABLE Tratamento (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    data DATE NOT NULL,
-    resultado TEXT,
-    quantidadeSessoes INT NOT NULL,
-    id_paciente INT NOT NULL,
-    id_atendimento INT NOT NULL,
-    id_servico INT NOT NULL,
-    FOREIGN KEY (id_servico) REFERENCES servico(id),
-    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id),
-    FOREIGN KEY (id_paciente) REFERENCES paciente(id)
-);
-
-CREATE TABLE tratamento_servico (
-    id_tratamento INT NOT NULL,
-    id_servico INT NOT NULL,
-    PRIMARY KEY (id_tratamento, id_servico),
-    FOREIGN KEY (id_tratamento) REFERENCES tratamento(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_servico) REFERENCES servico(id)
-);
-
 
 -- 4. TABELAS DE PROGRESSÃO E FINANCEIRO (DEPENDEM DE ATENDIMENTO)
 CREATE TABLE progressao (

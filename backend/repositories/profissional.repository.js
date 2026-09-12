@@ -25,7 +25,10 @@ export default class ProfissionalRepository {
         return rows.length > 0 ? ProfissionalEntity.toMap(rows[0]) : null;
     }
 
+
     async excluir(id) {
         return await this.banco.ExecutaComandoNonQuery("DELETE FROM profissional WHERE id = ?", [id]);
     }
+
+
 }

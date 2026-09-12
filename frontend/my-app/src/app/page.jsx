@@ -36,6 +36,7 @@ export default function Home() {
 		} catch (error) {
 			console.error("Não foi possível conectar ao servidor:", error);
 			toast.error("Não foi possível conectar ao servidor");
+		} finally {
 			setEnviando(false);
 		}
 	}

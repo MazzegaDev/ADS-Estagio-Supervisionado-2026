@@ -1,10 +1,13 @@
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
+import LogService from "../service/log.service.js";
 
 export default class UsuarioController {
 	#repo;
+	#log;
 	constructor() {
 		this.#repo = new UsuarioRepository();
+		this.#log = new LogService();
 	}
 
 	async cadastrar(req, res) {
@@ -17,7 +20,20 @@ export default class UsuarioController {
 				return res.status(400).json({ msg: "Parâmetros incorretos ou faltando." });
 			}
 
-			await this.#repo.gravar(entidade);
+			const usuario = await this.#repo.gravar(entidade);
+
+			if (!usuario) {
+				return res.status(500).json({ msg: "Não foi possivel cadastrar o usuario" });
+			}
+
+			await this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"CADASTRO",
+				"TABELA_USUARIO",
+				usuario,
+				"Novo usuario cadastrado",
+			);
+
 			return res.status(201).json({ msg: "Usuário cadastrado com sucesso" });
 		} catch (error) {
 			console.log(error);
@@ -99,8 +115,27 @@ export default class UsuarioController {
 				return res.status(400).json({ msg: "Dados inválidos para atualização." });
 			}
 
-			await this.#repo.atualizar(entidade);
-			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
+			//Pegamos o ID do registro que queremos alterar
+			const usuarioEncontrado = await this.#repo.obter(body.usu_id);
+			if (!usuarioEncontrado) {
+				return res.status(404).json({ msg: "Usuario não encontrado" });
+			}
+
+			const usuario = await this.#repo.atualizar(entidade);
+
+			if (!usuario) {
+				return res.status(500).json({ msg: "Não foi possivel atualizar os dados do usuario" });
+			}
+
+			await this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"ATUALIZAÇÃO",
+				"TABELA_USUARIO",
+				usuarioEncontrado.usu_id, // ID do registro
+				"Dados do usuario foi atualizados",
+			);
+
+			return res.status(200).json({ msg: "Usuário atualizado com sucesso" });
 		} catch (error) {
 			console.log(error);
 			if (error.statusCode) {
@@ -119,6 +154,14 @@ export default class UsuarioController {
 
 			const excluido = await this.#repo.excluir(id);
 			if (!excluido) return res.status(404).json({ msg: "Registro não encontrado" });
+
+			await this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"DELECAO",
+				"TABELA_USUARIO",
+				id, // ID do registro
+				"Usuario deletado",
+			);
 
 			return res.status(200).json({ msg: "Registro deletado" });
 		} catch (error) {

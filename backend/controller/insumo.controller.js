@@ -1,9 +1,12 @@
 import InsumoService from "../service/insumo.service.js";
+import LogService from "../service/log.service.js";
 
 export default class InsumoController {
 	#ins_serv;
+	#log_serv;
 	constructor() {
 		this.#ins_serv = new InsumoService();
+		this.#log_serv = new LogService();
 	}
 
 	async cadastrar(req, res) {

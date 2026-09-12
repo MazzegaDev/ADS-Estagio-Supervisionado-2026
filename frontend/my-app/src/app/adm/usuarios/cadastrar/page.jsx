@@ -1,5 +1,9 @@
-import FormUsuario from "@/app/components/formUsuario/FormUsuario";
+import FormUsuario from "../../../components/formUsuario/FormUsuario";
 
-export default function CadastrarUsuarioPage(){
-    return <FormUsuario/>;
+export default function UsuarioCadastroPage() {
+	return (
+		<div>
+			<FormUsuario />
+		</div>
+	);
 }
