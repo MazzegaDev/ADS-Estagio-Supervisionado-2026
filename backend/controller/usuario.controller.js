@@ -1,37 +1,13 @@
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
-import LogRepository from "../repositories/log.repository.js";
-import AppError from "../exceptions/appError.js";
+import Log from "../utils/Log.js";
 
 export default class UsuarioController {
 	#repo;
-	#logRepo;
+	#log;
 	constructor() {
 		this.#repo = new UsuarioRepository();
-		this.#logRepo = new LogRepository();
-	}
-
-	async gerarLog(usu_id, log_acao, log_modulo, log_registro, log_descricao) {
-		if (!log_acao?.trim() || !log_modulo?.trim() || !log_descricao?.trim()) {
-			throw new AppError("Informe dados validos ao gerador de log!", 400);
-		}
-
-		const usuario = new UsuarioEntity(usu_id);
-		console.log(usuario);
-
-		const log = await this.#logRepo.gerarLog(
-			usuario.usu_id,
-			log_acao,
-			log_modulo,
-			log_registro,
-			log_descricao,
-		);
-
-		if (!log) {
-			throw new AppError("Não foi possivel gerar o log!", 500);
-		}
-
-		return log;
+		this.#log = new Log();
 	}
 
 	async cadastrar(req, res) {
@@ -50,7 +26,7 @@ export default class UsuarioController {
 				return res.status(500).json({ msg: "Não foi possivel cadastrar o usuario" });
 			}
 
-			await this.gerarLog(
+			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
 				"CADASTRO",
 				"TABELA_USUARIO",
@@ -151,7 +127,7 @@ export default class UsuarioController {
 				return res.status(500).json({ msg: "Não foi possivel atualizar os dados do usuario" });
 			}
 
-			await this.gerarLog(
+			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
 				"ATUALIZAÇÃO",
 				"TABELA_USUARIO",
@@ -179,7 +155,7 @@ export default class UsuarioController {
 			const excluido = await this.#repo.excluir(id);
 			if (!excluido) return res.status(404).json({ msg: "Registro não encontrado" });
 
-			await this.gerarLog(
+			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
 				"DELECAO",
 				"TABELA_USUARIO",
