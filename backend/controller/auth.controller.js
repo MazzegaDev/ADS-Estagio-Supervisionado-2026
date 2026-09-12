@@ -1,10 +1,14 @@
 import AppError from "../exceptions/appError.js";
-import AuthService from "../service/auth.service.js";
+import UsuarioRepository from "../repositories/usuario.repository.js";
+import AuthMiddleware from "../middleware/auth.middleware.js";
+import UsuarioEntity from "../entities/usuario.entity.js";
 
 export default class AuthController {
-	#auth;
+	#userRepo;
+	#middleware;
 	constructor() {
-		this.#auth = new AuthService();
+		this.#userRepo = new UsuarioRepository();
+		this.#middleware = new AuthMiddleware();
 	}
 
 	async usuarioLogado(req, res) {
@@ -23,7 +27,31 @@ export default class AuthController {
 		try {
 			let body = req.body;
 
-			const usuarioToken = await this.#auth.login(body);
+			const { email, senha } = body;
+			if (!email || !senha) {
+				throw new AppError("Informe dados validos", 400);
+			}
+
+			const validado = await this.#userRepo.validarAcesso(email, senha);
+
+			if (!validado) {
+				throw new AppError("Email ou senha não batem", 403);
+			}
+
+			//Pegar id pelo validado e procurar o completo
+			const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
+			if (!usuarioCompleto) {
+				throw new AppError("Usuário não possui um profissional relacionado", 403);
+			}
+
+			const usuarioToken = this.#middleware.gerarToken(
+				validado.usu_id,
+				usuarioCompleto.pro_nome,
+				validado.usu_email,
+				validado.usu_perfil,
+				usuarioCompleto.pro_nome,
+				usuarioCompleto.pro_id,
+			);
 
 			res.cookie(`token`, usuarioToken, {
 				httpOnly: true,
@@ -45,8 +73,25 @@ export default class AuthController {
 
 	async cadastrar(req, res) {
 		try {
-			const usuario = await this.#auth.cadastrar(req.body);
-			return res.status(201).json({ msg: "Usuário cadastrado com sucesso", usuario });
+			const { email, senha } = req.body;
+			if (!email || !email.includes("@") || !senha) {
+				throw new AppError("Informe um e-mail e uma senha válidos", 400);
+			}
+
+			const existente = await this.#userRepo.obterPorEmail(email.trim());
+			if (existente) {
+				throw new AppError("Este usuário já está cadastrado", 409);
+			}
+
+			const usuario = new UsuarioEntity(0, email.trim(), senha, "ADM");
+			if (!usuario.validar()) {
+				throw new AppError("Dados inválidos para cadastro", 400);
+			}
+
+			await this.#userRepo.gravar(usuario);
+			return res.status(201).json({
+				msg: "Usuário cadastrado com sucesso",
+			});
 		} catch (error) {
 			console.log(error);
 			return res.status(error.statusCode || 500).json({
