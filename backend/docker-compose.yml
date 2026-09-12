@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  mysql-sage:
+    image: mysql:8.0
+    container_name: sage_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: sage_der
+    ports:
+      - "3307:3306"
+    volumes:
+      - sage_data:/var/lib/mysql
+
+volumes:
+  sage_data:
