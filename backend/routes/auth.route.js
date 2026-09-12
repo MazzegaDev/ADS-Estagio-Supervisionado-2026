@@ -14,4 +14,8 @@ router.post("/", (req, res) => {
    ctrl.login(req, res);
 })
 
+router.post("/cadastro", (req, res) => {
+   ctrl.cadastrar(req, res);
+})
+
 export default router;

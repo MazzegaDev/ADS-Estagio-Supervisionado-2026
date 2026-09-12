@@ -30,4 +30,16 @@ export default class AuthController {
 
 		return res.status(200).json(usuarioToken);
 	}
+
+	async cadastrar(req, res) {
+		try {
+			const usuario = await this.#auth.cadastrar(req.body);
+			return res.status(201).json({ msg: "Usuário cadastrado com sucesso", usuario });
+		} catch (error) {
+			console.log(error);
+			return res.status(error.statusCode || 500).json({
+				msg: error.message || "Não foi possível cadastrar o usuário",
+			});
+		}
+	}
 }

@@ -1,6 +1,7 @@
 import AppError from "../exceptions/appError.js";
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import AuthMiddleware from "../middleware/auth.middleware.js";
+import UsuarioEntity from "../entities/usuario.entity.js";
 
 export default class AuthService {
 	#userRepo;
@@ -31,5 +32,25 @@ export default class AuthService {
 
 
 		return token;
+	}
+
+	async cadastrar(data) {
+		const { email, senha } = data;
+		if (!email || !email.includes("@") || !senha) {
+			throw new AppError("Informe um e-mail e uma senha válidos", 400);
+		}
+
+		const existente = await this.#userRepo.obterPorEmail(email.trim());
+		if (existente) {
+			throw new AppError("Este usuário já está cadastrado", 409);
+		}
+
+		const usuario = new UsuarioEntity(0, email.trim(), senha, "ADM");
+		if (!usuario.validar()) {
+			throw new AppError("Dados inválidos para cadastro", 400);
+		}
+
+		await this.#userRepo.gravar(usuario);
+		return { usu_email: usuario.usu_email };
 	}
 }

@@ -47,6 +47,14 @@ export default class UsuarioRepository {
 		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
 	}
 
+	async obterPorEmail(email) {
+		const rows = await this.banco.ExecutaComando(
+			"SELECT id, email, senha, perfil FROM usuario WHERE email = ?",
+			[email],
+		);
+		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
+	}
+
 	async excluir(id) {
 		let sql = "DELETE FROM usuario WHERE id = ?";
 		let result = await this.banco.ExecutaComandoNonQuery(sql, [id]);
