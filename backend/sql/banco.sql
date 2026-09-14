@@ -48,7 +48,7 @@ CREATE TABLE Medicamentos (
     nome VARCHAR(100) NOT NULL,
     principioAtivo VARCHAR(100) NOT NULL,
     modoDeUso VARCHAR(100) NOT NULL,
-    tipo ENUM("Interno", "Externo") NOT NULL --Enums são passados como string (nesse caso)
+    tipo ENUM("Interno", "Externo") NOT NULL -- Enums são passados como string (nesse caso)
 );
 
 -- 2. TABELAS COM DEPENDÊNCIA DIRETA (NÍVEL 1)
@@ -197,5 +197,5 @@ CREATE TABLE ItensReceita (
     id_receita_medica INT NOT NULL,
     id_medicamento INT NOT NULL,
     FOREIGN KEY (id_receita_medica) REFERENCES Receita_Medica(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_medicamento) REFERENCES Medicamentos(id)
+    FOREIGN KEY (id_medicamento) REFERENCES Medicamentos(id) ON DELETE CASCADE
 );

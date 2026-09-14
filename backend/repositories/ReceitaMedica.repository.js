@@ -16,8 +16,28 @@ export default class ReceitaMedicaRepository {
 	}
 
 	async consultar() {
-		const sql =
-			"select * from Receita_Medica inner join ItensReceita on Receita_Medica.id = ItensReceita.id_receita_medica inner join Medicamentos on ItensReceita.id_medicamento = Medicamentos.id";
+		const sql = `SELECT
+							Receita_Medica.id AS reme_id,
+							Receita_Medica.data AS reme_data,
+							Receita_Medica.id_paciente,
+							Receita_Medica.id_atendimento,
+
+							ItensReceita.id AS itreme_id,
+							ItensReceita.dosagem,
+
+							Medicamentos.id AS med_id,
+							Medicamentos.nome,
+							Medicamentos.principioAtivo,
+							Medicamentos.modoDeUso,
+							Medicamentos.tipo
+
+						FROM Receita_Medica
+
+						INNER JOIN ItensReceita
+							ON Receita_Medica.id = ItensReceita.id_receita_medica
+
+						INNER JOIN Medicamentos
+							ON ItensReceita.id_medicamento = Medicamentos.id;`;
 
 		let receitaMedica = [];
 
@@ -31,8 +51,30 @@ export default class ReceitaMedicaRepository {
 	}
 
 	async listarReceitaPorId(id) {
-		const sql =
-			"select * from Receita_Medica inner join ItensReceita on Receita_Medica.id = ItensReceita.id_receita_medica inner join Medicamentos on ItensReceita.id_medicamento = Medicamentos.id where id = ?";
+		const sql = ` SELECT
+							Receita_Medica.id AS reme_id,
+							Receita_Medica.data AS reme_data,
+							Receita_Medica.id_paciente,
+							Receita_Medica.id_atendimento,
+
+							ItensReceita.id AS itreme_id,
+							ItensReceita.dosagem,
+
+							Medicamentos.id AS med_id,
+							Medicamentos.nome,
+							Medicamentos.principioAtivo,
+							Medicamentos.modoDeUso,
+							Medicamentos.tipo
+
+						FROM Receita_Medica
+
+						INNER JOIN ItensReceita
+							ON Receita_Medica.id = ItensReceita.id_receita_medica
+
+						INNER JOIN Medicamentos
+							ON ItensReceita.id_medicamento = Medicamentos.id
+
+						WHERE Receita_Medica.id = ?`;
 		const value = [id];
 		const rows = await this.#db.ExecutaComando(sql, value);
 
@@ -48,8 +90,8 @@ export default class ReceitaMedicaRepository {
 
 	//Deve ser invocado primeiro
 	async criarReceitaMedica(data) {
-		const sql = "insert into Receita_Medica (observacoes, id_atendimento) values (?, ?)";
-		const values = [data.reme_observacoes, data.ate_id];
+		const sql = "insert into Receita_Medica (data, id_atendimento, id_paciente) values (?, ?, ?)";
+		const values = [data.reme_data, data.ate_id, data.pac_id];
 
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
@@ -58,9 +100,9 @@ export default class ReceitaMedicaRepository {
 
 	async criarItensDaReceita(data) {
 		const sql =
-			"insert into ItensReceita(quantidade, dosagem, id_receita_medica, id_medicamento ) values (?, ?, ?, ?)";
+			"insert into ItensReceita(dosagem, id_receita_medica, id_medicamento ) values (?, ?, ?)";
 
-		const values = [data.itreme_quantidade, data.itreme_dosagem, data.reme_id, data.med_id];
+		const values = [data.itreme_dosagem, data.reme_id, data.med_id];
 
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
@@ -69,16 +111,18 @@ export default class ReceitaMedicaRepository {
 
 	toMap(row) {
 		let itensReceita = new ItensReceitaMedicaEntity();
-		itensReceita.itreme_id = row["id"];
-		itensReceita.itreme_quantidade = row["quantidade"];
+
+		itensReceita.itreme_id = row["itreme_id"];
+		itensReceita.itreme_dosagem = row["dosagem"];
 
 		itensReceita.reme_id = new ReceitaMedicaEntity();
-		itensReceita.reme_id.reme_id = row["id"];
-		itensReceita.reme_id.reme_observacoes = row["observacoes"];
+		itensReceita.reme_id.reme_id = row["reme_id"];
+		itensReceita.reme_id.reme_data = row["reme_data"];
 		itensReceita.reme_id.ate_id = row["id_atendimento"];
+		itensReceita.reme_id.pac_id = row["id_paciente"];
 
 		itensReceita.med_id = new MedicamentoEntity();
-		itensReceita.med_id.med_id = row["id"];
+		itensReceita.med_id.med_id = row["med_id"];
 		itensReceita.med_id.med_nome = row["nome"];
 		itensReceita.med_id.med_principioAtivo = row["principioAtivo"];
 		itensReceita.med_id.med_modoDeUso = row["modoDeUso"];
