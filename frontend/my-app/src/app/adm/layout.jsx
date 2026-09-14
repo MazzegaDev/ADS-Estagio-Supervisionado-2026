@@ -72,6 +72,11 @@ function AdminLayoutContent({ children }) {
 			href: "/adm/receitas-medicas",
 			icon: ClipboardCheck,
 		},
+		{
+			name: "Medicamentos",
+			href: "/adm/medicamentos",
+			icon: BriefcaseMedical,
+		},
 	];
 
 	return (

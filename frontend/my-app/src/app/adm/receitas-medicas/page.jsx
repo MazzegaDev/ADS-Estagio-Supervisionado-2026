@@ -62,9 +62,6 @@ export default function ReceitasMedicasPage() {
 						<h1 className="text-lg font-semibold text-[#514743]">
 							Gerenciar receitas médicas
 						</h1>
-						<p className="mt-1 text-sm text-[#8b7b76]">
-							Consulte as prescrições registradas na clínica.
-						</p>
 					</div>
 					<Link
 						href="/adm/receitas-medicas/cadastrar"

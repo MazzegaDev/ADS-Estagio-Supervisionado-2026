@@ -5,12 +5,14 @@ export default class MedicamentoEntity extends Base {
 	#med_nome;
 	#med_principioAtivo;
 	#med_modoDeUso;
-	constructor(med_id, med_nome, med_principioAtivo, med_modoDeUso) {
+	#med_tipo;
+	constructor(med_id, med_nome, med_principioAtivo, med_modoDeUso, med_tipo) {
 		super();
 		this.#med_id = med_id;
 		this.#med_nome = med_nome;
 		this.#med_principioAtivo = med_principioAtivo;
 		this.#med_modoDeUso = med_modoDeUso;
+		this.#med_tipo = med_tipo;
 	}
 
 	get med_id() {
@@ -18,6 +20,13 @@ export default class MedicamentoEntity extends Base {
 	}
 	set med_id(med_id) {
 		this.#med_id = med_id;
+	}
+
+	get med_tipo() {
+		return this.#med_tipo;
+	}
+	set med_tipo(med_tipo) {
+		this.#med_tipo = med_tipo;
 	}
 
 	get med_nome() {
@@ -43,7 +52,7 @@ export default class MedicamentoEntity extends Base {
 	}
 
 	static toMap(row) {
-		return new MedicamentoEntity(row["id"], row["nome"], row["principioAtivo"], row["modoDeUso"]);
+		return new MedicamentoEntity(row["id"], row["nome"], row["principioAtivo"], row["modoDeUso"], row["tipo"]);
 	}
 
 	validar() {
@@ -53,6 +62,8 @@ export default class MedicamentoEntity extends Base {
 			typeof this.#med_modoDeUso === "string" &&
 			this.#med_modoDeUso.length > 0 &&
 			typeof this.#med_principioAtivo === "string" &&
+			this.#med_principioAtivo.length > 0 &&
+			typeof this.#med_tipo === "string" &&
 			this.#med_principioAtivo.length > 0
 		);
 	}

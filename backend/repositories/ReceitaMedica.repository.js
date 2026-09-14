@@ -58,7 +58,7 @@ export default class ReceitaMedicaRepository {
 
 	async criarItensDaReceita(data) {
 		const sql =
-			"insert into ItensReceita(quantidade, dosagem, id_receita_medica, id_medicamento, ) values (?, ?, ?, ?)";
+			"insert into ItensReceita(quantidade, dosagem, id_receita_medica, id_medicamento ) values (?, ?, ?, ?)";
 
 		const values = [data.itreme_quantidade, data.itreme_dosagem, data.reme_id, data.med_id];
 
@@ -82,6 +82,7 @@ export default class ReceitaMedicaRepository {
 		itensReceita.med_id.med_nome = row["nome"];
 		itensReceita.med_id.med_principioAtivo = row["principioAtivo"];
 		itensReceita.med_id.med_modoDeUso = row["modoDeUso"];
+		itensReceita.med_id.med_tipo = row["tipo"];
 
 		return itensReceita;
 	}

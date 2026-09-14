@@ -42,12 +42,8 @@ export default function FormReceitaMedica() {
 
 	function separarMedicamentosPorUso() {
 		return {
-			interno: medicamentos.filter(
-				(medicamento) => !medicamento.med_modoDeUso?.toLowerCase().includes("extern"),
-			),
-			externo: medicamentos.filter((medicamento) =>
-				medicamento.med_modoDeUso?.toLowerCase().includes("extern"),
-			),
+			interno: medicamentos.filter((medicamento) => medicamento.med_tipo === "interno"),
+			externo: medicamentos.filter((medicamento) => medicamento.med_tipo === "externo"),
 		};
 	}
 
