@@ -67,6 +67,11 @@ function AdminLayoutContent({ children }) {
 			href: "/adm/financeiro",
 			icon: DollarSign,
 		},
+		{
+			name: "Receitas médicas",
+			href: "/adm/receitas-medicas",
+			icon: ClipboardCheck,
+		},
 	];
 
 	return (
