@@ -7,6 +7,10 @@ import DataBase from "../database/db.js";
 export default class ReceitaMedicaRepository {
 	#db;
 
+	set db(db) {
+		this.#db = db;
+	}
+
 	constructor() {
 		this.#db = new DataBase();
 	}
@@ -24,6 +28,22 @@ export default class ReceitaMedicaRepository {
 		}
 
 		return receitaMedica;
+	}
+
+	async listarReceitaPorId(id) {
+		const sql =
+			"select * from Receita_Medica inner join ItensReceita on Receita_Medica.id = ItensReceita.id_receita_medica inner join Medicamentos on ItensReceita.id_medicamento = Medicamentos.id where id = ?";
+		const value = [id];
+		const rows = await this.#db.ExecutaComando(sql, value);
+
+		if (rows.length > 0) {
+			const row = rows[0];
+			let receitaMedica = this.toMap(row);
+
+			return receitaMedica;
+		}
+
+		return null;
 	}
 
 	//Deve ser invocado primeiro
