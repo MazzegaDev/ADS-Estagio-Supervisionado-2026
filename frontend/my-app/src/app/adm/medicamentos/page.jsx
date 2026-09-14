@@ -27,8 +27,8 @@ export default function MedicamentosPage() {
 	}, []);
 
 	function nomeTipo(tipo) {  
-		if (tipo === "interno") return "Uso interno";
-		if (tipo === "externo") return "Uso externo";
+		if (tipo === "Interno") return "Interno";
+		if (tipo === "Externo") return "Externo";
 		return "Não informado";
 	}
 

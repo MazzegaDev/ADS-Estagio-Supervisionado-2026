@@ -8,42 +8,68 @@ import { apiClient } from "../../../../utils/apiClient";
 
 export default function FormReceitaMedica() {
 	const [medicamentos, setMedicamentos] = useState([]);
+	const [pacientes, setPacientes] = useState([]);
 	const [medicamentosSelecionados, setMedicamentosSelecionados] = useState([]);
-	const [observacoes, setObservacoes] = useState("");
 	const [atendimentoId, setAtendimentoId] = useState("");
+	const [pacienteId, setPacienteId] = useState("");
 	const [quantidade, setQuantidade] = useState("");
-	const [dosagem, setDosagem] = useState("");
+	const [dosagens, setDosagens] = useState({});
 	const [carregandoMedicamentos, setCarregandoMedicamentos] = useState(true);
+	const [carregandoPacientes, setCarregandoPacientes] = useState(true);
 	const [enviando, setEnviando] = useState(false);
 
 	useEffect(() => {
-		async function carregarMedicamentos() {
+		async function carregarDados() {
 			try {
-				const response = await apiClient.get("/medicamento");
-				setMedicamentos(Array.isArray(response) ? response : []);
+				const [medicamentosResponse, pacientesResponse] = await Promise.all([
+					apiClient.get("/medicamento"),
+					apiClient.get("/paciente"),
+				]);
+				setMedicamentos(Array.isArray(medicamentosResponse) ? medicamentosResponse : []);
+				setPacientes(Array.isArray(pacientesResponse) ? pacientesResponse : []);
 			} catch (error) {
-				console.log("Erro ao buscar medicamentos", error);
+				console.log("Erro ao buscar medicamentos e pacientes", error);
 				setMedicamentos([]);
+				setPacientes([]);
 			} finally {
 				setCarregandoMedicamentos(false);
+				setCarregandoPacientes(false);
 			}
 		}
 
-		carregarMedicamentos();
+		carregarDados();
 	}, []);
 
 	function alternarMedicamento(id) {
-		setMedicamentosSelecionados((atuais) =>
-			atuais.includes(id)
-				? atuais.filter((medicamentoId) => medicamentoId !== id)
-				: [...atuais, id],
-		);
+		setMedicamentosSelecionados((atuais) => {
+			if (atuais.includes(id)) {
+				setDosagens((valoresAtuais) => {
+					const novosValores = { ...valoresAtuais };
+					delete novosValores[id];
+					return novosValores;
+				});
+				return atuais.filter((medicamentoId) => medicamentoId !== id);
+			}
+
+			return [...atuais, id];
+		});
+	}
+
+	function alterarDosagem(id, valor) {
+		setDosagens((valoresAtuais) => ({
+			...valoresAtuais,
+			[id]: valor,
+		}));
 	}
 
 	function separarMedicamentosPorUso() {
 		return {
-			interno: medicamentos.filter((medicamento) => medicamento.med_tipo === "interno"),
-			externo: medicamentos.filter((medicamento) => medicamento.med_tipo === "externo"),
+			interno: medicamentos.filter(
+				(medicamento) => medicamento.med_tipo?.toLowerCase() === "interno",
+			),
+			externo: medicamentos.filter(
+				(medicamento) => medicamento.med_tipo?.toLowerCase() === "externo",
+			),
 		};
 	}
 
@@ -63,13 +89,27 @@ export default function FormReceitaMedica() {
 					onChange={() => alternarMedicamento(medicamento.med_id)}
 					className="mt-0.5 h-4 w-4 accent-[#b9827d]"
 				/>
-				<span className="min-w-0">
+				<span className="min-w-0 flex-1">
 					<span className="block text-sm font-semibold text-[#514743]">
 						{medicamento.med_nome}
 					</span>
 					<span className="mt-0.5 block text-xs text-[#8b7b76]">
 						{medicamento.med_principioAtivo}
 					</span>
+				</span>
+				<span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[#514743]">
+					<input
+						aria-label={`Dosagem de ${medicamento.med_nome}`}
+						type="number"
+						min="0"
+						step="any"
+						value={dosagens[medicamento.med_id] || ""}
+						onChange={(event) => alterarDosagem(medicamento.med_id, event.target.value)}
+						onClick={(event) => event.stopPropagation()}
+						placeholder="0"
+						className="w-20 rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-right text-sm font-normal text-[#514743] outline-none focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+					/>
+					<span>G</span>
 				</span>
 			</label>
 		));
@@ -79,19 +119,21 @@ export default function FormReceitaMedica() {
 		event.preventDefault();
 
 		const dados = {
-			reme_observacoes: observacoes.trim(),
 			ate_id: Number(atendimentoId),
+			pac_id: Number(pacienteId),
 			itreme_quantidade: Number(quantidade),
-			itreme_dosagem: dosagem.trim(),
+			itreme_dosagem: medicamentosSelecionados.map((medicamentoId) =>
+				Number(dosagens[medicamentoId]),
+			),
 			med_id: medicamentosSelecionados,
 		};
 
 		if (
-			!dados.reme_observacoes ||
 			!dados.ate_id ||
+			!dados.pac_id ||
 			dados.itreme_quantidade <= 0 ||
-			!dados.itreme_dosagem ||
-			!dados.med_id.length
+			!dados.med_id.length ||
+			dados.itreme_dosagem.some((dosagem) => !Number.isFinite(dosagem) || dosagem <= 0)
 		) {
 			toast.error("Preencha todos os campos e selecione pelo menos um medicamento.");
 			return;
@@ -102,11 +144,11 @@ export default function FormReceitaMedica() {
 			const response = await apiClient.post("/receita-medica", dados);
 			if (response) {
 				toast.success(response.msg || "Receita médica cadastrada!");
-				setObservacoes("");
 				setAtendimentoId("");
 				setQuantidade("");
-				setDosagem("");
+				setDosagens({});
 				setMedicamentosSelecionados([]);
+				setPacienteId("");
 			}
 		} catch (error) {
 			console.log("Erro ao cadastrar receita médica", error);
@@ -173,6 +215,29 @@ export default function FormReceitaMedica() {
 							/>
 						</div>
 						<div className="flex flex-col gap-2">
+							<label htmlFor="paciente-id" className="text-sm font-semibold text-[#514743]">
+								Paciente
+							</label>
+							<select
+								id="paciente-id"
+								value={pacienteId}
+								onChange={(event) => setPacienteId(event.target.value)}
+								disabled={carregandoPacientes}
+								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
+							>
+								<option value="">
+									{carregandoPacientes
+										? "Carregando pacientes..."
+										: "Selecione o paciente"}
+								</option>
+								{pacientes.map((paciente) => (
+									<option key={paciente.pac_id} value={paciente.pac_id}>
+										{paciente.pac_nome}
+									</option>
+								))}
+							</select>
+						</div>
+						<div className="flex flex-col gap-2">
 							<label htmlFor="quantidade" className="text-sm font-semibold text-[#514743]">
 								Quantidade por medicamento
 							</label>
@@ -187,33 +252,6 @@ export default function FormReceitaMedica() {
 								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 							/>
 						</div>
-						<div className="flex flex-col gap-2">
-							<label htmlFor="dosagem" className="text-sm font-semibold text-[#514743]">
-								Dosagem
-							</label>
-							<input
-								id="dosagem"
-								type="text"
-								value={dosagem}
-								onChange={(event) => setDosagem(event.target.value)}
-								placeholder="Ex.: 1 comprimido a cada 8h"
-								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-							/>
-						</div>
-					</div>
-
-					<div className="flex flex-col gap-2">
-						<label htmlFor="observacoes" className="text-sm font-semibold text-[#514743]">
-							Observações da receita
-						</label>
-						<textarea
-							id="observacoes"
-							rows="4"
-							value={observacoes}
-							onChange={(event) => setObservacoes(event.target.value)}
-							placeholder="Inclua orientações importantes para o paciente"
-							className="w-full resize-y rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-						/>
 					</div>
 
 					<div className="flex flex-col gap-3">

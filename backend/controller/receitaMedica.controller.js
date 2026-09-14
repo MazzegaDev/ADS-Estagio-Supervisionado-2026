@@ -66,8 +66,12 @@ export default class ReceitaMedicaController {
 			await banco.AbreTransacao();
 
 			//Atribuindo a data de hoje
-			let dataCriacaoReceita = new Date();
-
+			const data = new Date();
+			const dataCriacaoReceita = [
+				data.getFullYear(),
+				String(data.getMonth() + 1).padStart(2, "0"),
+				String(data.getDate()).padStart(2, "0"),
+			].join("-");
 			//Criando receita
 			const dataReceita = {
 				ate_id,
@@ -78,16 +82,16 @@ export default class ReceitaMedicaController {
 			const idReceita = await this.#receitaRepository.criarReceitaMedica(dataReceita);
 
 			if (!idReceita) {
-				throw new Error("Ocorreu um erro ao criar a receita medica." );
+				throw new Error("Ocorreu um erro ao criar a receita medica.");
 			}
 
 			//Verificar se o array de dosagem bate com o array de medicamenots
-			if(medicamentosValidos.length !== dosagemValidada.length){
-				return res.status(400).json({msg: "Cada medicamento deve possuir uma dosagem"})
+			if (medicamentosValidos.length !== dosagemValidada.length) {
+				return res.status(400).json({ msg: "Cada medicamento deve possuir uma dosagem" });
 			}
 
 			//Percorre ao array de medicamentos
-			for (let i = 0; i < medicamentosEDosagem.length; i++) {
+			for (let i = 0; i < medicamentosValidos.length; i++) {
 				//Cria um "DTO" que a acada iteração o med_id e sua dosagem mudam
 				const dataItensReceita = {
 					itreme_dosagem: dosagemValidada[i],
