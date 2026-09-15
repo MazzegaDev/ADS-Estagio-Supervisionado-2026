@@ -371,13 +371,319 @@ INSERT INTO ItensReceita
 -- 20. LOGS
 -- =========================================================
 
-INSERT INTO log 
-(id_usuario, acao, modulo, registro_id, descricao) VALUES
-(1, 'CRIAR', 'PACIENTE', 1, 'Paciente Ana Carolina Souza cadastrada.'),
-(1, 'CRIAR', 'PACIENTE', 2, 'Paciente Beatriz Oliveira Santos cadastrada.'),
-(1, 'CRIAR', 'AGENDAMENTO', 1, 'Agendamento criado para 15/09/2026.'),
-(1, 'CRIAR', 'AGENDAMENTO', 2, 'Agendamento criado para 16/09/2026.'),
-(1, 'CONCLUIR', 'ATENDIMENTO', 1, 'Atendimento do paciente Ana Carolina concluído.'),
-(3, 'CONCLUIR', 'ATENDIMENTO', 2, 'Atendimento da paciente Beatriz concluído.'),
-(1, 'CRIAR', 'RECEITA_MEDICA', 1, 'Receita médica criada para Ana Carolina.'),
-(1, 'CRIAR', 'RECEITA_MEDICA', 2, 'Receita médica criada para Beatriz.');
+-- --------------------------------------------------------
+-- PACIENTE
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'PACIENTE', 1,
+ 'Paciente Ana Carolina Souza foi cadastrada no sistema.'),
+
+(1, 'CRIAR', 'PACIENTE', 2,
+ 'Paciente Beatriz Oliveira Santos foi cadastrada no sistema.'),
+
+(1, 'CRIAR', 'PACIENTE', 3,
+ 'Paciente Camila Rodrigues Lima foi cadastrada no sistema.'),
+
+(1, 'CRIAR', 'PACIENTE', 4,
+ 'Paciente Fernanda Alves Costa foi cadastrada no sistema.'),
+
+(1, 'CRIAR', 'PACIENTE', 5,
+ 'Paciente Juliana Martins Silva foi cadastrada no sistema.');
+
+
+-- ---------------------------------------------------------
+-- ANAMNESE
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'ANAMNESE', 1,
+ 'Anamnese da paciente Ana Carolina Souza foi cadastrada.'),
+
+(1, 'CRIAR', 'ANAMNESE', 2,
+ 'Anamnese da paciente Beatriz Oliveira Santos foi cadastrada.'),
+
+(1, 'CRIAR', 'ANAMNESE', 3,
+ 'Anamnese da paciente Camila Rodrigues Lima foi cadastrada.'),
+
+(1, 'ATUALIZAR', 'ANAMNESE', 1,
+ 'Anamnese da paciente Ana Carolina Souza foi atualizada.');
+
+
+-- ---------------------------------------------------------
+-- AGENDAMENTO
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'AGENDAMENTO', 1,
+ 'Agendamento criado para 15/09/2026.'),
+
+(1, 'CRIAR', 'AGENDAMENTO', 2,
+ 'Agendamento criado para 16/09/2026.'),
+
+(1, 'CRIAR', 'AGENDAMENTO', 3,
+ 'Agendamento criado para 10/09/2026.'),
+
+(1, 'CRIAR', 'AGENDAMENTO', 4,
+ 'Agendamento criado para 11/09/2026.'),
+
+(1, 'CRIAR', 'AGENDAMENTO', 5,
+ 'Agendamento criado para 12/09/2026.'),
+
+(1, 'CRIAR', 'AGENDAMENTO', 6,
+ 'Agendamento criado para 17/09/2026.'),
+
+(1, 'ATUALIZAR', 'AGENDAMENTO', 3,
+ 'Status do agendamento alterado para CONCLUIDO.'),
+
+(1, 'ATUALIZAR', 'AGENDAMENTO', 4,
+ 'Status do agendamento alterado para CONCLUIDO.'),
+
+(1, 'CANCELAR', 'AGENDAMENTO', 5,
+ 'Agendamento cancelado a pedido da paciente.');
+
+
+-- ---------------------------------------------------------
+-- TRATAMENTO
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'TRATAMENTO', 1,
+ 'Tratamento Facial criado para a paciente Ana Carolina Souza.'),
+
+(1, 'CRIAR', 'TRATAMENTO', 2,
+ 'Tratamento para Retenção de Líquidos criado para Beatriz Oliveira Santos.'),
+
+(1, 'CRIAR', 'TRATAMENTO', 3,
+ 'Tratamento para Manchas criado para Camila Rodrigues Lima.'),
+
+(1, 'ATUALIZAR', 'TRATAMENTO', 1,
+ 'Resultado do tratamento da paciente Ana Carolina Souza foi atualizado.'),
+
+(1, 'ATUALIZAR', 'TRATAMENTO', 2,
+ 'Quantidade de sessões do tratamento foi atualizada.');
+
+
+-- ---------------------------------------------------------
+-- AVALIAÇÃO
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'AVALIACAO', 1,
+ 'Avaliação realizada para a paciente Ana Carolina Souza.'),
+
+(1, 'CRIAR', 'AVALIACAO', 2,
+ 'Avaliação realizada para a paciente Beatriz Oliveira Santos.'),
+
+(1, 'ATUALIZAR', 'AVALIACAO', 1,
+ 'Resultado da avaliação da paciente Ana Carolina Souza foi atualizado.');
+
+
+-- ---------------------------------------------------------
+-- ATENDIMENTO
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'ATENDIMENTO', 1,
+ 'Atendimento da paciente Ana Carolina Souza foi iniciado.'),
+
+(1, 'CRIAR', 'ATENDIMENTO', 2,
+ 'Atendimento da paciente Beatriz Oliveira Santos foi iniciado.'),
+
+(1, 'ATUALIZAR', 'ATENDIMENTO', 1,
+ 'Atendimento da paciente Ana Carolina Souza foi concluído.'),
+
+(1, 'ATUALIZAR', 'ATENDIMENTO', 2,
+ 'Atendimento da paciente Beatriz Oliveira Santos foi concluído.');
+
+
+-- ---------------------------------------------------------
+-- PROGRESSÃO / EVOLUÇÃO
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'PROGRESSAO', 1,
+ 'Evolução da paciente Ana Carolina Souza foi registrada.'),
+
+(1, 'CRIAR', 'PROGRESSAO', 2,
+ 'Evolução da paciente Beatriz Oliveira Santos foi registrada.'),
+
+(1, 'ATUALIZAR', 'PROGRESSAO', 1,
+ 'Descrição da evolução da paciente Ana Carolina Souza foi atualizada.');
+
+
+-- ---------------------------------------------------------
+-- FOTOS
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'FOTO', 1,
+ 'Foto ANTES da paciente Ana Carolina Souza foi adicionada.'),
+
+(1, 'CRIAR', 'FOTO', 2,
+ 'Foto DEPOIS da paciente Ana Carolina Souza foi adicionada.'),
+
+(1, 'CRIAR', 'FOTO', 3,
+ 'Foto ANTES da paciente Beatriz Oliveira Santos foi adicionada.'),
+
+(1, 'CRIAR', 'FOTO', 4,
+ 'Foto DEPOIS da paciente Beatriz Oliveira Santos foi adicionada.'),
+
+(1, 'EXCLUIR', 'FOTO', 3,
+ 'Foto ANTES da paciente Beatriz Oliveira Santos foi removida.');
+
+
+-- ---------------------------------------------------------
+-- RECEITA FINANCEIRA
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'RECEITA_FINANCEIRA', 1,
+ 'Pagamento de R$ 120,00 registrado para o atendimento 1.'),
+
+(1, 'CRIAR', 'RECEITA_FINANCEIRA', 2,
+ 'Pagamento de R$ 100,00 registrado para o atendimento 2.'),
+
+(1, 'ATUALIZAR', 'RECEITA_FINANCEIRA', 1,
+ 'Forma de pagamento da receita financeira foi atualizada.');
+
+
+-- ---------------------------------------------------------
+-- RECEITA MÉDICA
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'RECEITA_MEDICA', 1,
+ 'Receita médica criada para a paciente Ana Carolina Souza.'),
+
+(1, 'CRIAR', 'RECEITA_MEDICA', 2,
+ 'Receita médica criada para a paciente Beatriz Oliveira Santos.'),
+
+(1, 'ATUALIZAR', 'RECEITA_MEDICA', 1,
+ 'Receita médica da paciente Ana Carolina Souza foi atualizada.');
+
+
+-- ---------------------------------------------------------
+-- ITENS DA RECEITA
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'ITENS_RECEITA', 1,
+ 'Medicamento Dipirona adicionado à receita médica 1.'),
+
+(1, 'CRIAR', 'ITENS_RECEITA', 2,
+ 'Medicamento Creme Hidratante adicionado à receita médica 1.'),
+
+(1, 'CRIAR', 'ITENS_RECEITA', 3,
+ 'Medicamento Protetor Solar FPS 60 adicionado à receita médica 1.'),
+
+(1, 'CRIAR', 'ITENS_RECEITA', 4,
+ 'Medicamento Ibuprofeno adicionado à receita médica 2.'),
+
+(1, 'CRIAR', 'ITENS_RECEITA', 5,
+ 'Medicamento Pomada Cicatrizante adicionado à receita médica 2.'),
+
+(1, 'EXCLUIR', 'ITENS_RECEITA', 5,
+ 'Medicamento Pomada Cicatrizante removido da receita médica 2.');
+
+
+-- ---------------------------------------------------------
+-- SERVIÇOS
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'SERVICO', 1,
+ 'Serviço Limpeza de Pele foi cadastrado.'),
+
+(1, 'CRIAR', 'SERVICO', 2,
+ 'Serviço Drenagem Linfática foi cadastrado.'),
+
+(1, 'CRIAR', 'SERVICO', 3,
+ 'Serviço Massagem Relaxante foi cadastrado.'),
+
+(1, 'CRIAR', 'SERVICO', 4,
+ 'Serviço Peeling Facial foi cadastrado.'),
+
+(1, 'ATUALIZAR', 'SERVICO', 1,
+ 'Dados do serviço Limpeza de Pele foram atualizados.');
+
+
+-- ---------------------------------------------------------
+-- INSUMOS
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'INSUMO', 1,
+ 'Insumo Ácido Hialurônico foi cadastrado.'),
+
+(1, 'CRIAR', 'INSUMO', 2,
+ 'Insumo Máscara Facial foi cadastrado.'),
+
+(1, 'CRIAR', 'INSUMO', 3,
+ 'Insumo Gel de Limpeza foi cadastrado.'),
+
+(1, 'ATUALIZAR', 'INSUMO', 3,
+ 'Dados do insumo Gel de Limpeza foram atualizados.');
+
+
+-- ---------------------------------------------------------
+-- MEDICAMENTOS
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'MEDICAMENTO', 1,
+ 'Medicamento Dipirona foi cadastrado.'),
+
+(1, 'CRIAR', 'MEDICAMENTO', 2,
+ 'Medicamento Ibuprofeno foi cadastrado.'),
+
+(1, 'CRIAR', 'MEDICAMENTO', 3,
+ 'Pomada Cicatrizante foi cadastrada.'),
+
+(1, 'ATUALIZAR', 'MEDICAMENTO', 1,
+ 'Dados do medicamento Dipirona foram atualizados.');
+
+
+-- ---------------------------------------------------------
+-- PROFISSIONAL
+-- ---------------------------------------------------------
+
+INSERT INTO log
+(id_usuario, acao, modulo, registro_id, descricao)
+VALUES
+(1, 'CRIAR', 'PROFISSIONAL', 1,
+ 'Profissional Mariana Ferreira foi cadastrada.'),
+
+(1, 'CRIAR', 'PROFISSIONAL', 2,
+ 'Profissional Patrícia Mendes foi cadastrada.'),
+
+(1, 'ATUALIZAR', 'PROFISSIONAL', 1,
+ 'Dados da profissional Mariana Ferreira foram atualizados.');
