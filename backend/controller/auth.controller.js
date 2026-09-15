@@ -40,17 +40,16 @@ export default class AuthController {
 
 			//Pegar id pelo validado e procurar o completo
 			const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
-			if (!usuarioCompleto) {
-				throw new AppError("Usuário não possui um profissional relacionado", 403);
-			}
+			// if (!usuarioCompleto) {
+			// 	throw new AppError("Usuário não possui um profissional relacionado", 403);
+			// }
 
 			const usuarioToken = this.#middleware.gerarToken(
 				validado.usu_id,
-				usuarioCompleto.pro_nome,
 				validado.usu_email,
 				validado.usu_perfil,
-				usuarioCompleto.pro_nome,
-				usuarioCompleto.pro_id,
+				usuarioCompleto.pro_nome || "Usuario sem Profissional",
+				usuarioCompleto.pro_id || 1,
 			);
 
 			res.cookie(`token`, usuarioToken, {

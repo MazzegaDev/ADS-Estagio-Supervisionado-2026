@@ -7,11 +7,10 @@ export default class AuthMiddleware {
 		this.#userRepo = new UsuarioRepository();
 	}
 
-	gerarToken(id, nome, email, perfil, nomeProfissional, idProfissional) {
+	gerarToken(id, email, perfil, nomeProfissional, idProfissional) {
 		const JWT = jwt.sign(
 			{
 				id,
-				nome,
 				email,
 				perfil,
 				nomeProfissional,
