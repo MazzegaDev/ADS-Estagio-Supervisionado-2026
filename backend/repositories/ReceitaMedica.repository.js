@@ -76,16 +76,19 @@ export default class ReceitaMedicaRepository {
 
 						WHERE Receita_Medica.id = ?`;
 		const value = [id];
+
+		let receitas = []
+		
 		const rows = await this.#db.ExecutaComando(sql, value);
 
-		if (rows.length > 0) {
-			const row = rows[0];
-			let receitaMedica = this.toMap(row);
-
-			return receitaMedica;
+		for(const row of rows){
+			receitas.push(
+				this.toMap(row)
+			);
 		}
 
-		return null;
+		return receitas;
+
 	}
 
 	//Deve ser invocado primeiro

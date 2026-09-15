@@ -3,21 +3,24 @@ import fs from "fs";
 import path from "path";
 
 export async function gerarReceitaPDF(receita) {
-	//Caminho do modelo PDF usado
-	const caminhoModeloPDF = path.join(__dirname, "../templates/ModeloReceita.pdf");
+	// Caminho do modelo PDF
+	const caminhoModeloPDF = path.join(process.cwd(), "templates", "ModeloReceita.pdf");
 
-	//Ler o PDF
-	const modeloPDF = fs.read(caminhoModeloPDF);
+	// Lê o PDF
+	const modeloPDF = fs.readFileSync(caminhoModeloPDF);
 
-	//Carregar o PDF
+	// Carrega o PDF
 	const pdfDoc = await PDFDocument.load(modeloPDF);
 
-	//Pegar a primeira pagina
+	// Primeira página
 	const pagina = pdfDoc.getPages()[0];
 
+	// Fonte
 	const fonte = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
 	const tamanhoFonte = 10;
+
+	// POSIÇÕES
 
 	const posicoes = {
 		paciente: {
@@ -41,52 +44,65 @@ export async function gerarReceitaPDF(receita) {
 		},
 	};
 
-	//Informações
+	// DATA
 
-	//Data
-	pagina.drawText(receita.data, {
+	pagina.drawText(formatarData(receita.data), {
 		x: posicoes.data.x,
 		y: posicoes.data.y,
 		size: tamanhoFonte,
 		font: fonte,
 	});
 
-	//Medicamentos externos
+	// PACIENTE
+
+	pagina.drawText(`Paciente: ${receita.paciente}`, {
+		x: posicoes.paciente.x,
+		y: posicoes.paciente.y,
+		size: tamanhoFonte,
+		font: fonte,
+	});
+
+	// USO EXTERNO
+
 	let yExterno = posicoes.usoExterno.y;
+
 	receita.usoExterno.forEach((item, index) => {
-		pagina.drawText(`${index + 1}. ${item.medicamento} - ${item.quantidade}`, {
+		pagina.drawText(`${index + 1}. ${item.med_id.med_nome} - ${item.itreme_dosagem}`, {
 			x: posicoes.usoExterno.x,
-			y: posicoes.usoExterno.y,
+			y: yExterno,
 			size: tamanhoFonte,
 			font: fonte,
 		});
 
 		yExterno -= 18;
 
-		pagina.drawText(`Modo de usar: ${item.modoUso}`, {
+		pagina.drawText(`Modo de usar: ${item.med_id.med_modoDeUso}`, {
 			x: posicoes.usoExterno.x,
-			y: posicoes.usoExterno.y,
+			y: yExterno,
 			size: 9,
 			font: fonte,
 		});
 
 		yExterno -= 35;
 	});
-	//Medicamentos internos
+
+	// USO INTERNO
+
 	let yInterno = posicoes.usoInterno.y;
-	receita.usoExterno.forEach((item, index) => {
-		pagina.drawText(`${index + 1}. ${item.medicamento} - ${item.quantidade}`, {
+
+	receita.usoInterno.forEach((item, index) => {
+		pagina.drawText(`${index + 1}. ${item.med_id.med_nome} - ${item.itreme_dosagem}`, {
 			x: posicoes.usoInterno.x,
-			y: posicoes.usoInterno.y,
+			y: yInterno,
 			size: tamanhoFonte,
 			font: fonte,
 		});
 
 		yInterno -= 18;
 
-		pagina.drawText(`Modo de usar: ${item.modoUso}`, {
+		pagina.drawText(`Modo de usar: ${item.med_id.med_modoDeUso}`, {
 			x: posicoes.usoInterno.x,
-			y: posicoes.usoInterno.y,
+			y: yInterno,
 			size: 9,
 			font: fonte,
 		});
@@ -94,8 +110,23 @@ export async function gerarReceitaPDF(receita) {
 		yInterno -= 35;
 	});
 
-	//salva o pdf
+	// GERA PDF
+
 	const pdf = await pdfDoc.save();
 
 	return pdf;
+}
+
+// FORMATA DATA
+
+function formatarData(data) {
+	const dataObj = new Date(data);
+
+	const dia = String(dataObj.getDate()).padStart(2, "0");
+
+	const mes = String(dataObj.getMonth() + 1).padStart(2, "0");
+
+	const ano = dataObj.getFullYear();
+
+	return `${dia}/${mes}/${ano}`;
 }

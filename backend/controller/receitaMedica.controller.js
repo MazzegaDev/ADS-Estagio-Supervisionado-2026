@@ -3,6 +3,7 @@ import MedicamentoRepository from "../repositories/medicamento.repository.js";
 import PacienteRepository from "../repositories/paciente.repository.js";
 
 import DataBase from "../database/db.js";
+import { gerarReceitaPDF } from "../utils/gerarReceitaPDF.js";
 
 export default class ReceitaMedicaController {
 	#receitaRepository;
@@ -13,6 +14,56 @@ export default class ReceitaMedicaController {
 		this.#pacRepository = new PacienteRepository();
 		this.#medRepository = new MedicamentoRepository();
 		this.#receitaRepository = new ReceitaMedicaRepository();
+	}
+
+	async exportarPdf(req, res) {
+		try {
+			const { id } = req.params;
+
+			const receita = await this.#receitaRepository.listarReceitaPorId(id);
+
+			if (!receita || receita.length === 0) {
+				return res.status(404).json({
+					msg: "Receita não encontrada",
+				});
+			}
+
+			// Todos os itens pertencem à mesma receita
+			const dadosReceita = receita[0].reme_id;
+
+			// Busca o paciente
+			const pacienteEncontrado = await this.#pacRepository.obter(dadosReceita.pac_id);
+
+			if (!pacienteEncontrado) {
+				return res.status(404).json({
+					msg: "Paciente não encontrado",
+				});
+			}
+
+			const dadosPDF = {
+				data: dadosReceita.reme_data,
+
+				paciente: pacienteEncontrado.pac_nome,
+
+				usoExterno: receita.filter((item) => item.med_id.med_tipo === "Externo"),
+
+				usoInterno: receita.filter((item) => item.med_id.med_tipo === "Interno"),
+			};
+
+			const pdf = await gerarReceitaPDF(dadosPDF);
+
+			res.setHeader("Content-Type", "application/pdf");
+
+			res.setHeader("Content-Disposition", `attachment; filename="receita-${id}.pdf"`);
+
+			res.send(Buffer.from(pdf));
+		} catch (error) {
+			console.log(error);
+
+			return res.status(500).json({
+				msg: "Erro interno",
+			});
+		}
 	}
 
 	async criarReceitaMedica(req, res) {
@@ -126,7 +177,7 @@ export default class ReceitaMedicaController {
 			return res.status(200).json(receitas);
 		} catch (error) {
 			console.log(error);
-			return req.status(500).json({ msg: "Erro interno" });
+			return res.status(500).json({ msg: "Erro interno" });
 		}
 	}
 
