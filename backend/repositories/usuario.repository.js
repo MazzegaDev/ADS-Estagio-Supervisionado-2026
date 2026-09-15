@@ -21,7 +21,6 @@ export default class UsuarioRepository {
 		return result;
 	}
 
-	
 	async atualizar(entidade) {
 		let sql = "UPDATE usuario SET email = ?, senha = ?, perfil = ? WHERE id = ?";
 
@@ -41,8 +40,21 @@ export default class UsuarioRepository {
 	}
 
 	async obterComRelacionamento(id) {
-		const sql =
-			"select * from usuario inner join profissional on usuario.id = profissional.id_usuario where usuario.id = ?";
+		const sql = `
+        SELECT
+            usuario.id AS usuario_id,
+            usuario.email,
+            usuario.senha,
+            usuario.perfil,
+            profissional.id AS profissional_id,
+            profissional.nome,
+            profissional.cpf,
+            profissional.telefone
+        FROM usuario
+        INNER JOIN profissional
+            ON usuario.id = profissional.id_usuario
+        WHERE usuario.id = ?
+    `;
 		const value = [id];
 
 		const rows = await this.banco.ExecutaComando(sql, value);
@@ -82,13 +94,15 @@ export default class UsuarioRepository {
 
 	toInnerJoin(row) {
 		let profissional = new ProfissionalEntity();
-		profissional.pro_id = row["id"];
+
+		profissional.pro_id = row["profissional_id"];
 		profissional.pro_nome = row["nome"];
-		profissional.pro_cpf = row["pro_cpf"];
+		profissional.pro_cpf = row["cpf"];
 		profissional.pro_telefone = row["telefone"];
 
 		profissional.usu_id = new UsuarioEntity();
-		profissional.usu_id.usu_id = row["id"];
+
+		profissional.usu_id.usu_id = row["usuario_id"];
 		profissional.usu_id.usu_email = row["email"];
 		profissional.usu_id.usu_senha = row["senha"];
 		profissional.usu_id.usu_perfil = row["perfil"];

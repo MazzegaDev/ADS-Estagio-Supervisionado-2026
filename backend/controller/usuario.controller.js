@@ -29,7 +29,7 @@ export default class UsuarioController {
 			if (!usuario) {
 				return res.status(500).json({ msg: "Não foi possivel cadastrar o usuario" });
 			}
-
+			console.log("REQ.USUARIO:", req.usuarioLogado.usu_id.usu_id);
 			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
 				"CRIAR",
@@ -156,7 +156,14 @@ export default class UsuarioController {
 		try {
 			const { id } = req.params;
 
+
+
+			if (id == req.usuarioLogado.usu_id) {
+				return res.status(400).json({ msg: "Não pode se auto-excluir" });
+			}
+
 			const excluido = await this.#repo.excluir(id);
+
 			if (!excluido) return res.status(404).json({ msg: "Registro não encontrado" });
 
 			await this.#log.gerarLog(

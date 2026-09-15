@@ -11,6 +11,14 @@ export default class LogRepository {
 	async gerarLog(usuario, log_acao, log_modulo, log_registro, log_descricao) {
 		const sql =
 			"insert into log (id_usuario, acao, modulo, registro_id, descricao) values (?, ?, ?, ?, ?)";
+		/*	
+			dentro de usuario vai chegar isso, que é os dados do objeto usu_id dentro do usuario logado
+			usuario: {usu_email: "gmazzega99@gmail.com", usu_id: 5, usu_perfil:"ADM", usu_senha:"123456}
+
+
+
+
+		*/
 		const values = [usuario.usu_id, log_acao, log_modulo, log_registro, log_descricao];
 
 		const result = await this.#banco.ExecutaComandoNonQuery(sql, values);

@@ -25,6 +25,7 @@ import {
 function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user } = useContext(appContexto);
+	console.log(user)
 	/*
       Responsavel por gerar os icones e seus atributos no menu lateral
 
@@ -208,7 +209,7 @@ function AdminLayoutContent({ children }) {
 						<div className="ml-auto flex items-center gap-4">
 							{/* Nome do profissional autenticado */}
 							<span className="hidden text-[13px] font-medium text-[#b9827d] sm:block">
-								{user?.pro_nome.toUpperCase() || "Usuário"}
+								{user?.pro_nome || "Usuário"}
 							</span>
 
 							{/* Avatar */}

@@ -45,6 +45,8 @@ export default class AuthMiddleware {
 			}
 
 			req.usuarioLogado = usuario;
+			console.log("id usuario atual " + req.usuarioLogado.usu_id.usu_id);
+			console.log("Profisional autal " + req.usuarioLogado.pro_nome);
 			next();
 		} catch (error) {
 			console.log(error);

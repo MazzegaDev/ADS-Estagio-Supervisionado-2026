@@ -10,11 +10,10 @@ export default class Log {
 			throw new AppError("Informe dados validos ao gerador de log!", 400);
 		}
 
-		const usuario = new UsuarioEntity(usu_id);
-		console.log(usuario);
+
 
 		const log = await this.#logRepo.gerarLog(
-			usuario.usu_id,
+			usu_id,
 			log_acao,
 			log_modulo,
 			log_registro,

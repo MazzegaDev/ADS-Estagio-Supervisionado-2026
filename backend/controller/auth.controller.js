@@ -53,7 +53,7 @@ export default class AuthController {
 				validado.usu_email,
 				validado.usu_perfil,
 				usuarioCompleto.pro_nome,
-				usuarioCompleto.pro_id || 1,
+				usuarioCompleto.pro_id,
 			);
 
 			res.cookie(`token`, usuarioToken, {

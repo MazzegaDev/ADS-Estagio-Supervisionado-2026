@@ -1,17 +1,19 @@
 import ReceitaMedicaRepository from "../repositories/ReceitaMedica.repository.js";
 import MedicamentoRepository from "../repositories/medicamento.repository.js";
 import PacienteRepository from "../repositories/paciente.repository.js";
-import ReceitaMedicaEntity from "../entities/receitaMedica.entity.js"
+import ReceitaMedicaEntity from "../entities/receitaMedica.entity.js";
 import DataBase from "../database/db.js";
 import { gerarReceitaPDF } from "../utils/gerarReceitaPDF.js";
 import ItensReceitaMedicaEntity from "../entities/itensReceitaMedica.entity.js";
+import Log from "../utils/Log.js";
 
 export default class ReceitaMedicaController {
 	#receitaRepository;
 	#medRepository;
 	#pacRepository;
-
+	#log;
 	constructor() {
+		this.#log = new Log();
 		this.#pacRepository = new PacienteRepository();
 		this.#medRepository = new MedicamentoRepository();
 		this.#receitaRepository = new ReceitaMedicaRepository();
@@ -58,6 +60,14 @@ export default class ReceitaMedicaController {
 			res.setHeader("Content-Disposition", `attachment; filename="receita-${id}.pdf"`);
 
 			res.send(Buffer.from(pdf));
+
+			this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"EXPORTAR",
+				"RECEITA MEDICA",
+				id,
+				"Foi gerado um PDF da receita medica de id: " + id,
+			);
 		} catch (error) {
 			console.log(error);
 
@@ -131,7 +141,12 @@ export default class ReceitaMedicaController {
 				reme_data: dataCriacaoReceita,
 			};
 
-			const receitaMedicaEntity = new ReceitaMedicaEntity(0, dataReceita.reme_data, dataReceita.ate_id, dataReceita.pac_id);
+			const receitaMedicaEntity = new ReceitaMedicaEntity(
+				0,
+				dataReceita.reme_data,
+				dataReceita.ate_id,
+				dataReceita.pac_id,
+			);
 
 			//Persistindo e recuperando o id
 			const idReceita = await this.#receitaRepository.criarReceitaMedica(receitaMedicaEntity);
@@ -154,7 +169,12 @@ export default class ReceitaMedicaController {
 					med_id: medicamentosValidos[i],
 				};
 
-				const itensReceita = new ItensReceitaMedicaEntity(0, dataItensReceita.itreme_dosagem, dataItensReceita.reme_id, dataItensReceita.med_id);
+				const itensReceita = new ItensReceitaMedicaEntity(
+					0,
+					dataItensReceita.itreme_dosagem,
+					dataItensReceita.reme_id,
+					dataItensReceita.med_id,
+				);
 
 				//Cadastra todos os medicamentos, cada um em sua iteração
 				let itensReceitaMedica =
@@ -167,6 +187,14 @@ export default class ReceitaMedicaController {
 
 			//Conclui a transação e persiste no banco
 			await banco.Commit();
+
+			this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"CRIAR",
+				"RECEITA MEDICA",
+				idReceita,
+				"Uma novo receita medica foi cadastrada no sistema para o paciente: " + pacienteEncontrado.pac_nome ,
+			);
 
 			return res.status(201).json({ msg: "Receita medica criada com sucesso!" });
 		} catch (error) {
