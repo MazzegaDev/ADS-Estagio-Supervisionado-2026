@@ -29,7 +29,6 @@ export default class UsuarioController {
 			if (!usuario) {
 				return res.status(500).json({ msg: "Não foi possivel cadastrar o usuario" });
 			}
-			console.log("REQ.USUARIO:", req.usuarioLogado.usu_id.usu_id);
 			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
 				"CRIAR",

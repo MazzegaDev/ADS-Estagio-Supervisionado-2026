@@ -25,7 +25,6 @@ import {
 function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user } = useContext(appContexto);
-	console.log(user)
 	/*
       Responsavel por gerar os icones e seus atributos no menu lateral
 
