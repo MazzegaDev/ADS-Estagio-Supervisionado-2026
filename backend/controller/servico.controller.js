@@ -1,18 +1,38 @@
-import ServicoService from "../service/servico.service.js";
+import ServicoRepository from "../repositories/servico.repository.js";
+import ServicoEntity from "../entities/servico.entity.js";
+import AppError from "../exceptions/appError.js";
+
+const timeRegex = /^\d{2}:[0-5]\d$/;
 
 export default class ServicoController {
-	#serv_service;
+	#serv_repo;
 	constructor() {
-		this.#serv_service = new ServicoService();
+		this.#serv_repo = new ServicoRepository();
 	}
 
 	async cadastrar(req, res) {
 		try {
 			const body = req.body;
 
-			const servico = await this.#serv_service.cadastrar(body);
+			let { serv_nome, serv_duracao, serv_valor } = body;
 
-			return res.status(201).json({ msg: "Serviço cadastrado"});
+			if (!serv_nome?.trim()) {
+				throw new AppError("Informe um nome para o serviço", 400);
+			}
+			if (!timeRegex.test(serv_duracao)) {
+				throw new AppError("Informe uma duração media para o serviço", 400);
+			}
+			if (serv_valor <= 0) {
+				throw new AppError("O valor do serviço deve ser maior que R$0", 400);
+			}
+
+			const servicoEntity = new ServicoEntity(0, serv_nome, serv_duracao, serv_valor);
+			const servico = await this.#serv_repo.cadastrar(servicoEntity);
+			if (!servico) {
+				throw new AppError("Não foi possivel cadastrar o serviço", 500);
+			}
+
+			return res.status(201).json({ msg: "Serviço cadastrado" });
 		} catch (error) {
 			console.log(error);
 			if (error.statusCode) {
@@ -27,7 +47,7 @@ export default class ServicoController {
 
 	async consultar(req, res) {
 		try {
-			const servicos = await this.#serv_service.consultar();
+			const servicos = await this.#serv_repo.consultar();
 
 			return res.status(200).json(servicos);
 		} catch (error) {
@@ -46,7 +66,10 @@ export default class ServicoController {
 		try {
 			const { id } = req.params;
 
-			const servico = await this.#serv_service.consultarPorId(id);
+			const servico = await this.#serv_repo.consultarPorId(id);
+			if (!servico) {
+				throw new AppError("Serviço não encontrado", 404);
+			}
 
 			return res.status(200).json(servico);
 		} catch (error) {
@@ -65,9 +88,30 @@ export default class ServicoController {
 		try {
 			const body = req.body;
 
-			const servico = await this.#serv_service.atualizar(body);
+			const { serv_nome, serv_duracao, serv_valor, serv_id } = body;
 
-			return res.status(200).json({ msg: "Dados do serviço atualizado"});
+			const servicoEncontrado = await this.#serv_repo.consultarPorId(serv_id);
+			if (!servicoEncontrado) {
+				throw new AppError("Serviço não encontrado", 404);
+			}
+
+			if (!serv_nome?.trim()) {
+				throw new AppError("Informe um nome para o serviço", 400);
+			}
+			if (!timeRegex.test(serv_duracao)) {
+				throw new AppError("Informe uma duração media para o serviço", 400);
+			}
+			if (serv_valor <= 0) {
+				throw new AppError("O valor do serviço deve ser maior que R$0", 400);
+			}
+
+			const servicoEntity = new ServicoEntity(serv_id, serv_nome, serv_duracao, serv_valor);
+			const servico = await this.#serv_repo.atualizar(servicoEntity);
+			if (!servico) {
+				throw new AppError("Não foi possivel atualizar o serviço", 500);
+			}
+
+			return res.status(200).json({ msg: "Dados do serviço atualizado" });
 		} catch (error) {
 			console.log(error);
 
@@ -84,7 +128,12 @@ export default class ServicoController {
 		try {
 			const { id } = req.params;
 
-			await this.#serv_service.deletar(id);
+			const servico = await this.#serv_repo.consultarPorId(id);
+			if (!servico) {
+				throw new AppError("Serviço não encontrado", 404);
+			}
+
+			await this.#serv_repo.deletar(id);
 
 			return res.status(200).json({ msg: "Serviço deletado" });
 		} catch (error) {

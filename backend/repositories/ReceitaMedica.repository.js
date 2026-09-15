@@ -1,7 +1,6 @@
 import ReceitaMedicaEntity from "../entities/receitaMedica.entity.js";
 import ItensReceitaMedicaEntity from "../entities/itensReceitaMedica.entity.js";
 import MedicamentoEntity from "../entities/medicamento.entity.js";
-
 import DataBase from "../database/db.js";
 
 export default class ReceitaMedicaRepository {
@@ -12,56 +11,49 @@ export default class ReceitaMedicaRepository {
 	}
 
 	async consultar() {
-		const sql =
-			"select * from Receita_Medica inner join ItensReceita on Receita_Medica.id = ItensReceita.id_receita_medica inner join Medicamentos on ItensReceita.id_medicamento = Medicamentos.id";
-
-		let receitaMedica = [];
-
+		const sql = `SELECT
+			rm.id AS reme_id, rm.data AS reme_data, rm.id_atendimento AS ate_id,
+			ir.id AS itreme_id, ir.dosagem, m.id AS med_id, m.nome, m.principioAtivo
+			FROM Receita_Medica rm
+			INNER JOIN ItensReceita ir ON rm.id = ir.id_receita_medica
+			INNER JOIN Medicamentos m ON ir.id_medicamento = m.id`;
 		const rows = await this.#db.ExecutaComando(sql);
-
-		for (const row of rows) {
-			receitaMedica.push(this.toMap(row));
-		}
-
-		return receitaMedica;
+		return rows.map((row) => this.toMap(row));
 	}
 
-	//Deve ser invocado primeiro
+	async listarReceitaPorId(id) {
+		const sql = `SELECT
+			rm.id AS reme_id, rm.data AS reme_data, rm.id_atendimento AS ate_id,
+			ir.id AS itreme_id, ir.dosagem, m.id AS med_id, m.nome, m.principioAtivo
+			FROM Receita_Medica rm
+			INNER JOIN ItensReceita ir ON rm.id = ir.id_receita_medica
+			INNER JOIN Medicamentos m ON ir.id_medicamento = m.id
+			WHERE rm.id = ?`;
+		const rows = await this.#db.ExecutaComando(sql, [id]);
+		return rows.map((row) => this.toMap(row));
+	}
+
 	async criarReceitaMedica(data) {
-		const sql = "insert into Receita_Medica (observacoes, id_atendimento) values (?, ?)";
-		const values = [data.reme_observacoes, data.ate_id];
-
-		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
-
-		return result;
+		const sql = "INSERT INTO Receita_Medica (data, observacoes, id_atendimento) VALUES (?, ?, ?)";
+		return await this.#db.ExecutaComandoLastInserted(sql, [data.reme_data, null, data.ate_id]);
 	}
 
 	async criarItensDaReceita(data) {
-		const sql =
-			"insert into ItensReceita(quantidade, dosagem, id_receita_medica, id_medicamento, ) values (?, ?, ?, ?)";
-
-		const values = [data.itreme_quantidade, data.itreme_dosagem, data.reme_id, data.med_id];
-
-		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
-
-		return result;
+		const sql = "INSERT INTO ItensReceita (quantidade, dosagem, id_receita_medica, id_medicamento) VALUES (?, ?, ?, ?)";
+		return await this.#db.ExecutaComandoLastInserted(sql, [data.itreme_quantidade, data.itreme_dosagem, data.reme_id, data.med_id]);
 	}
 
 	toMap(row) {
-		let itensReceita = new ItensReceitaMedicaEntity();
-		itensReceita.itreme_id = row["id"];
-		itensReceita.itreme_quantidade = row["quantidade"];
-
+		const itensReceita = new ItensReceitaMedicaEntity();
+		itensReceita.itreme_id = row["itreme_id"];
 		itensReceita.reme_id = new ReceitaMedicaEntity();
-		itensReceita.reme_id.reme_id = row["id"];
-		itensReceita.reme_id.reme_observacoes = row["observacoes"];
-		itensReceita.reme_id.ate_id = row["id_atendimento"];
-
+		itensReceita.reme_id.reme_id = row["reme_id"];
+		itensReceita.reme_id.reme_data = row["reme_data"];
+		itensReceita.reme_id.ate_id = row["ate_id"];
 		itensReceita.med_id = new MedicamentoEntity();
-		itensReceita.med_id.med_id = row["id"];
+		itensReceita.med_id.med_id = row["med_id"];
 		itensReceita.med_id.med_nome = row["nome"];
 		itensReceita.med_id.med_principioAtivo = row["principioAtivo"];
-
 		return itensReceita;
 	}
 }

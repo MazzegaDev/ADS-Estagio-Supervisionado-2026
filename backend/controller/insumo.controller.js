@@ -1,19 +1,39 @@
-import InsumoService from "../service/insumo.service.js";
-import LogService from "../service/log.service.js";
+import InsumoEntity from "../entities/insumo.entity.js";
+import ServicoInsumoEntity from "../entities/servicoInsumo.entity.js";
+import ServicoEntity from "../entities/servico.entity.js";
+import InsumoRepository from "../repositories/insumo.repository.js";
+import ServicoRepository from "../repositories/servico.repository.js";
+import AppError from "../exceptions/appError.js";
 
 export default class InsumoController {
-	#ins_serv;
-	#log_serv;
+	#ins_repo;
+	#serv_repo;
 	constructor() {
-		this.#ins_serv = new InsumoService();
-		this.#log_serv = new LogService();
+		this.#ins_repo = new InsumoRepository();
+		this.#serv_repo = new ServicoRepository();
 	}
 
 	async cadastrar(req, res) {
 		try {
 			const body = req.body;
 
-			await this.#ins_serv.cadastrar(body);
+			const { ins_nome, ins_quantidade } = body;
+
+			if (!ins_nome?.trim()) {
+				throw new AppError("Informe um nome para o insumo", 400);
+			}
+
+			if (ins_quantidade <= 0) {
+				throw new AppError("A quantidade do insumo precisa ser maior que zero", 400);
+			}
+
+			const insumoEntity = new InsumoEntity(0, ins_nome, ins_quantidade);
+
+			const insumo = await this.#ins_repo.cadastrar(insumoEntity);
+
+			if (!insumo) {
+				throw new AppError("Não foi possivel cadastrar o insumo", 500);
+			}
 
 			return res.status(201).json({ msg: "Insumo cadastrado" });
 		} catch (error) {
@@ -31,7 +51,7 @@ export default class InsumoController {
 
 	async consultar(req, res) {
 		try {
-			const insumos = await this.#ins_serv.consultar();
+			const insumos = await this.#ins_repo.consultar();
 
 			return res.status(200).json(insumos);
 		} catch (error) {
@@ -51,9 +71,12 @@ export default class InsumoController {
 		try {
 			const { id } = req.params;
 
-			const insumos = await this.#ins_serv.consultarPorId(id);
+			const insumo = await this.#ins_repo.consultarPorId(id);
+			if (!insumo) {
+				throw new AppError("Insumo não encontrado", 404);
+			}
 
-			return res.status(200).json(insumos);
+			return res.status(200).json(insumo);
 		} catch (error) {
 			console.log(error);
 
@@ -71,7 +94,14 @@ export default class InsumoController {
 		try {
 			const { nome } = req.params;
 
-			const insumo = await this.#ins_serv.consultarPorNome(nome);
+			if (!nome?.trim()) {
+				throw new AppError("Informe o nome do insumo", 400);
+			}
+
+			const insumo = await this.#ins_repo.listarPorNome(nome);
+			if (!insumo) {
+				throw new AppError("Insumo não encontrado", 404);
+			}
 
 			return res.status(200).json(insumo);
 		} catch (error) {
@@ -91,7 +121,28 @@ export default class InsumoController {
 		try {
 			const body = req.body;
 
-			await this.#ins_serv.atualizar(body);
+			const { ins_id, ins_nome, ins_quantidade } = body;
+
+			const insumoEncontrado = await this.#ins_repo.consultarPorId(ins_id);
+			if (!insumoEncontrado) {
+				throw new AppError("Insumo não encontrado", 404);
+			}
+
+			if (!ins_nome?.trim()) {
+				throw new AppError("Informe um nome para o insumo", 400);
+			}
+
+			if (ins_quantidade <= 0) {
+				throw new AppError("A quantidade do insumo precisa ser maior que zero", 400);
+			}
+
+			const insumoEntity = new InsumoEntity(ins_id, ins_nome, ins_quantidade);
+
+			const insumo = await this.#ins_repo.atualizar(insumoEntity);
+
+			if (!insumo) {
+				throw new AppError("Não foi possivel cadastrar o insumo", 500);
+			}
 
 			return res.status(200).json({ msg: "Dados do insumo atualizado" });
 		} catch (error) {
@@ -111,7 +162,15 @@ export default class InsumoController {
 		try {
 			const { id } = req.params;
 
-			await this.#ins_serv.deletar(id);
+			const insumoEncontrado = await this.#ins_repo.consultarPorId(id);
+			if (!insumoEncontrado) {
+				throw new AppError("Insumo não encontrado", 404);
+			}
+
+			const deletado = await this.#ins_repo.deletar(id);
+			if (!deletado) {
+				throw new AppError("Não foi possivel deletar o insumo", 500);
+			}
 
 			return res.status(200).json({ msg: "Insumo deletado" });
 		} catch (error) {
@@ -131,7 +190,31 @@ export default class InsumoController {
 		try {
 			const body = req.body;
 
-			await this.#ins_serv.registrarConsumo(body);
+			const { servIns_unidades, serv_id, ins_id } = body;
+
+			const servico = await this.#serv_repo.consultarPorId(serv_id.serv_id);
+			if (!servico) {
+				throw new AppError("Serviço não encontrado", 404);
+			}
+
+			await this.#ins_repo.consultarPorId(ins_id.ins_id);
+
+			if (servIns_unidades > 0) {
+				throw new AppError("A unidade deve ser maior que zero", 400);
+			}
+
+			const insumoServicoEntity = new ServicoInsumoEntity(
+				0,
+				servIns_unidades,
+				new ServicoEntity(serv_id.serv_id),
+				new InsumoEntity(ins_id.ins_id),
+			);
+
+			const insumoServico = await this.#ins_repo.registrarConsumo(insumoServicoEntity);
+
+			if (!insumoServico) {
+				throw new AppError("Não foi possivel registrar o consumo", 500);
+			}
 
 			return res.status(201).json({ msg: "Consumo registrado" });
 		} catch (error) {

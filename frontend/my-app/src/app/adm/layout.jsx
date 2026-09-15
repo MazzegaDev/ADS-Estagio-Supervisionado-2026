@@ -10,7 +10,6 @@ import {
 	Users,
 	Package,
 	ClipboardCheck,
-	BriefcaseMedical,
 	RotateCcw,
 	CalendarDays,
 	History,
@@ -72,6 +71,11 @@ function AdminLayoutContent({ children }) {
 			name: "Financeiro",
 			href: "/adm/financeiro",
 			icon: DollarSign,
+		},
+		{
+			name: "Receitas médicas",
+			href: "/adm/receitas-medicas",
+			icon: ClipboardCheck,
 		},
 	];
 

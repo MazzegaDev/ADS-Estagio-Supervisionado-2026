@@ -1,14 +1,14 @@
-import ServicoInsumoService from "../service/servicoInsumo.service.js";
+import ServicoInsumoRepository from "../repositories/servicoInsumo.repository.js";
 
 export default class ServicoInsumoController {
-	#servIns_service;
+	#serv_repo;
 	constructor() {
-		this.#servIns_service = new ServicoInsumoService();
+		this.#serv_repo = new ServicoInsumoRepository();
 	}
 
 	async listarServicoInsumo(req, res) {
 		try {
-			const servicoInsumos = await this.#servIns_service.listarServicoInsumo();
+			const servicoInsumos = await this.#serv_repo.listarServicoInsumo();
 
 			return res.status(200).json(servicoInsumos);
 		} catch (error) {

@@ -1,13 +1,13 @@
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
-import LogService from "../service/log.service.js";
+import Log from "../utils/Log.js";
 
 export default class UsuarioController {
 	#repo;
 	#log;
 	constructor() {
 		this.#repo = new UsuarioRepository();
-		this.#log = new LogService();
+		this.#log = new Log();
 	}
 
 	async cadastrar(req, res) {

@@ -195,5 +195,5 @@ CREATE TABLE ItensReceita (
     id_receita_medica INT NOT NULL,
     id_medicamento INT NOT NULL,
     FOREIGN KEY (id_receita_medica) REFERENCES Receita_Medica(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_medicamento) REFERENCES Medicamentos(id)
+    FOREIGN KEY (id_medicamento) REFERENCES Medicamentos(id) ON DELETE CASCADE
 );
