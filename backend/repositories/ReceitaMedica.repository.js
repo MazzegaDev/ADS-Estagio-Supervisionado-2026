@@ -61,7 +61,6 @@ export default class ReceitaMedicaRepository {
 		itensReceita.med_id.med_id = row["id"];
 		itensReceita.med_id.med_nome = row["nome"];
 		itensReceita.med_id.med_principioAtivo = row["principioAtivo"];
-		itensReceita.med_id.med_modoDeUso = row["modoDeUso"];
 
 		return itensReceita;
 	}

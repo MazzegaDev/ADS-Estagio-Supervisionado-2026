@@ -50,6 +50,7 @@ export default function FormUsuario({ usuario }) {
 			const response = await apiClient.post("/usuario", usuarioObj);
 			if (response) {
 				toast.success(response.msg);
+				router.replace("/adm/usuarios");
 				emailRef.current.value = "";
 				senhaRef.current.value = "";
 				perfilRef.current.value = "";

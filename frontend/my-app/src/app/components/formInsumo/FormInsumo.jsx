@@ -42,6 +42,7 @@ export default function FormInsumo({ insumo }) {
 
 			if (response) {
 				toast.success(response.msg);
+				router.replace("/adm/insumos");
 				nomeRef.current.value = "";
 				quantidadeRef.current.value = "";
 			}

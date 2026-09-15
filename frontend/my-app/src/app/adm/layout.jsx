@@ -17,6 +17,7 @@ import {
 	Wrench,
 	UserCircle,
 	DollarSign,
+	Pill,
 	Menu,
 	X,
 	Stethoscope,
@@ -46,6 +47,11 @@ function AdminLayoutContent({ children }) {
 			name: "Insumos",
 			href: "/adm/insumos",
 			icon: Package,
+		},
+		{
+			name: "Medicamentos",
+			href: "/adm/medicamentos",
+			icon: Pill,
 		},
 		{
 			name: "Serviços",
@@ -198,7 +204,8 @@ function AdminLayoutContent({ children }) {
 						<div className="ml-auto flex items-center gap-4">
 							{/* Nome do profissional autenticado */}
 							<span className="hidden text-[13px] font-medium text-[#b9827d] sm:block">
-								{user?.pro_nome.toUpperCase() || "Usuário"}
+								{/* Usuários sem profissional exibem o e-mail como alternativa. */}
+								{user?.pro_nome?.toUpperCase() || user?.usu_email || "Usuário"}
 							</span>
 
 							{/* Avatar */}

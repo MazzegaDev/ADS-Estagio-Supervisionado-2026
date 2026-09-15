@@ -52,6 +52,7 @@ export default function FormReceitaFinanceira({ receita }) {
             const response = await apiClient.post("/receita-financeira", dados);
             if (response) {
                 toast.success(response.msg || "receita Cadastrada!");
+                router.replace("/adm/financeiro");
                 event.target.reset();
             }
         } catch (error) {

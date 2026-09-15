@@ -25,17 +25,23 @@ export default class AuthService {
 
 		//Pegar id pelo validado e procurar o completo
 		const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
-		if (!usuarioCompleto) {
-			throw new AppError("Usuário não possui um profissional relacionado", 403);
-		}
+		// Alteração: a existência de um profissional vinculado não é requisito para login.
+		// Isso corrige o caso de um ADM cadastrado sem vínculo profissional.
+		const nome = usuarioCompleto?.pro_nome || validado.usu_email;
+		const idProfissional = usuarioCompleto?.pro_id || null;
+
+		// Regra anterior, que causava a mensagem "não possui um profissional relacionado":
+		// if (!usuarioCompleto) {
+		// 	throw new AppError("Usuário não possui um profissional relacionado", 403);
+		// }
 
 		const token = this.#middleware.gerarToken(
 			validado.usu_id,
-			usuarioCompleto.pro_nome,
+			nome,
 			validado.usu_email,
 			validado.usu_perfil,
-			usuarioCompleto.pro_nome,
-			usuarioCompleto.pro_id,
+			nome,
+			idProfissional,
 		);
 
 		return token;

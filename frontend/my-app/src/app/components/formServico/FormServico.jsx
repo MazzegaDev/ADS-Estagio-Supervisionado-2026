@@ -56,6 +56,7 @@ export default function FormServico({ servico }) {
 
 			if (response) {
 				toast.success(response.msg);
+				router.replace("/adm/servicos");
 				nomeRef.current.value = "";
 				duracaoRef.current.value = "";
 				valorRef.current.value = "";

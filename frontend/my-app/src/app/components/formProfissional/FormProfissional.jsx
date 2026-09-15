@@ -69,6 +69,7 @@ export default function FormProfissional({ profissional }) {
             const response = await ApiClient.post("/profissional", dados);
             if(response){
                 toast.success(response.msg || "Profissional Cadastrado!");
+                router.replace("/adm/profissionais");
                 event.target.reset();
             }
         }catch(error){
