@@ -1,9 +1,10 @@
 import ReceitaMedicaRepository from "../repositories/ReceitaMedica.repository.js";
 import MedicamentoRepository from "../repositories/medicamento.repository.js";
 import PacienteRepository from "../repositories/paciente.repository.js";
-
+import ReceitaMedicaEntity from "../entities/receitaMedica.entity.js"
 import DataBase from "../database/db.js";
 import { gerarReceitaPDF } from "../utils/gerarReceitaPDF.js";
+import ItensReceitaMedicaEntity from "../entities/itensReceitaMedica.entity.js";
 
 export default class ReceitaMedicaController {
 	#receitaRepository;
@@ -129,8 +130,11 @@ export default class ReceitaMedicaController {
 				pac_id: pacienteEncontrado.pac_id,
 				reme_data: dataCriacaoReceita,
 			};
+
+			const receitaMedicaEntity = new ReceitaMedicaEntity(0, dataReceita.reme_data, dataReceita.ate_id, dataReceita.pac_id);
+
 			//Persistindo e recuperando o id
-			const idReceita = await this.#receitaRepository.criarReceitaMedica(dataReceita);
+			const idReceita = await this.#receitaRepository.criarReceitaMedica(receitaMedicaEntity);
 
 			if (!idReceita) {
 				throw new Error("Ocorreu um erro ao criar a receita medica.");
@@ -150,9 +154,11 @@ export default class ReceitaMedicaController {
 					med_id: medicamentosValidos[i],
 				};
 
+				const itensReceita = new ItensReceitaMedicaEntity(0, dataItensReceita.itreme_dosagem, dataItensReceita.reme_id, dataItensReceita.med_id);
+
 				//Cadastra todos os medicamentos, cada um em sua iteração
 				let itensReceitaMedica =
-					await this.#receitaRepository.criarItensDaReceita(dataItensReceita);
+					await this.#receitaRepository.criarItensDaReceita(itensReceita);
 
 				if (!itensReceitaMedica) {
 					throw new Error("Não foi possível criar os itens da receita médica.");
