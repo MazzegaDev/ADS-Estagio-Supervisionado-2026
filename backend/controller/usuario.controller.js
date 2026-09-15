@@ -1,13 +1,17 @@
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
 import Log from "../utils/Log.js";
+import ProfissionalEntity from "../entities/profissional.entity.js";
+import ProfissionalRepository from "../repositories/profissional.repository.js";
 
 export default class UsuarioController {
 	#repo;
 	#log;
+	#proRepo;
 	constructor() {
 		this.#repo = new UsuarioRepository();
 		this.#log = new Log();
+		this.#proRepo = new ProfissionalRepository();
 	}
 
 	async cadastrar(req, res) {
@@ -28,8 +32,8 @@ export default class UsuarioController {
 
 			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
-				"CADASTRO",
-				"TABELA_USUARIO",
+				"CRIAR",
+				"USUARIO",
 				usuario,
 				"Novo usuario cadastrado",
 			);
@@ -129,8 +133,8 @@ export default class UsuarioController {
 
 			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
-				"ATUALIZAÇÃO",
-				"TABELA_USUARIO",
+				"ATUALIZAR",
+				"USUARIO",
 				usuarioEncontrado.usu_id, // ID do registro
 				"Dados do usuario foi atualizados",
 			);
@@ -157,8 +161,8 @@ export default class UsuarioController {
 
 			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
-				"DELECAO",
-				"TABELA_USUARIO",
+				"EXCLUIR",
+				"USUARIO",
 				id, // ID do registro
 				"Usuario deletado",
 			);

@@ -21,6 +21,7 @@ export default class UsuarioRepository {
 		return result;
 	}
 
+	
 	async atualizar(entidade) {
 		let sql = "UPDATE usuario SET email = ?, senha = ?, perfil = ? WHERE id = ?";
 

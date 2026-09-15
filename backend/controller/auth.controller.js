@@ -2,11 +2,15 @@ import AppError from "../exceptions/appError.js";
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import AuthMiddleware from "../middleware/auth.middleware.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
+import ProfissionalRepository from "../repositories/profissional.repository.js";
+import ProfissionalEntity from "../entities/profissional.entity.js";
 
 export default class AuthController {
 	#userRepo;
 	#middleware;
+	#proRepo;
 	constructor() {
+		this.#proRepo = new ProfissionalRepository();
 		this.#userRepo = new UsuarioRepository();
 		this.#middleware = new AuthMiddleware();
 	}
@@ -44,7 +48,6 @@ export default class AuthController {
 				throw new AppError("Usuário não possui um profissional relacionado", 403);
 			}
 
-
 			const usuarioToken = this.#middleware.gerarToken(
 				validado.usu_id,
 				validado.usu_email,
@@ -72,8 +75,9 @@ export default class AuthController {
 	}
 
 	async cadastrar(req, res) {
-		try {
-			const { email, senha } = req.body;
+		try {	
+			//Em prod removor os dados do proficionalm
+			const { email, senha, nome, cpf, telefone, especialidade } = req.body;
 			if (!email || !email.includes("@") || !senha) {
 				throw new AppError("Informe um e-mail e uma senha válidos", 400);
 			}
@@ -88,7 +92,25 @@ export default class AuthController {
 				throw new AppError("Dados inválidos para cadastro", 400);
 			}
 
-			await this.#userRepo.gravar(usuario);
+			//Função para criar usuario e profissional DEVE SER EXCLUIDA EM PROD
+
+			const usuarioId = await this.#userRepo.gravar(usuario);
+
+			const profissionalEntity = new ProfissionalEntity(
+				0,
+				nome,
+				cpf,
+				telefone,
+				especialidade,
+				usuarioId,
+			);
+
+			if(!profissionalEntity.validar()){
+				return res.status(400).json({msg: "Dados do profissional invalido"})
+			}
+
+			await this.#proRepo.gravar(profissionalEntity);
+
 			return res.status(201).json({
 				msg: "Usuário cadastrado com sucesso",
 			});
