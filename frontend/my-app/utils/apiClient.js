@@ -35,6 +35,20 @@ export class ApiClient {
 		return await this.checarResposta(response);
 	}
 
+	async getBlob(endpoint) {
+		const response = await fetch(this.baseUrl + endpoint, {
+			method: "GET",
+			credentials: "include",
+			headers: this.headers,
+		});
+
+		if (response.ok) {
+			return await response.blob();
+		}
+
+		return await this.checarResposta(response);
+	}
+
 	async post(endpoint, body) {
 		const response = await fetch(this.baseUrl + endpoint, {
 			method: "POST",

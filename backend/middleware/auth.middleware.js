@@ -37,7 +37,10 @@ export default class AuthMiddleware {
 				return res.status(401).json({ msg: "Usuario não encontrado" });
 			}
 
-			if (usuario.usu_id.usu_perfil.toUpperCase() != "ADM") {
+			if (
+				usuario.usu_id.usu_perfil.toUpperCase() != "ADM" &&
+				usuario.usu_id.usu_perfil.toUpperCase() != "ADMIN"
+			) {
 				return res.status(403).json({ msg: "Usuario sem permissão" });
 			}
 
