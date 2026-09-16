@@ -148,7 +148,7 @@ export default function FormUsuario({ usuario }) {
 									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
 								>
 									<option value="">Selecione...</option>
-									<option value="Administrador">Administrador</option>
+									<option value="ADM">Administrador</option>
 									<option value="Profissional">Profissional</option>
 									<option value="Recepcionista">Recepcionista</option>
 								</select>
