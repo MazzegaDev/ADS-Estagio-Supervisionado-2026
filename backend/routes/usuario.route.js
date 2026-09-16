@@ -10,6 +10,10 @@ router.post("/", auth.validarToken, (req, res) => {
 	ctrl.cadastrar(req, res);
 });
 
+router.post("/usuario-profissional", auth.validarToken, (req, res) => {
+	ctrl.cadastrarEVincular(req, res);
+});
+
 router.get("/", auth.validarToken, (req, res) => {
 	ctrl.consultar(req, res);
 });
