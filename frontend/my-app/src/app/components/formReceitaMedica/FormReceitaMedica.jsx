@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, Save } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Toaster, toast } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
 export default function FormReceitaMedica() {
+	const router = useRouter();
 	const [medicamentos, setMedicamentos] = useState([]);
 	const [pacientes, setPacientes] = useState([]);
 	const [medicamentosSelecionados, setMedicamentosSelecionados] = useState([]);

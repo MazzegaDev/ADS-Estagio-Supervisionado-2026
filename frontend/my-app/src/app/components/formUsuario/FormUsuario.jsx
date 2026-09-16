@@ -50,9 +50,7 @@ export default function FormUsuario({ usuario }) {
 			const response = await apiClient.post("/usuario", usuarioObj);
 			if (response) {
 				toast.success(response.msg);
-				emailRef.current.value = "";
-				senhaRef.current.value = "";
-				perfilRef.current.value = "";
+				router.replace("/adm/usuarios");
 			}
 		} catch (error) {
 			console.log("Erro ao cadastrar", error);

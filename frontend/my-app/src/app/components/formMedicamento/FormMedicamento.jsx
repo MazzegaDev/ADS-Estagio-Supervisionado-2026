@@ -51,7 +51,7 @@ export default function FormMedicamento({ medicamento }) {
 			const response = await apiClient.post("/medicamento", dados);
 			if (response) {
 				toast.success(response.msg || "Medicamento cadastrado com sucesso!");
-				event.target.reset();
+				router.replace("/adm/medicamentos");
 			}
 		} catch (error) {
 			console.log("Erro ao cadastrar medicamento", error);

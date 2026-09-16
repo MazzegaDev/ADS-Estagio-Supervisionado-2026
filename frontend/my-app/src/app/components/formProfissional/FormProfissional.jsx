@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { apiClient, ApiClient } from "../../../../utils/apiClient";
+import { apiClient } from "../../../../utils/apiClient";
 import { toast, Toaster } from "react-hot-toast";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, PencilOff, Save } from "lucide-react";
 import Link from "next/link";
 
 export default function FormProfissional({ profissional }) {
@@ -33,7 +33,7 @@ export default function FormProfissional({ profissional }) {
 
     async function buscarUsuarios() {
         try {
-            const response = await ApiClient.get("/usuario");
+            const response = await apiClient.get("/usuario");
             if (response) {
                 setUsuarios(response);
             }
@@ -66,10 +66,10 @@ export default function FormProfissional({ profissional }) {
         if(!validarDados(dados))return;
 
         try{
-            const response = await ApiClient.post("/profissional", dados);
+            const response = await apiClient.post("/profissional", dados);
             if(response){
                 toast.success(response.msg || "Profissional Cadastrado!");
-                event.target.reset();
+                router.replace("/adm/profissionais");
             }
         }catch(error){
             console.log("Erro ao Cadastrar", error);
@@ -83,7 +83,7 @@ export default function FormProfissional({ profissional }) {
         if(!validarDados(dados))return;
 
         try{
-            const response = await ApiClient.put("/profissional", dados);
+            const response = await apiClient.put("/profissional", dados);
             if(response){
                 router.replace("/adm/profissionais");
                 toast.success(response.msg || "Profissional Atualizado!");

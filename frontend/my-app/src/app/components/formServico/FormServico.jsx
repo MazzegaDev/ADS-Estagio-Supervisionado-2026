@@ -56,9 +56,7 @@ export default function FormServico({ servico }) {
 
 			if (response) {
 				toast.success(response.msg);
-				nomeRef.current.value = "";
-				duracaoRef.current.value = "";
-				valorRef.current.value = "";
+				router.replace("/adm/servicos");
 			}
 		} catch (error) {
 			console.log("Erro ao cadastrar o serviço", error);
