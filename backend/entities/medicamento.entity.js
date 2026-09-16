@@ -64,7 +64,7 @@ export default class MedicamentoEntity extends Base {
 			typeof this.#med_principioAtivo === "string" &&
 			this.#med_principioAtivo.length > 0 &&
 			typeof this.#med_tipo === "string" &&
-			this.#med_principioAtivo.length > 0
+			this.#med_tipo.length > 0
 		);
 	}
 }

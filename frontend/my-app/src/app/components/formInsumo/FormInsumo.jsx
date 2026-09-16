@@ -42,8 +42,7 @@ export default function FormInsumo({ insumo }) {
 
 			if (response) {
 				toast.success(response.msg);
-				nomeRef.current.value = "";
-				quantidadeRef.current.value = "";
+				router.replace("/adm/insumos");
 			}
 		} catch (error) {
 			console.log(error);
@@ -69,8 +68,6 @@ export default function FormInsumo({ insumo }) {
 			if (response) {
 				router.replace("/adm/insumos");
 				toast.success(response.msg);
-				nomeRef.current.value = "";
-				quantidadeRef.current.value = "";
 			}
 		} catch (error) {
 			console.log(error);

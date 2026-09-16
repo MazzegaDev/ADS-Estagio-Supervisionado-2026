@@ -62,8 +62,9 @@ export default class MedicamentoController {
 				body.med_id,
 				body.med_nome,
 				body.med_principioAtivo,
-				body.med_tipo,
 				body.med_modoDeUso,
+				body.med_tipo,
+				
 			);
 			if (!body.med_id || !entidade.validar())
 				return res.status(400).json({ msg: "Dados inválidos para atualização." });
