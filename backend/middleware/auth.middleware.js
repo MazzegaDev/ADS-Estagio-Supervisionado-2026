@@ -38,8 +38,7 @@ export default class AuthMiddleware {
 			}
 
 			if (
-				usuario.usu_id.usu_perfil.toUpperCase() != "ADM" &&
-				usuario.usu_id.usu_perfil.toUpperCase() != "ADMIN"
+				usuario.usu_id.usu_perfil.toUpperCase() != "ADM"
 			) {
 				return res.status(403).json({ msg: "Usuario sem permissão" });
 			}

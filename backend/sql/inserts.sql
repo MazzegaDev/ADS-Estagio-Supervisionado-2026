@@ -5,7 +5,7 @@ USE sage_der;
 -- =========================================================
 
 INSERT INTO usuario (email, senha, perfil) VALUES
-('admin@sageder.com', '123456', 'ADMIN'),
+('admin@sageder.com', '123456', 'ADM'),
 ('recepcao@sageder.com', '123456', 'RECEPCAO'),
 ('profissional@sageder.com', '123456', 'PROFISSIONAL');
 
