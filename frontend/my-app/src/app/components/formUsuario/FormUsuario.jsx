@@ -149,6 +149,7 @@ export default function FormUsuario({ usuario }) {
 								>
 									<option value="">Selecione...</option>
 									<option value="ADM">Administrador</option>
+									{/* Não funcionais */}
 									<option value="Profissional">Profissional</option>
 									<option value="Recepcionista">Recepcionista</option>
 								</select>

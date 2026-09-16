@@ -1,14 +1,19 @@
-import Database from "../database/db.js";
+import DataBase from "../database/db.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
 import ProfissionalEntity from "../entities/profissional.entity.js";
 
 export default class UsuarioRepository {
-	constructor() {
-		this.banco = new Database();
+	#db;
+
+	set db(db) {
+		this.#db = db;
 	}
 
+	constructor() {
+		this.#db = new DataBase();
+	}
 	async listar() {
-		let rows = await this.banco.ExecutaComando("SELECT id, email, senha, perfil FROM usuario");
+		let rows = await this.#db.ExecutaComando("SELECT id, email, senha, perfil FROM usuario");
 		return rows.map((row) => UsuarioEntity.toMap(row));
 	}
 
@@ -16,7 +21,7 @@ export default class UsuarioRepository {
 		let sql = "INSERT INTO usuario (email, senha, perfil) VALUES (?, ?, ?)";
 		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil];
 
-		const result = await this.banco.ExecutaComandoLastInserted(sql, values);
+		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
 		return result;
 	}
@@ -26,13 +31,13 @@ export default class UsuarioRepository {
 
 		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil, entidade.usu_id];
 
-		const result = await this.banco.ExecutaComandoNonQuery(sql, values);
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 
 		return result;
 	}
 
 	async obter(id) {
-		let rows = await this.banco.ExecutaComando(
+		let rows = await this.#db.ExecutaComando(
 			"SELECT id, email, senha, perfil FROM usuario WHERE id = ?",
 			[id],
 		);
@@ -57,7 +62,7 @@ export default class UsuarioRepository {
     `;
 		const value = [id];
 
-		const rows = await this.banco.ExecutaComando(sql, value);
+		const rows = await this.#db.ExecutaComando(sql, value);
 
 		if (rows.length > 0) {
 			const row = rows[0];
@@ -71,7 +76,7 @@ export default class UsuarioRepository {
 	}
 
 	async validarAcesso(email, senha) {
-		let rows = await this.banco.ExecutaComando(
+		let rows = await this.#db.ExecutaComando(
 			"select * from usuario where email = ? and senha = ?",
 			[email, senha],
 		);
@@ -79,7 +84,7 @@ export default class UsuarioRepository {
 	}
 
 	async obterPorEmail(email) {
-		const rows = await this.banco.ExecutaComando(
+		const rows = await this.#db.ExecutaComando(
 			"SELECT id, email, senha, perfil FROM usuario WHERE email = ?",
 			[email],
 		);
@@ -88,7 +93,7 @@ export default class UsuarioRepository {
 
 	async excluir(id) {
 		let sql = "DELETE FROM usuario WHERE id = ?";
-		let result = await this.banco.ExecutaComandoNonQuery(sql, [id]);
+		let result = await this.#db.ExecutaComandoNonQuery(sql, [id]);
 		return result;
 	}
 

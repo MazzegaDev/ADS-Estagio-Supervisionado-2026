@@ -3,6 +3,7 @@ import UsuarioEntity from "../entities/usuario.entity.js";
 import Log from "../utils/Log.js";
 import ProfissionalEntity from "../entities/profissional.entity.js";
 import ProfissionalRepository from "../repositories/profissional.repository.js";
+import Database from "../database/db.js";
 
 export default class UsuarioController {
 	#repo;
@@ -12,6 +13,76 @@ export default class UsuarioController {
 		this.#repo = new UsuarioRepository();
 		this.#log = new Log();
 		this.#proRepo = new ProfissionalRepository();
+	}
+
+	async cadastrarEVincular(req, res) {
+		let banco = new Database();
+		try {
+			const {
+				usu_email,
+				usu_senha,
+				usu_perfil,
+				pro_nome,
+				pro_cpf,
+				pro_telefone,
+				pro_especialidade,
+			} = req.body;
+
+			const usuarioEntity = new UsuarioEntity(0, usu_email, usu_senha, usu_perfil);
+			if (!usuarioEntity.validar()) {
+				return res.status(400).json({ msg: "Informe dados validos ao usuario" });
+			}
+
+			await banco.AbreTransacao();
+
+			const usuario = await this.#repo.gravar(usuarioEntity);
+
+			if (!usuario) {
+				throw new Error("Não foi possivel cadastrar o usuario");
+			}
+
+			const profissionalEntity = new ProfissionalEntity(
+				0,
+				pro_nome,
+				pro_cpf,
+				pro_telefone,
+				pro_especialidade,
+				usuario,
+			);
+			if (!profissionalEntity.validar()) {
+				throw new Error("Informe dados validos ao profissional");
+			}
+
+			const profissional = await this.#proRepo.gravar(profissionalEntity);
+
+			if (!profissional) {
+				throw new Error("Não foi possivel cadastrar o profissional");
+			}
+
+			await banco.Commit();
+
+			await this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"CRIAR",
+				"USUARIO | PROFISSIONAL",
+				usuario,
+				"Novo usuario e profissional cadastrado",
+			);
+
+			return res
+				.status(201)
+				.json({ msg: "Profissional e seu usuario foram cadastrado com sucesso" });
+		} catch (error) {
+			await banco.Rollback();
+			console.log(error);
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
 	}
 
 	async cadastrar(req, res) {
@@ -154,8 +225,6 @@ export default class UsuarioController {
 	async deletar(req, res) {
 		try {
 			const { id } = req.params;
-
-
 
 			if (id == req.usuarioLogado.usu_id) {
 				return res.status(400).json({ msg: "Não pode se auto-excluir" });
