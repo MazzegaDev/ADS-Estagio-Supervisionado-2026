@@ -99,19 +99,22 @@ export default function FormReceitaMedica() {
 						{medicamento.med_principioAtivo}
 					</span>
 				</span>
-				<span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[#514743]">
-					<input
-						aria-label={`Dosagem de ${medicamento.med_nome}`}
-						type="number"
-						min="0"
-						step="any"
-						value={dosagens[medicamento.med_id] || ""}
-						onChange={(event) => alterarDosagem(medicamento.med_id, event.target.value)}
-						onClick={(event) => event.stopPropagation()}
-						placeholder="0"
-						className="w-20 rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-right text-sm font-normal text-[#514743] outline-none focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-					/>
-					<span>G</span>
+				<span className="flex shrink-0 flex-col items-end gap-1 text-sm font-semibold text-[#514743]">
+					<span className="text-[11px] font-medium text-[#8b7b76] justify-center">Dosagem</span>
+					<span className="flex items-center gap-1">
+						<input
+							aria-label={`Dosagem de ${medicamento.med_nome}`}
+							type="number"
+							min="0"
+							step="any"
+							value={dosagens[medicamento.med_id] || ""}
+							onChange={(event) => alterarDosagem(medicamento.med_id, event.target.value)}
+							onClick={(event) => event.stopPropagation()}
+							placeholder="0"
+							className="w-20 rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-right text-sm font-normal text-[#514743] outline-none focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+						/>
+						<span>g</span>
+					</span>
 				</span>
 			</label>
 		));
