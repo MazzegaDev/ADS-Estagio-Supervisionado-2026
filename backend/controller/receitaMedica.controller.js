@@ -81,7 +81,7 @@ export default class ReceitaMedicaController {
 		let banco = new DataBase();
 		try {
 			//Os primeiros dois dados são da receita medica, os outros sao do itensReceita
-			const { ate_id, pac_id, itreme_dosagem, med_id } = req.body;
+			const { ate_id, pac_id, itreme_dosagem, itreme_observacao,med_id } = req.body;
 
 			//Validando receita medica
 
@@ -103,6 +103,8 @@ export default class ReceitaMedicaController {
 					msg: "Informe pelo menos um medicamento.",
 				});
 			}
+
+
 
 			//Valida cada elemento no array da dosagem
 			let dosagemValidada = [];
@@ -165,6 +167,7 @@ export default class ReceitaMedicaController {
 				//Cria um "DTO" que a acada iteração o med_id e sua dosagem mudam
 				const dataItensReceita = {
 					itreme_dosagem: dosagemValidada[i],
+					itreme_observacao: itreme_observacao[i],
 					reme_id: idReceita,
 					med_id: medicamentosValidos[i],
 				};
@@ -172,6 +175,7 @@ export default class ReceitaMedicaController {
 				const itensReceita = new ItensReceitaMedicaEntity(
 					0,
 					dataItensReceita.itreme_dosagem,
+					dataItensReceita.itreme_observacao,
 					dataItensReceita.reme_id,
 					dataItensReceita.med_id,
 				);

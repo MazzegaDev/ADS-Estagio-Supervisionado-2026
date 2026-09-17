@@ -3,14 +3,15 @@ import Base from "./base.entity.js";
 export default class ItensReceitaMedicaEntity extends Base {
 	#itreme_id;
 	#itreme_dosagem;
+	#itreme_observacao;
 	#reme_id;
 	#med_id;
 
-	constructor(itreme_id, itreme_dosagem, reme_id, med_id) {
+	constructor(itreme_id, itreme_dosagem, itreme_observacao, reme_id, med_id) {
 		super();
 		this.#itreme_id = itreme_id;
-
 		this.#itreme_dosagem = itreme_dosagem;
+		this.#itreme_observacao = itreme_observacao;
 		this.#reme_id = reme_id;
 		this.#med_id = med_id;
 	}
@@ -29,6 +30,14 @@ export default class ItensReceitaMedicaEntity extends Base {
 
 	set itreme_dosagem(itreme_dosagem) {
 		this.#itreme_dosagem = itreme_dosagem;
+	}
+
+	get itreme_observacao() {
+		return this.#itreme_observacao;
+	}
+
+	set itreme_observacao(itreme_observacao) {
+		this.#itreme_observacao = itreme_observacao;
 	}
 
 	get reme_id() {

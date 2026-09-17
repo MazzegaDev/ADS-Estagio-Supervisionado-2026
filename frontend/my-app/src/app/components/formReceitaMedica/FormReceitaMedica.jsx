@@ -16,6 +16,7 @@ export default function FormReceitaMedica() {
 	const [pacienteId, setPacienteId] = useState("");
 	const [quantidade, setQuantidade] = useState("");
 	const [dosagens, setDosagens] = useState({});
+	const [observacoes, setObservacoes] = useState({});
 	const [carregandoMedicamentos, setCarregandoMedicamentos] = useState(true);
 	const [carregandoPacientes, setCarregandoPacientes] = useState(true);
 	const [enviando, setEnviando] = useState(false);
@@ -50,6 +51,11 @@ export default function FormReceitaMedica() {
 					delete novosValores[id];
 					return novosValores;
 				});
+				setObservacoes((valoresAtuais) => {
+					const novosValores = { ...valoresAtuais };
+					delete novosValores[id];
+					return novosValores;
+				});
 				return atuais.filter((medicamentoId) => medicamentoId !== id);
 			}
 
@@ -59,6 +65,13 @@ export default function FormReceitaMedica() {
 
 	function alterarDosagem(id, valor) {
 		setDosagens((valoresAtuais) => ({
+			...valoresAtuais,
+			[id]: valor,
+		}));
+	}
+
+	function alterarObservacao(id, valor) {
+		setObservacoes((valoresAtuais) => ({
 			...valoresAtuais,
 			[id]: valor,
 		}));
@@ -98,9 +111,22 @@ export default function FormReceitaMedica() {
 					<span className="mt-0.5 block text-xs text-[#8b7b76]">
 						{medicamento.med_principioAtivo}
 					</span>
+					{medicamentosSelecionados.includes(medicamento.med_id) && (
+						<textarea
+							aria-label={`Observação de ${medicamento.med_nome}`}
+							value={observacoes[medicamento.med_id] || ""}
+							onChange={(event) => alterarObservacao(medicamento.med_id, event.target.value)}
+							onClick={(event) => event.stopPropagation()}
+							placeholder="Observação (opcional)"
+							rows="2"
+							className="mt-3 w-full resize-y rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-sm font-normal text-[#514743] outline-none placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+						/>
+					)}
 				</span>
 				<span className="flex shrink-0 flex-col items-end gap-1 text-sm font-semibold text-[#514743]">
-					<span className="text-[11px] font-medium text-[#8b7b76] justify-center">Dosagem</span>
+					<span className="text-[11px] font-medium text-[#8b7b76] justify-center">
+						Dosagem
+					</span>
 					<span className="flex items-center gap-1">
 						<input
 							aria-label={`Dosagem de ${medicamento.med_nome}`}
@@ -113,7 +139,7 @@ export default function FormReceitaMedica() {
 							placeholder="0"
 							className="w-20 rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-right text-sm font-normal text-[#514743] outline-none focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 						/>
-						<span>g</span>
+						<span>{medicamento.med_unidadeDeMedida}</span>
 					</span>
 				</span>
 			</label>
@@ -129,6 +155,9 @@ export default function FormReceitaMedica() {
 			itreme_quantidade: Number(quantidade),
 			itreme_dosagem: medicamentosSelecionados.map((medicamentoId) =>
 				Number(dosagens[medicamentoId]),
+			),
+			itreme_observacao: medicamentosSelecionados.map(
+				(medicamentoId) => observacoes[medicamentoId]?.trim() || null,
 			),
 			med_id: medicamentosSelecionados,
 		};
@@ -152,6 +181,7 @@ export default function FormReceitaMedica() {
 				setAtendimentoId("");
 				setQuantidade("");
 				setDosagens({});
+				setObservacoes({});
 				setMedicamentosSelecionados([]);
 				setPacienteId("");
 			}
@@ -241,21 +271,6 @@ export default function FormReceitaMedica() {
 									</option>
 								))}
 							</select>
-						</div>
-						<div className="flex flex-col gap-2">
-							<label htmlFor="quantidade" className="text-sm font-semibold text-[#514743]">
-								Quantidade por medicamento
-							</label>
-							<input
-								id="quantidade"
-								type="number"
-								min="1"
-								step="1"
-								value={quantidade}
-								onChange={(event) => setQuantidade(event.target.value)}
-								placeholder="Ex.:  caixa ou unidades"
-								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-							/>
 						</div>
 					</div>
 
