@@ -36,46 +36,56 @@ function AdminLayoutContent({ children }) {
       } 
       OBS: Para os icones deve ser consultado seu nome na bibliotece lucide-react, e importado no inicio do arquivo.
    */
-	const menuItems = [
+	const menuGroups = [
 		{
-			name: "Inicio",
-			href: "/adm",
-			icon: LayoutDashboard,
+			name: "Gerenciamento",
+			items: [
+				{
+					name: "Medicamentos",
+					href: "/adm/medicamentos",
+					icon: BriefcaseMedical,
+				},
+				{
+					name: "Insumos",
+					href: "/adm/insumos",
+					icon: Package,
+				},
+				{
+					name: "Serviços",
+					href: "/adm/servicos",
+					icon: Wrench,
+				},
+				{
+					name: "Usuários",
+					href: "/adm/usuarios",
+					icon: Users,
+				},
+				{
+					name: "Profissionais",
+					href: "/adm/profissionais",
+					icon: Stethoscope,
+				},
+				{
+					name: "Pacientes",
+					href: "/adm/pacientes",
+					icon: UserCircle,
+				},
+			],
 		},
 		{
-			name: "Insumos",
-			href: "/adm/insumos",
-			icon: Package,
-		},
-		{
-			name: "Serviços",
-			href: "/adm/servicos",
-			icon: Wrench,
-		},
-		{
-			name: "Profissionais",
-			href: "/adm/profissionais",
-			icon: Stethoscope,
-		},
-		{
-			name: "Usuários",
-			href: "/adm/usuarios",
-			icon: Users,
-		},
-		{
-			name: "Financeiro",
-			href: "/adm/financeiro",
-			icon: DollarSign,
-		},
-		{
-			name: "Receitas médicas",
-			href: "/adm/receitas-medicas",
-			icon: ClipboardCheck,
-		},
-		{
-			name: "Medicamentos",
-			href: "/adm/medicamentos",
-			icon: BriefcaseMedical,
+			name: "Operacional",
+			items: [
+				{
+					name: "Receita médica",
+					href: "/adm/receitas-medicas",
+					icon: ClipboardCheck,
+				},
+				{
+					name: "Financeiro",
+					href: "/adm/financeiro",
+					icon: DollarSign,
+				},
+			],
 		},
 	];
 
@@ -136,16 +146,11 @@ function AdminLayoutContent({ children }) {
 
 				{/* Menu */}
 				<nav className="flex-1 overflow-y-auto px-3 py-5">
-					<div className="space-y-1">
-						{menuItems.map((item) => {
-							const Icon = item.icon;
-
-							return (
-								<Link
-									key={item.href}
-									href={item.href}
-									onClick={() => setSidebarOpen(false)}
-									className="
+					<div className="space-y-6">
+						<Link
+							href="/adm"
+							onClick={() => setSidebarOpen(false)}
+							className="
                                         group
                                         flex
                                         h-[46px]
@@ -160,22 +165,67 @@ function AdminLayoutContent({ children }) {
 										hover:bg-[#f3e1de]
 										hover:text-[#514743]
                                     "
-								>
-									<Icon
-										size={21}
-										strokeWidth={1.8}
-										className="
+						>
+							<LayoutDashboard
+								size={21}
+								strokeWidth={1.8}
+								className="
                                             mr-4
 											text-[#b9827d]
                                             transition-colors
 											group-hover:text-[#eb6666]
                                         "
-									/>
+							/>
+							<span>Início</span>
+						</Link>
 
-									<span>{item.name}</span>
-								</Link>
-							);
-						})}
+						{menuGroups.map((group) => (
+							<div key={group.name}>
+								<h2 className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8b7b76]">
+									{group.name}
+								</h2>
+								<div className="space-y-1">
+									{group.items.map((item) => {
+										const Icon = item.icon;
+
+										return (
+											<Link
+												key={item.href}
+												href={item.href}
+												onClick={() => setSidebarOpen(false)}
+												className="
+													group
+													flex
+													h-[46px]
+													items-center
+													rounded-xl
+													px-4
+													text-[15px]
+													font-medium
+													text-[#b9827d]
+													transition-all
+													duration-200
+													hover:bg-[#f3e1de]
+													hover:text-[#514743]
+												"
+											>
+												<Icon
+													size={21}
+													strokeWidth={1.8}
+													className="
+														mr-4
+														text-[#b9827d]
+														transition-colors
+														group-hover:text-[#eb6666]
+													"
+												/>
+												<span>{item.name}</span>
+											</Link>
+										);
+									})}
+								</div>
+							</div>
+						))}
 					</div>
 				</nav>
 			</aside>

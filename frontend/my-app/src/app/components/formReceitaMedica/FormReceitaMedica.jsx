@@ -125,7 +125,7 @@ export default function FormReceitaMedica() {
 				</span>
 				<span className="flex shrink-0 flex-col items-end gap-1 text-sm font-semibold text-[#514743]">
 					<span className="text-[11px] font-medium text-[#8b7b76] justify-center">
-						Dosagem
+						Dosagem para consumo
 					</span>
 					<span className="flex items-center gap-1">
 						<input
@@ -215,9 +215,7 @@ export default function FormReceitaMedica() {
 							<h1 className="text-xl font-semibold text-[#514743]">
 								Cadastrar receita médica
 							</h1>
-							<p className="mt-1 text-sm text-[#8b7b76]">
-								Registre a prescrição e os medicamentos indicados.
-							</p>
+
 						</div>
 						<button
 							type="submit"
@@ -236,7 +234,7 @@ export default function FormReceitaMedica() {
 					onSubmit={cadastrarReceita}
 					className="flex flex-1 flex-col gap-6 p-5 sm:p-8"
 				>
-					<div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+					<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 						<div className="flex flex-col gap-2">
 							<label
 								htmlFor="atendimento-id"
