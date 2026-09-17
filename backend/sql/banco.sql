@@ -47,8 +47,9 @@ CREATE TABLE Medicamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     principioAtivo VARCHAR(100) NOT NULL,
-    modoDeUso VARCHAR(100) NOT NULL,
-    tipo ENUM("Interno", "Externo") NOT NULL -- Enums são passados como string (nesse caso)
+	tipo ENUM("Interno", "Externo") NOT NULL,  -- Enums são passados como string (nesse caso),
+    modoDeConsumo ENUM("Capsula", "Gotas", "Injetavel", "Comprimido", "Pomada", "Creme"),
+    unidadeDeMedida varchar(100) NULL
 );
 
 -- 2. TABELAS COM DEPENDÊNCIA DIRETA (NÍVEL 1)
@@ -193,7 +194,8 @@ CREATE TABLE Receita_Medica (
 
 CREATE TABLE ItensReceita (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    dosagem FLOAT NOT NULL,
+    dosagem DECIMAL(10,2) NOT NULL,
+    observacao VARCHAR(500),
     id_receita_medica INT NOT NULL,
     id_medicamento INT NOT NULL,
     FOREIGN KEY (id_receita_medica) REFERENCES Receita_Medica(id) ON DELETE CASCADE,
