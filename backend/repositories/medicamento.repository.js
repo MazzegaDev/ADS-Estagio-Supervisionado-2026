@@ -21,24 +21,26 @@ export default class MedicamentoRepository {
 
 	async gravar(entidade) {
 		let sql =
-			"INSERT INTO Medicamentos (nome, principioAtivo, modoDeUso, tipo) VALUES (?, ?, ?,?)";
+			"INSERT INTO Medicamentos (nome, principioAtivo, tipo, modoDeConsumo, unidadeDeMedida) VALUES (?, ?, ?, ?, ?)";
 		entidade.med_id = await this.#banco.ExecutaComandoLastInserted(sql, [
 			entidade.med_nome,
 			entidade.med_principioAtivo,
-			entidade.med_modoDeUso,
 			entidade.med_tipo,
+			entidade.med_modoDeConsumo,
+			entidade.med_unidadeDeMedida,
 		]);
 		return true;
 	}
 
 	async atualizar(entidade) {
 		let sql =
-			"UPDATE Medicamentos SET nome = ?, principioAtivo = ?, modoDeUso = ?, tipo = ? WHERE id = ?";
+			"UPDATE Medicamentos SET nome = ?, principioAtivo = ?, tipo = ?, modoDeConsumo = ?, unidadeDeMedida = ? WHERE id = ?";
 		return await this.#banco.ExecutaComandoNonQuery(sql, [
 			entidade.med_nome,
 			entidade.med_principioAtivo,
-			entidade.med_modoDeUso,
 			entidade.med_tipo,
+			entidade.med_modoDeConsumo,
+			entidade.med_unidadeDeMedida,
 			entidade.med_id,
 		]);
 	}

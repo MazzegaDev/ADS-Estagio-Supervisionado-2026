@@ -26,7 +26,7 @@ export default function MedicamentosPage() {
 		carregarMedicamentos();
 	}, []);
 
-	function nomeTipo(tipo) {  
+	function nomeTipo(tipo) {
 		if (tipo === "Interno") return "Interno";
 		if (tipo === "Externo") return "Externo";
 		return "Não informado";
@@ -73,7 +73,8 @@ export default function MedicamentosPage() {
 									<th className="px-5 py-3.5">ID</th>
 									<th className="px-5 py-3.5">Nome</th>
 									<th className="px-5 py-3.5">Princípio ativo</th>
-									<th className="px-5 py-3.5">Modo de uso</th>
+									<th className="px-5 py-3.5">Modo de consumo</th>
+									<th className="px-5 py-3.5">Unidade de medida</th>
 									<th className="px-5 py-3.5">Tipo de uso</th>
 									<th className="px-5 py-3.5 text-center">Ações</th>
 								</tr>
@@ -92,7 +93,10 @@ export default function MedicamentosPage() {
 											{medicamento.med_principioAtivo}
 										</td>
 										<td className="px-5 py-4 text-[#8b7b76]">
-											{medicamento.med_modoDeUso}
+											{medicamento.med_modoDeConsumo}
+										</td>
+										<td className="px-5 py-4 text-[#8b7b76]">
+											{medicamento.med_unidadeDeMedida}
 										</td>
 										<td className="px-5 py-4">
 											<span className="inline-flex rounded-md bg-[#f3d6d2] px-2.5 py-1 text-xs font-semibold text-[#8b5f5b]">

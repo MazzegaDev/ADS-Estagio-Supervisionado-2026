@@ -184,7 +184,7 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 												{item.med_id?.med_principioAtivo || "Não informado"}
 											</td>
 											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
-												{item.med_id?.med_modoDeUso || "Não informado"}
+												{item.med_id?.med_modoDeConsumo || "Não informado"}
 											</td>
 										</tr>
 									))}

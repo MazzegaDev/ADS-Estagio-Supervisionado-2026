@@ -12,14 +12,16 @@ export default function FormMedicamento({ medicamento }) {
 	const router = useRouter();
 	const nomeRef = useRef(null);
 	const principioAtivoRef = useRef(null);
-	const modoDeUsoRef = useRef(null);
+	const modoDeConsumoRef = useRef(null);
+	const unidadeDeMedidaRef = useRef(null);
 	const tipoRef = useRef(null);
 
 	useEffect(() => {
 		if (medicamento) {
 			nomeRef.current.value = medicamento.med_nome || "";
 			principioAtivoRef.current.value = medicamento.med_principioAtivo || "";
-			modoDeUsoRef.current.value = medicamento.med_modoDeUso || "";
+			modoDeConsumoRef.current.value = medicamento.med_modoDeConsumo || "";
+			unidadeDeMedidaRef.current.value = medicamento.med_unidadeDeMedida || "";
 			tipoRef.current.value = medicamento.med_tipo || "";
 			setAlterar(true);
 		}
@@ -29,13 +31,20 @@ export default function FormMedicamento({ medicamento }) {
 		return {
 			med_nome: nomeRef.current.value.trim(),
 			med_principioAtivo: principioAtivoRef.current.value.trim(),
-			med_modoDeUso: modoDeUsoRef.current.value.trim(),
+			med_modoDeConsumo: modoDeConsumoRef.current.value,
+			med_unidadeDeMedida: unidadeDeMedidaRef.current.value.trim(),
 			med_tipo: tipoRef.current.value,
 		};
 	}
 
 	function validarDados(dados) {
-		if (!dados.med_nome || !dados.med_principioAtivo || !dados.med_modoDeUso || !dados.med_tipo) {
+		if (
+			!dados.med_nome ||
+			!dados.med_principioAtivo ||
+			!dados.med_modoDeConsumo ||
+			!dados.med_unidadeDeMedida ||
+			!dados.med_tipo
+		) {
 			toast.error("Preencha todos os campos corretamente.");
 			return false;
 		}
@@ -143,14 +152,36 @@ export default function FormMedicamento({ medicamento }) {
 						/>
 					</div>
 					<div className="flex flex-col gap-2">
-						<label htmlFor="modo-de-uso" className="text-sm font-semibold text-[#514743]">
-							Modo de uso
+						<label htmlFor="modo-de-consumo" className="text-sm font-semibold text-[#514743]">
+							Modo de consumo
+						</label>
+						<select
+							id="modo-de-consumo"
+							ref={modoDeConsumoRef}
+							defaultValue=""
+							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+						>
+							<option value="">Selecione o modo de consumo</option>
+							<option value="Capsula">Cápsula</option>
+							<option value="Gotas">Gotas</option>
+							<option value="Injetavel">Injetável</option>
+							<option value="Comprimido">Comprimido</option>
+							<option value="Pomada">Pomada</option>
+							<option value="Creme">Creme</option>
+						</select>
+					</div>
+					<div className="flex flex-col gap-2">
+						<label
+							htmlFor="unidade-de-medida"
+							className="text-sm font-semibold text-[#514743]"
+						>
+							Unidade de medida
 						</label>
 						<input
-							id="modo-de-uso"
+							id="unidade-de-medida"
 							type="text"
-							ref={modoDeUsoRef}
-							placeholder="Ex.: 1 comprimido a cada 8 horas"
+							ref={unidadeDeMedidaRef}
+							placeholder="Ex.: mg, ml ou unidade"
 							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 						/>
 					</div>
@@ -168,8 +199,8 @@ export default function FormMedicamento({ medicamento }) {
 							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 						>
 							<option value="">Selecione o tipo</option>
-							<option value="interno">Uso interno</option>
-							<option value="externo">Uso externo</option>
+							<option value="Interno">Uso interno</option>
+							<option value="Externo">Uso externo</option>
 						</select>
 					</div>
 				</form>
