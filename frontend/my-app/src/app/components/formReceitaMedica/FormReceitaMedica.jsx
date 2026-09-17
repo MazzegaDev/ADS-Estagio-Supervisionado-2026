@@ -148,28 +148,34 @@ export default function FormReceitaMedica() {
 
 	async function cadastrarReceita(event) {
 		event.preventDefault();
+		const medicamentosIds = medicamentosSelecionados.map((medicamentoId) =>
+			Number(medicamentoId),
+		);
+		const dosagensInformadas = medicamentosSelecionados.map((medicamentoId) =>
+			Number(dosagens[medicamentoId]),
+		);
 
 		const dados = {
 			ate_id: Number(atendimentoId),
 			pac_id: Number(pacienteId),
-			itreme_quantidade: Number(quantidade),
-			itreme_dosagem: medicamentosSelecionados.map((medicamentoId) =>
-				Number(dosagens[medicamentoId]),
-			),
+			itreme_dosagem: dosagensInformadas,
 			itreme_observacao: medicamentosSelecionados.map(
 				(medicamentoId) => observacoes[medicamentoId]?.trim() || null,
 			),
-			med_id: medicamentosSelecionados,
+			med_id: medicamentosIds,
 		};
 
 		if (
-			!dados.ate_id ||
-			!dados.pac_id ||
-			dados.itreme_quantidade <= 0 ||
+			!Number.isInteger(dados.ate_id) ||
+			dados.ate_id <= 0 ||
+			!Number.isInteger(dados.pac_id) ||
+			dados.pac_id <= 0 ||
 			!dados.med_id.length ||
+			dados.med_id.some((medicamentoId) => !Number.isInteger(medicamentoId)) ||
+			dados.itreme_dosagem.length !== dados.med_id.length ||
 			dados.itreme_dosagem.some((dosagem) => !Number.isFinite(dosagem) || dosagem <= 0)
 		) {
-			toast.error("Preencha todos os campos e selecione pelo menos um medicamento.");
+			toast.error("Informe um atendimento, paciente, medicamento e dosagem válidos.");
 			return;
 		}
 

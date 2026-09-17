@@ -161,8 +161,9 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 										<th className="px-4 py-3">Medicamento</th>
 										<th className="px-4 py-3">Tipo</th>
 										<th className="px-4 py-3">Dosagem</th>
+										<th className="px-4 py-3">Observação</th>
 										<th className="px-4 py-3">Princípio ativo</th>
-										<th className="px-4 py-3">Modo de uso</th>
+										<th className="px-4 py-3">Modo de consumo</th>
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-[#eadbd7]">
@@ -178,7 +179,11 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 												{normalizarTipo(item.med_id?.med_tipo) || "Não informado"}
 											</td>
 											<td className="px-4 py-4 text-[#6f615d]">
-												{item.itreme_dosagem ?? "Não informada"}G
+												{item.itreme_dosagem ?? "Não informada"}{" "}
+												{item.med_id?.med_unidadeDeMedida || ""}
+											</td>
+											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
+												{item.itreme_observacao || "Nenhuma observação"}
 											</td>
 											<td className="px-4 py-4 text-[#6f615d]">
 												{item.med_id?.med_principioAtivo || "Não informado"}

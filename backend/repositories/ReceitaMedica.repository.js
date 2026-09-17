@@ -24,6 +24,7 @@ export default class ReceitaMedicaRepository {
 
 							ItensReceita.id AS itreme_id,
 							ItensReceita.dosagem,
+							ItensReceita.observacao,
 
 							Medicamentos.id AS med_id,
 							Medicamentos.nome,
@@ -60,6 +61,7 @@ export default class ReceitaMedicaRepository {
 
 							ItensReceita.id AS itreme_id,
 							ItensReceita.dosagem,
+							ItensReceita.observacao,
 
 							Medicamentos.id AS med_id,
 							Medicamentos.nome,
@@ -128,8 +130,9 @@ export default class ReceitaMedicaRepository {
 		itensReceita.med_id.med_id = row["med_id"];
 		itensReceita.med_id.med_nome = row["nome"];
 		itensReceita.med_id.med_principioAtivo = row["principioAtivo"];
-		itensReceita.med_id.med_modoDeUso = row["modoDeUso"];
+		itensReceita.med_id.med_modoDeConsumo = row["modoDeConsumo"];
 		itensReceita.med_id.med_tipo = row["tipo"];
+		itensReceita.med_id.med_unidadeDeMedida = row["unidadeDeMedida"];
 
 		return itensReceita;
 	}

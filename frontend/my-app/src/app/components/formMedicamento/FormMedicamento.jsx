@@ -162,7 +162,7 @@ export default function FormMedicamento({ medicamento }) {
 							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 						>
 							<option value="">Selecione o modo de consumo</option>
-							<option value="Capsula">Cápsula</option>
+							<option value="Cápsula">Cápsula</option>
 							<option value="Gotas">Gotas</option>
 							<option value="Injetavel">Injetável</option>
 							<option value="Comprimido">Comprimido</option>
