@@ -1,5 +1,5 @@
 import TratamentoEntity from "../entities/tratamento.entity.js";
-import ServicoEntity from "../entities/Servico.entity.js";
+import ServicoEntity from "../entities/servico.entity.js";
 import PacienteEntity from "../entities/paciente.entity.js";
 import DataBase from "../database/db.js";
 
