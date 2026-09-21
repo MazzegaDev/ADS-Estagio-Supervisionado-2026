@@ -102,13 +102,9 @@ CREATE TABLE agendamento (
 CREATE TABLE Tratamento (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    data DATE NOT NULL,
-    resultado VARCHAR(555),
     quantidadeSessoes INT NOT NULL,
     valorTotal FLOAT NOT NULL,
     id_paciente INT NOT NULL,
-    id_servico INT NOT NULL,
-    FOREIGN KEY (id_servico) REFERENCES servico(id),
     FOREIGN KEY (id_paciente) REFERENCES paciente(id)
 );
 

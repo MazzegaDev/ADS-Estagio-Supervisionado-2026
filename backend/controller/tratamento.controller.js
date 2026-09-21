@@ -1,0 +1,70 @@
+import TratamentoRepository from "../repositories/tratamento.repository.js";
+import PacienteRepository from "../repositories/paciente.repository.js";
+import ServicoRepository from "../repositories/servico.repository.js";
+
+import Log from "../utils/Log.js";
+
+import TratamentoEntity from "../entities/tratamento.entity.js";
+import Database from "../database/db.js";
+import TratamentoServicoEntity from "../entities/tratamentoServico.entity.js";
+
+export default class TratamentoController {
+	#tRepository;
+	#pRepository;
+	#sRepository;
+	#log;
+	constructor() {
+		this.#tRepository = new TratamentoRepository();
+		this.#pRepository = new PacienteRepository();
+		this.#sRepository = new ServicoRepository();
+
+		this.#log = new Log();
+	}
+
+	async cadastrar(req, res) {
+		let banco = new Database();
+		try {
+			const { tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
+
+			if (!tra_nome?.trim()) {
+				return res.status(400).json({ msg: "Informe um nome para o pacote do tratamento" });
+			}
+
+			if (tra_quantidadeSessoes <= 0) {
+				return res
+					.status(400)
+					.json({ msg: "A quantidade de sessões do pacote deve ser pelo menos uma" });
+			}
+
+			const pacienteEncontrado = await this.#pRepository.obter(pac_id);
+			if (!pacienteEncontrado) {
+				return res.status(404).json({ msg: "Paciente não encontrado" });
+			}
+
+			if (!Array.isArray(serv_id) || serv_id.length === 0) {
+				return res.status(400).json({
+					msg: "Informe pelo menos um serviço ao tratamento.",
+				});
+			}
+
+			let servicosValidados = [];
+			for (const servicoId of serv_id) {
+				const servicoEncontrado = await this.#sRepository.consultarPorId(servicoId);
+				if (!servicoEncontrado) {
+					return res.status(404).json({ msg: `Serviço não encontrado: ${servicoId}` });
+				}
+
+				servicosValidados.push(servicoId);
+			}
+
+			await banco.AbreTransacao();
+			// primeiro criar o tratamento
+
+			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
+		} catch (error) {
+			await banco.Rollback();
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+}
