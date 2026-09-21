@@ -105,6 +105,7 @@ CREATE TABLE Tratamento (
     data DATE NOT NULL,
     resultado VARCHAR(555),
     quantidadeSessoes INT NOT NULL,
+    valorTotal FLOAT NOT NULL,
     id_paciente INT NOT NULL,
     id_servico INT NOT NULL,
     FOREIGN KEY (id_servico) REFERENCES servico(id),
@@ -123,7 +124,6 @@ CREATE TABLE agendamento_servico (
 CREATE TABLE tratamento_servico (
     id_tratamento INT NOT NULL,
     id_servico INT NOT NULL,
-    valorFinal FLOAT NOT NULL,
     PRIMARY KEY (id_tratamento, id_servico),
     FOREIGN KEY (id_tratamento) REFERENCES tratamento(id) ON DELETE CASCADE,
     FOREIGN KEY (id_servico) REFERENCES servico(id)
