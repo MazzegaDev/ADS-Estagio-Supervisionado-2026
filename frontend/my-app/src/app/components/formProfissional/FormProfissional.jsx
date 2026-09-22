@@ -72,21 +72,8 @@ export default function FormProfissional({ profissional }) {
 			return false;
 		}
 
-		if (alterar && !dados.usu_id) {
-			toast.error("Vincule um usuário ao profissional.");
-			return false;
-		}
 
-		if (
-			comAcesso &&
-			(!dados.usu_email ||
-				!dados.usu_email.includes("@") ||
-				!dados.usu_senha ||
-				!dados.usu_perfil)
-		) {
-			toast.error("Preencha os dados de acesso e selecione o perfil.");
-			return false;
-		}
+
 		return true;
 	}
 

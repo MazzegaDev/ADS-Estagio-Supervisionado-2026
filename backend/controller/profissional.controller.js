@@ -1,15 +1,20 @@
 import ProfissionalRepository from "../repositories/profissional.repository.js";
 import ProfissionalEntity from "../entities/profissional.entity.js";
-import AppError from "../exceptions/appError.js";
+import UsuarioEntity from "../entities/usuario.entity.js";
+import UsuarioRepository from "../repositories/usuario.repository.js";
+import Database from "../database/db.js";
 
 export default class ProfissionalController {
 	#repo;
-
+	#uRepository;
 	constructor() {
 		this.#repo = new ProfissionalRepository();
+		this.#uRepository = new UsuarioRepository();
 	}
 
 	async cadastrar(req, res) {
+		let banco = new Database();
+		let transacaoAberta = false;
 		try {
 			const body = req.body;
 			const entidade = new ProfissionalEntity(
@@ -18,14 +23,49 @@ export default class ProfissionalController {
 				body.pro_cpf,
 				body.pro_telefone,
 				body.pro_especialidade,
-				body.usu_id,
 			);
+
 			if (!entidade.validar())
 				return res.status(400).json({ msg: "Parâmetros incorretos ou faltando." });
+
+			if (body.flag) {
+				const usuarioEntity = new UsuarioEntity(
+					0,
+					body.usu_email,
+					body.usu_senha,
+					body.usu_perfil,
+				);
+				if (!usuarioEntity.validar()) {
+					return res.status(400).json({ msg: "Informe dados validos ao usuario" });
+				}
+
+				await banco.AbreTransacao();
+				transacaoAberta = true;
+				const usuarioId = await this.#uRepository.gravar(usuarioEntity);
+				if (!usuarioId) {
+					throw new Error("Não foi possivel cadastrar o usuario");
+				}
+
+				entidade.usu_id = usuarioId;
+
+				const profissional = await this.#repo.gravar(entidade);
+				if (!profissional) {
+					throw new Error("Não foi possivel cadastrar o profissional");
+				}
+
+				await banco.Commit();
+
+				return res
+					.status(201)
+					.json({ msg: "Profissional e seu usuario cadastrado com sucesso" });
+			}
 
 			await this.#repo.gravar(entidade);
 			return res.status(201).json({ msg: "Profissional cadastrado com sucesso" });
 		} catch (error) {
+			if (transacaoAberta) {
+				await banco.Rollback();
+			}
 			console.log(error);
 			return res
 				.status(error.statusCode || 500)
@@ -35,7 +75,6 @@ export default class ProfissionalController {
 
 	async consultar(req, res) {
 		try {
-
 			return res.status(200).json(await this.#repo.listar());
 		} catch (error) {
 			console.log(error);
