@@ -8,8 +8,21 @@ import { Pencil, Trash2, SquarePlus, Users } from "lucide-react";
 
 export default function UsuarioPage() {
 	const [usuarios, setUsuarios] = useState([]);
+	const [usuarioAutenticado, setUsuarioAutenticado] = useState(null);
 
 	useEffect(() => {
+		async function carregarUsuarioAtual() {
+			try {
+				const response = await apiClient.get("/auth/");
+				if (response) {
+					setUsuarioAutenticado(response);
+				}
+			} catch (error) {
+				console.log("Erro ao buscar usuário autenticado", error);
+			}
+		}
+
+		carregarUsuarioAtual();
 		getUsuarios();
 	}, []);
 
@@ -87,19 +100,39 @@ export default function UsuarioPage() {
 										</td>
 										<td className="px-5 py-4">
 											<div className="flex justify-center gap-3">
-												<Link
-													href={`/adm/usuarios/alterar/${obj.usu_id}`}
-													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
-												>
-													<Pencil size={17} />
-												</Link>
-												<button
-													type="button"
-													onClick={() => deletarUsuario(obj.usu_id)}
-													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
-												>
-													<Trash2 size={17} />
-												</button>
+												{(() => {
+													const usuarioAtualId = Number(
+														usuarioAutenticado?.usu_id?.usu_id ??
+															usuarioAutenticado?.usu_id ??
+															usuarioAutenticado?.id ??
+															0,
+													);
+													const ehMesmoUsuario =
+														usuarioAtualId > 0 &&
+														Number(obj.usu_id) === usuarioAtualId;
+
+													if (!usuarioAutenticado || ehMesmoUsuario) {
+														return null;
+													}
+
+													return (
+														<>
+															<Link
+																href={`/adm/usuarios/alterar/${obj.usu_id}`}
+																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
+															>
+																<Pencil size={17} />
+															</Link>
+															<button
+																type="button"
+																onClick={() => deletarUsuario(obj.usu_id)}
+																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
+															>
+																<Trash2 size={17} />
+															</button>
+														</>
+													);
+												})()}
 											</div>
 										</td>
 									</tr>

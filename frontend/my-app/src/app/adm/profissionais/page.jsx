@@ -2,14 +2,40 @@
 
 import { Pencil, SquarePlus, Stethoscope, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useState } from "react";
-import { ApiClient,apiClient } from "../../../../utils/apiClient";
+import { useEffect, useState } from "react";
+import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
 
 export default function ProfissionalPage() {
 	const [profissionais, setProfissionais] = useState([]);
+	const [usuarioAutenticado, setUsuarioAutenticado] = useState(null);
+
+	const getUsuarioAutenticadoId = () => {
+		if (!usuarioAutenticado) return null;
+		if (Number.isFinite(Number(usuarioAutenticado.pro_id)))
+			return Number(usuarioAutenticado.pro_id);
+		if (usuarioAutenticado.usu_id) {
+			const usuarioId = usuarioAutenticado.usu_id.usu_id ?? usuarioAutenticado.usu_id;
+			if (Number.isFinite(Number(usuarioId))) return Number(usuarioId);
+		}
+		if (Number.isFinite(Number(usuarioAutenticado.idProfissional)))
+			return Number(usuarioAutenticado.idProfissional);
+		return null;
+	};
 
 	useEffect(() => {
+		async function carregarUsuarioAtual() {
+			try {
+				const response = await apiClient.get("/auth/");
+				if (response) {
+					setUsuarioAutenticado(response);
+				}
+			} catch (error) {
+				console.log("Erro ao buscar usuário autenticado", error);
+			}
+		}
+
+		carregarUsuarioAtual();
 		getProfissionais();
 	}, []);
 
@@ -89,19 +115,45 @@ export default function ProfissionalPage() {
 										<td className="px-5 py-4 text-[#8b7b76]">{obj.pro_telefone}</td>
 										<td className="px-5 py-4">
 											<div className="flex justify-center gap-3">
-												<Link
-													href={`/adm/profissionais/alterar/${obj.pro_id}`}
-													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
-												>
-													<Pencil size={17} />
-												</Link>
-												<button
-													type="button"
-													onClick={() => deletarProfissional(obj.pro_id)}
-													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
-												>
-													<Trash2 size={17} />
-												</button>
+												{(() => {
+													const profissionalAutenticadoId = Number(
+														usuarioAutenticado?.pro_id ??
+															usuarioAutenticado?.idProfissional ??
+															0,
+													);
+													const usuarioAutenticadoId = Number(
+														usuarioAutenticado?.usu_id?.usu_id ??
+															usuarioAutenticado?.usu_id ??
+															usuarioAutenticado?.id ??
+															0,
+													);
+													const ehMesmoProfissional =
+														profissionalAutenticadoId > 0 &&
+														(Number(obj.pro_id) === profissionalAutenticadoId ||
+															Number(obj.usu_id) === usuarioAutenticadoId);
+
+													if (!usuarioAutenticado || ehMesmoProfissional) {
+														return null;
+													}
+
+													return (
+														<>
+															<Link
+																href={`/adm/profissionais/alterar/${obj.pro_id}`}
+																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
+															>
+																<Pencil size={17} />
+															</Link>
+															<button
+																type="button"
+																onClick={() => deletarProfissional(obj.pro_id)}
+																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
+															>
+																<Trash2 size={17} />
+															</button>
+														</>
+													);
+												})()}
 											</div>
 										</td>
 									</tr>

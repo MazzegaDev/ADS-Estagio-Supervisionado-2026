@@ -53,6 +53,14 @@ export default class ProfissionalRepository {
 		return rows.length > 0 ? ProfissionalEntity.toMap(rows[0]) : null;
 	}
 
+	async obterPorUsuarioId(id) {
+		let rows = await this.#db.ExecutaComando(
+			"SELECT id, nome, cpf, telefone, especialidade, id_usuario FROM profissional WHERE id_usuario = ?",
+			[id],
+		);
+		return rows.length > 0 ? ProfissionalEntity.toMap(rows[0]) : null;
+	}
+
 	async excluir(id) {
 		return await this.#db.ExecutaComandoNonQuery("DELETE FROM profissional WHERE id = ?", [id]);
 	}

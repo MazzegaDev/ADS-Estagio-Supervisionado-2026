@@ -41,9 +41,16 @@ export default class ProfissionalController {
 
 				await banco.AbreTransacao();
 				transacaoAberta = true;
+
 				const usuarioId = await this.#uRepository.gravar(usuarioEntity);
 				if (!usuarioId) {
 					throw new Error("Não foi possivel cadastrar o usuario");
+				}
+
+				const usuarioJaVinculado = await this.#repo.obterPorUsuarioId(usuarioId);
+
+				if (usuarioJaVinculado && usuarioJaVinculado.pro_id !== entidade.pro_id) {
+					throw new Error("Esse usuario já pertence a outro profissional");
 				}
 
 				entidade.usu_id = usuarioId;
@@ -72,7 +79,73 @@ export default class ProfissionalController {
 				.json({ msg: error.message || "Erro interno no servidor" });
 		}
 	}
+	async atualizar(req, res) {
+		let banco = new Database();
+		let transacaoAberta = false;
+		try {
+			const body = req.body;
+			const entidade = new ProfissionalEntity(
+				body.pro_id,
+				body.pro_nome,
+				body.pro_cpf,
+				body.pro_telefone,
+				body.pro_especialidade,
+			);
 
+			if (!entidade.validar()) {
+				return res.status(400).json({ msg: "Dados inválidos para atualização." });
+			}
+
+			if (body.flag) {
+				const usu_id = body.usu_id;
+
+				if (req.usuarioLogado.usu_id === usu_id) {
+					throw new Error("Não deve se alterar o usuario enquanto utiliza o sistema");
+				}
+
+				const usuarioEncontrado = await this.#uRepository.obter(usu_id);
+				if (!usuarioEncontrado) {
+					throw new Error("Usuario não encontrado");
+				}
+
+				const usuarioJaVinculado = await this.#repo.obterPorUsuarioId(usu_id);
+
+				if (usuarioJaVinculado && usuarioJaVinculado.pro_id !== entidade.pro_id) {
+					throw new Error("Esse usuario já pertence a outro profissional");
+				}
+
+				if (!(await this.#repo.obter(body.pro_id)))
+					return res.status(404).json({ msg: "Profissional não encontrado" });
+
+				entidade.usu_id = usuarioEncontrado.usu_id;
+
+				await banco.AbreTransacao();
+				transacaoAberta = true;
+
+				const profissionalComUsuario = await this.#repo.atualizar(entidade);
+				if (!profissionalComUsuario) {
+					throw new Error("Não foi possivel definir um usuario ao profissional");
+				}
+				await banco.Commit();
+
+				return res.status(200).json({ msg: "Usuario definido ao profissional com sucesso" });
+			}
+
+			if (!(await this.#repo.obter(body.pro_id)))
+				return res.status(404).json({ msg: "Profissional não encontrado" });
+
+			await this.#repo.atualizar(entidade);
+			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
+		} catch (error) {
+			if (transacaoAberta) {
+				await banco.Rollback();
+			}
+			console.log(error);
+			return res
+				.status(error.statusCode || 500)
+				.json({ msg: error.message || "Erro interno no servidor" });
+		}
+	}
 	async consultar(req, res) {
 		try {
 			return res.status(200).json(await this.#repo.listar());
@@ -89,32 +162,6 @@ export default class ProfissionalController {
 			const item = await this.#repo.obter(req.params.id);
 			if (!item) return res.status(404).json({ msg: "Registro não encontrado" });
 			return res.status(200).json(item);
-		} catch (error) {
-			console.log(error);
-			return res
-				.status(error.statusCode || 500)
-				.json({ msg: error.message || "Erro interno no servidor" });
-		}
-	}
-
-	async atualizar(req, res) {
-		try {
-			const body = req.body;
-			const entidade = new ProfissionalEntity(
-				body.pro_id,
-				body.pro_nome,
-				body.pro_cpf,
-				body.pro_telefone,
-				body.pro_especialidade,
-				body.usu_id,
-			);
-			if (!body.pro_id || !entidade.validar())
-				return res.status(400).json({ msg: "Dados inválidos para atualização." });
-			if (!(await this.#repo.obter(body.pro_id)))
-				return res.status(404).json({ msg: "Registro não encontrado" });
-
-			await this.#repo.atualizar(entidade);
-			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
 		} catch (error) {
 			console.log(error);
 			return res

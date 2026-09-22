@@ -10,6 +10,7 @@ import Link from "next/link";
 export default function FormProfissional({ profissional }) {
 	const [alterar, setAlterar] = useState(false);
 	const [comAcesso, setComAcesso] = useState(false);
+	const [vincularUsuario, setVincularUsuario] = useState(false);
 	const [usuarios, setUsuarios] = useState([]);
 	const router = useRouter();
 
@@ -25,12 +26,14 @@ export default function FormProfissional({ profissional }) {
 	useEffect(() => {
 		buscarUsuarios();
 		if (profissional) {
-			nomeRef.current.value = profissional.pro_nome;
-			cpfRef.current.value = profissional.pro_cpf;
-			telefoneRef.current.value = profissional.pro_telefone;
-			especialidadeRef.current.value = profissional.pro_especialidade;
-			usuarioIdRef.current.value = profissional.usu_id;
+			if (nomeRef.current) nomeRef.current.value = profissional.pro_nome ?? "";
+			if (cpfRef.current) cpfRef.current.value = profissional.pro_cpf ?? "";
+			if (telefoneRef.current) telefoneRef.current.value = profissional.pro_telefone ?? "";
+			if (especialidadeRef.current)
+				especialidadeRef.current.value = profissional.pro_especialidade ?? "";
+			if (usuarioIdRef.current) usuarioIdRef.current.value = profissional.usu_id ?? "";
 			setAlterar(true);
+			setVincularUsuario(false);
 		}
 	}, [profissional]);
 
@@ -51,6 +54,7 @@ export default function FormProfissional({ profissional }) {
 			pro_cpf: cpfRef.current.value.trim(),
 			pro_telefone: telefoneRef.current.value.trim(),
 			pro_especialidade: especialidadeRef.current.value.trim(),
+			flag: comAcesso,
 		};
 
 		if (alterar) {
@@ -72,7 +76,16 @@ export default function FormProfissional({ profissional }) {
 			return false;
 		}
 
-
+		if (
+			comAcesso &&
+			(!dados.usu_email ||
+				!dados.usu_email.includes("@") ||
+				!dados.usu_senha ||
+				!dados.usu_perfil)
+		) {
+			toast.error("Preencha os dados de acesso e selecione o perfil.");
+			return false;
+		}
 
 		return true;
 	}
@@ -83,8 +96,7 @@ export default function FormProfissional({ profissional }) {
 		if (!validarDados(dados)) return;
 
 		try {
-			const endpoint = comAcesso ? "/usuario/usuario-profissional" : "/profissional";
-			const response = await apiClient.post(endpoint, dados);
+			const response = await apiClient.post("/profissional", dados);
 			if (response) {
 				toast.success(response.msg || "Profissional Cadastrado!");
 				router.replace("/adm/profissionais");
@@ -97,10 +109,34 @@ export default function FormProfissional({ profissional }) {
 	async function alterarProfissional(event) {
 		event.preventDefault();
 		const dados = { pro_id: profissional.pro_id, ...obterDados() };
+		if (alterar && !profissional?.usu_id && vincularUsuario && !usuarioIdRef.current?.value) {
+			toast.error("Selecione um usuário para vincular ao profissional.");
+			return;
+		}
 		if (!validarDados(dados)) return;
 
 		try {
-			const response = await apiClient.put("/profissional", dados);
+			const usuarioSelecionado = usuarioIdRef.current?.value
+				? Number(usuarioIdRef.current.value)
+				: null;
+			const deveVincularUsuario =
+				vincularUsuario ||
+				(Boolean(profissional?.usu_id) &&
+					usuarioSelecionado !== null &&
+					Number(profissional.usu_id) !== usuarioSelecionado);
+
+			const payload = {
+				...dados,
+				flag: deveVincularUsuario,
+			};
+
+			if (usuarioSelecionado !== null && deveVincularUsuario) {
+				payload.usu_id = usuarioSelecionado;
+			} else if (dados.usu_id !== undefined) {
+				delete payload.usu_id;
+			}
+
+			const response = await apiClient.put("/profissional", payload);
 			if (response) {
 				router.replace("/adm/profissionais");
 				toast.success(response.msg || "Profissional Atualizado!");
@@ -206,22 +242,44 @@ export default function FormProfissional({ profissional }) {
 								</div>
 							)}
 							{alterar && (
-								<div className="flex flex-col gap-2">
-									<label className="text-sm font-semibold text-[#514743]">
-										Usuário Vinculado (Acesso)
-									</label>
-									<select
-										ref={usuarioIdRef}
-										className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
-									>
-										<option value="">Selecione uma conta...</option>
-										{usuarios.map((usu) => (
-											<option key={usu.usu_id} value={usu.usu_id}>
-												{usu.usu_email}
-											</option>
-										))}
-									</select>
-								</div>
+								<>
+									{!profissional?.usu_id && (
+										<div className="flex items-center gap-3 md:col-span-2 lg:col-span-3">
+											<input
+												id="profissional-vincular-usuario"
+												type="checkbox"
+												checked={vincularUsuario}
+												onChange={(event) => setVincularUsuario(event.target.checked)}
+												className="h-4 w-4 accent-[#b9827d]"
+											/>
+											<label
+												htmlFor="profissional-vincular-usuario"
+												className="text-sm font-semibold text-[#514743]"
+											>
+												Vincular usuário ao profissional
+											</label>
+										</div>
+									)}
+									{(profissional?.usu_id || vincularUsuario) && (
+										<div className="flex flex-col gap-2">
+											<label className="text-sm font-semibold text-[#514743]">
+												Usuário Vinculado (Acesso)
+											</label>
+											<select
+												ref={usuarioIdRef}
+												defaultValue={profissional?.usu_id ?? ""}
+												className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
+											>
+												<option value="">Selecione uma conta...</option>
+												{usuarios.map((usu) => (
+													<option key={usu.usu_id} value={usu.usu_id}>
+														{usu.usu_email}
+													</option>
+												))}
+											</select>
+										</div>
+									)}
+								</>
 							)}
 							{!alterar && comAcesso && (
 								<>
