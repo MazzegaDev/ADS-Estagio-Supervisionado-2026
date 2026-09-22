@@ -93,7 +93,7 @@ export default class TratamentoRepository {
 			tratamento.pac_id,
 		];
 
-		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
 		return result;
 	}

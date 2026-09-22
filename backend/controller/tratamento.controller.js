@@ -48,19 +48,43 @@ export default class TratamentoController {
 			}
 
 			let servicosValidados = [];
+			let tra_valorTotal = 0;
 			for (const servicoId of serv_id) {
 				const servicoEncontrado = await this.#sRepository.consultarPorId(servicoId);
 				if (!servicoEncontrado) {
 					return res.status(404).json({ msg: `Serviço não encontrado: ${servicoId}` });
 				}
-
+				tra_valorTotal += servicoEncontrado.serv_valor;
 				servicosValidados.push(servicoId);
 			}
 
 			await banco.AbreTransacao();
 			// primeiro criar o tratamento
+			let tratamentoEntity = new TratamentoEntity(
+				0,
+				tra_nome,
+				tra_quantidadeSessoes,
+				tra_valorTotal,
+				pacienteEncontrado.pac_id,
+			);
 
+			const tratamentoId = await this.#tRepository.cadastrarTratamento(tratamentoEntity);
+			if (!tratamentoId) {
+				throw new Error("Não foi possivel cadastrar o tratamento");
+			}
 			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
+			for (const servicos of servicosValidados) {
+				const tratamentoServicoEntity = new TratamentoServicoEntity(tratamentoId, servicos);
+
+				const tratamentoServico =
+					await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
+				if (!tratamentoServico) {
+					throw new Error("Não foi possivel vincular os serviços ao tratamento");
+				}
+			}
+
+			await banco.Commit();
+			return res.status(201).json({ msg: "Tratamento cadastrado" });
 		} catch (error) {
 			await banco.Rollback();
 			console.log(error);
