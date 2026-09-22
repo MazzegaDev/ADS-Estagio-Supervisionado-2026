@@ -121,12 +121,12 @@ export default function TratamentoPage() {
 												>
 													<Eye size={17} />
 												</Link>
-												<Link
+												{/* <Link
 													href={`/adm/tratamentos/alterar/${obj.tra_id?.tra_id || obj.tra_id || obj.id}`}
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
 												>
 													<Pencil size={17} />
-												</Link>
+												</Link> */}
 												<button
 													type="button"
 													onClick={() =>
