@@ -1,15 +1,25 @@
 import Base from "./base.entity.js";
 
 export default class TratamentoServicoEntity extends Base {
+	#traServ_id;
 	#tra_id;
 	#serv_id;
 	#traServ_valorUnitario;
 
-	constructor(tra_id, serv_id, traServ_valorUnitario) {
+	constructor(traServ_id, tra_id, serv_id, traServ_valorUnitario) {
 		super();
+		this.#traServ_id = traServ_id;
 		this.#tra_id = tra_id;
 		this.#serv_id = serv_id;
 		this.#traServ_valorUnitario = traServ_valorUnitario;
+	}
+
+	get traServ_id() {
+		return this.#traServ_id;
+	}
+
+	set traServ_id(traServ_id) {
+		this.#traServ_id = traServ_id;
 	}
 
 	get tra_id() {

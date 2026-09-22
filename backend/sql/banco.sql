@@ -118,13 +118,14 @@ CREATE TABLE agendamento_servico (
 );
 
 CREATE TABLE tratamento_servico (
+	id INT AUTO_INCREMENT PRIMARY KEY, 
     id_tratamento INT NOT NULL,
     id_servico INT NOT NULL,
     valorUnitario FLOAT NOT NULL,
-    PRIMARY KEY (id_tratamento, id_servico),
     FOREIGN KEY (id_tratamento) REFERENCES tratamento(id) ON DELETE CASCADE,
     FOREIGN KEY (id_servico) REFERENCES servico(id)
 );
+
 
 
 CREATE TABLE avaliacao (

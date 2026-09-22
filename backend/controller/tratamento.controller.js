@@ -75,15 +75,16 @@ export default class TratamentoController {
 			}
 			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
 			for (const servicos of servicosValidados) {
+				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
 
-				const  servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
-
-				const valorUni = servicoEncontrado.serv_valor;
+				const traServ_valorUnitario = servicoEncontrado.serv_valor;
+				console.log(traServ_valorUnitario);
 
 				const tratamentoServicoEntity = new TratamentoServicoEntity(
+					0,
 					tratamentoId,
 					servicos,
-					valorUni,
+					traServ_valorUnitario,
 				);
 
 				const tratamentoServico =
@@ -97,6 +98,138 @@ export default class TratamentoController {
 			return res.status(201).json({ msg: "Tratamento cadastrado" });
 		} catch (error) {
 			await banco.Rollback();
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async consultar(req, res) {
+		try {
+			const tratamentos = await this.#tRepository.consultar();
+
+			return res.status(200).json(tratamentos);
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async consultarPorId(req, res) {
+		try {
+			const { id } = req.params;
+
+			const tratamento = await this.#tRepository.consultarPorId(id);
+			if (!tratamento) {
+				return res.status(404).json({ msg: "Tratamento não encontrado" });
+			}
+
+			return res.status(200).json(tratamento);
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+
+
+	async atualizar(req, res) {
+		let banco = new Database();
+		try {
+			const { tra_id, tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
+
+			const tratamentoEncontrado = await this.#tRepository.consultarPorId(tra_id);
+			if (!tratamentoEncontrado) {
+				return res.status(404).json({ msg: "Tratamento não encontrado" });
+			}
+
+			if (!tra_nome?.trim()) {
+				return res.status(400).json({ msg: "Informe um nome para o pacote do tratamento" });
+			}
+
+			if (tra_quantidadeSessoes <= 0) {
+				return res
+					.status(400)
+					.json({ msg: "A quantidade de sessões do pacote deve ser pelo menos uma" });
+			}
+
+			const pacienteEncontrado = await this.#pRepository.obter(pac_id);
+			if (!pacienteEncontrado) {
+				return res.status(404).json({ msg: "Paciente não encontrado" });
+			}
+
+			if (!Array.isArray(serv_id) || serv_id.length === 0) {
+				return res.status(400).json({
+					msg: "Informe pelo menos um serviço ao tratamento.",
+				});
+			}
+
+			let servicosValidados = [];
+
+			let tra_valorTotal = 0;
+			for (const servicoId of serv_id) {
+				const servicoEncontrado = await this.#sRepository.consultarPorId(servicoId);
+				if (!servicoEncontrado) {
+					return res.status(404).json({ msg: `Serviço não encontrado: ${servicoId}` });
+				}
+				tra_valorTotal += servicoEncontrado.serv_valor;
+				servicosValidados.push(servicoId);
+			}
+
+			await banco.AbreTransacao();
+			// primeiro criar o tratamento
+			let tratamentoEntity = new TratamentoEntity(
+				tratamentoEncontrado.tra_id,
+				tra_nome,
+				tra_quantidadeSessoes,
+				tra_valorTotal,
+				pacienteEncontrado.pac_id,
+			);
+
+			const tratamento = await this.#tRepository.atualizarTratamento(tratamentoEntity);
+			if (!tratamento) {
+				throw new Error("Não foi possivel atualizar os dados do tratamento");
+			}
+			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
+			for (const servicos of servicosValidados) {
+				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
+
+				const valorUni = servicoEncontrado.serv_valor;
+
+				const tratamentoServicoEntity = new TratamentoServicoEntity(
+					tratamentoEncontrado.traServ_id,
+					tratamentoEncontrado.tra_id,
+					servicos,
+					valorUni,
+				);
+
+				const tratamentoServico = await this.#tRepository.atualizarTratamentoServico(tratamentoServicoEntity);
+				if (!tratamentoServico) {
+					throw new Error("Não foi possivel alterar os serviços desse tratamento");
+				}
+			}
+
+			await banco.Commit();
+			return res.status(201).json({ msg: "Tratamento cadastrado" });
+		} catch (error) {
+			await banco.Rollback();
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async deletar(req, res) {
+		try {
+			const { id } = req.params;
+
+			const tratamentoEncontrado = await this.#tRepository.consultarPorId(id);
+			if (!tratamentoEncontrado) {
+				return res.status(404).json({ msg: "Tratamento não encontrado" });
+			}
+
+			await this.#tRepository.deletar(id);
+
+			return res.status(200).json({ msg: "Tratamento deletado." });
+		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
