@@ -99,8 +99,13 @@ export default class TratamentoRepository {
 	}
 
 	async cadastrarTratamentoServico(tratamentoServico) {
-		const sql = "INSERT INTO tratamento_servico (id_tratamento, id_servico) values (?, ?)";
-		const values = [tratamentoServico.tra_id, tratamentoServico.serv_id];
+		const sql =
+			"INSERT INTO tratamento_servico (id_tratamento, id_servico, valorUnitario) values (?, ?, ?)";
+		const values = [
+			tratamentoServico.tra_id,
+			tratamentoServico.serv_id,
+			tratamentoServico.traServ_valorUnitario,
+		];
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 

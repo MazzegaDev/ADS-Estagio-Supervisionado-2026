@@ -48,6 +48,7 @@ export default class TratamentoController {
 			}
 
 			let servicosValidados = [];
+
 			let tra_valorTotal = 0;
 			for (const servicoId of serv_id) {
 				const servicoEncontrado = await this.#sRepository.consultarPorId(servicoId);
@@ -74,7 +75,16 @@ export default class TratamentoController {
 			}
 			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
 			for (const servicos of servicosValidados) {
-				const tratamentoServicoEntity = new TratamentoServicoEntity(tratamentoId, servicos);
+
+				const  servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
+
+				const valorUni = servicoEncontrado.serv_valor;
+
+				const tratamentoServicoEntity = new TratamentoServicoEntity(
+					tratamentoId,
+					servicos,
+					valorUni,
+				);
 
 				const tratamentoServico =
 					await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
