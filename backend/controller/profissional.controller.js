@@ -47,11 +47,7 @@ export default class ProfissionalController {
 					throw new Error("Não foi possivel cadastrar o usuario");
 				}
 
-				const usuarioJaVinculado = await this.#repo.obterPorUsuarioId(usuarioId);
 
-				if (usuarioJaVinculado && usuarioJaVinculado.pro_id !== entidade.pro_id) {
-					throw new Error("Esse usuario já pertence a outro profissional");
-				}
 
 				entidade.usu_id = usuarioId;
 
