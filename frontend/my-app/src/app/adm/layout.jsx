@@ -20,6 +20,7 @@ import {
 	Menu,
 	X,
 	Stethoscope,
+	Activity,
 } from "lucide-react";
 
 function AdminLayoutContent({ children }) {
@@ -79,6 +80,11 @@ function AdminLayoutContent({ children }) {
 					name: "Receita médica",
 					href: "/adm/receitas-medicas",
 					icon: ClipboardCheck,
+				},
+				{
+					name: "Tratamentos",
+					href: "/adm/tratamentos",
+					icon: Activity,
 				},
 				{
 					name: "Financeiro",

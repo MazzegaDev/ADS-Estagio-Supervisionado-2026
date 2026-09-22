@@ -12,6 +12,7 @@ import pacienteRouter from "./routes/paciente.route.js";
 import medicamentoRouter from "./routes/medicamento.route.js";
 import receitaFinanceiraRouter from "./routes/receitaFinanceira.route.js";
 import receitaMedicaRouter from "./routes/receitaMedica.route.js";
+import tratamentoRouter from "./routes/tratamento.route.js";
 import authRouter from "./routes/auth.route.js";
 
 const app = express();
@@ -29,6 +30,7 @@ app.use("/paciente", pacienteRouter);
 app.use("/medicamento", medicamentoRouter);
 app.use("/receita-financeira", receitaFinanceiraRouter);
 app.use("/receita-medica", receitaMedicaRouter);
+app.use("/tratamento", tratamentoRouter);
 app.use("/auth", authRouter);
 
 export default app;

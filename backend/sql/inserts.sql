@@ -1,83 +1,97 @@
 USE sage_der;
 
 -- =========================================================
--- 1. USUÁRIOS
+-- USUÁRIOS
 -- =========================================================
 
-INSERT INTO usuario (email, senha, perfil) VALUES
-('admin@sageder.com', '123456', 'ADM'),
-('recepcao@sageder.com', '123456', 'RECEPCAO'),
-('profissional@sageder.com', '123456', 'PROFISSIONAL');
-
-
--- =========================================================
--- 2. PACIENTES
--- =========================================================
-
-INSERT INTO paciente (nome, cpf, dataNascimento, telefone, observacoes) VALUES
-('Ana Carolina Souza', '123.456.789-01', '1995-04-12', '(18) 99999-1111', 'Paciente com histórico de sensibilidade na pele.'),
-('Beatriz Oliveira Santos', '234.567.890-12', '1988-09-25', '(18) 98888-2222', 'Prefere atendimentos no período da tarde.'),
-('Camila Rodrigues Lima', '345.678.901-23', '2001-02-18', '(18) 97777-3333', 'Sem observações.'),
-('Fernanda Alves Costa', '456.789.012-34', '1992-11-03', '(18) 96666-4444', 'Possui alergia a determinado cosmético.'),
-('Juliana Martins Silva', '567.890.123-45', '1985-07-20', '(18) 95555-5555', 'Paciente recorrente.');
+INSERT INTO usuario (email, senha, perfil)
+VALUES
+('admin@sage.com', '123456', 'ADM'),
+('atendimento@sage.com', '123456', 'ADM'),
+('clinica@sage.com', '123456', 'ADM');
 
 
 -- =========================================================
--- 3. SERVIÇOS
+-- PACIENTES
 -- =========================================================
 
-INSERT INTO servico (nome, duracao, valor) VALUES
-('Limpeza de Pele', '01:00:00', 120.00),
-('Drenagem Linfática', '01:00:00', 100.00),
-('Massagem Relaxante', '01:00:00', 90.00),
-('Peeling Facial', '01:30:00', 180.00),
-('Microagulhamento', '01:30:00', 250.00),
-('Design de Sobrancelhas', '00:30:00', 50.00);
-
-
--- =========================================================
--- 4. INSUMOS
--- =========================================================
-
-INSERT INTO Insumos (nome, quantidade) VALUES
-('Ácido Hialurônico', 20),
-('Máscara Facial', 15),
-('Gel de Limpeza', 30),
-('Protetor Solar', 25),
-('Luvas Descartáveis', 100),
-('Gaze', 200),
-('Soro Fisiológico', 50),
-('Álcool 70%', 40);
+INSERT INTO paciente
+(nome, cpf, dataNascimento, telefone, observacoes)
+VALUES
+('Ana Beatriz Souza', '111.111.111-11', '1995-03-15', '(18) 99999-1001', 'Paciente sem observações'),
+('Mariana Oliveira', '222.222.222-22', '1990-07-22', '(18) 99999-1002', 'Pele sensível'),
+('Juliana Martins', '333.333.333-33', '1988-11-08', '(18) 99999-1003', 'Alergia a determinados cosméticos'),
+('Camila Ferreira', '444.444.444-44', '1997-05-30', '(18) 99999-1004', 'Paciente frequente'),
+('Beatriz Almeida', '555.555.555-55', '1993-09-12', '(18) 99999-1005', 'Sem observações');
 
 
 -- =========================================================
--- 5. MEDICAMENTOS
+-- SERVIÇOS
 -- =========================================================
 
-INSERT INTO Medicamentos 
-(nome, principioAtivo, modoDeUso, tipo) VALUES
-('Dipirona', 'Dipirona Sódica', 'Tomar conforme orientação médica', 'Interno'),
-('Ibuprofeno', 'Ibuprofeno', 'Tomar conforme orientação médica', 'Interno'),
-('Pomada Cicatrizante', 'Dexpantenol', 'Aplicar sobre a região indicada', 'Externo'),
-('Creme Hidratante', 'Ácido Hialurônico', 'Aplicar duas vezes ao dia', 'Externo'),
-('Protetor Solar FPS 60', 'Filtros Solares', 'Aplicar a cada 3 horas', 'Externo');
-
-
--- =========================================================
--- 6. PROFISSIONAIS
--- =========================================================
-
-INSERT INTO profissional 
-(nome, cpf, telefone, especialidade, id_usuario) VALUES
-('Mariana Ferreira', '111.222.333-44', '(18) 99911-1111', 'Estética', 1),
-('Patrícia Mendes', '222.333.444-55', '(18) 99922-2222', 'Fisioterapia', 3);
+INSERT INTO servico
+(nome, duracao, valor)
+VALUES
+('Limpeza de Pele', '01:00:00', 150.00),
+('Peeling Facial', '01:00:00', 200.00),
+('Tratamento para Acne', '01:30:00', 250.00),
+('Hidratação Facial', '00:45:00', 120.00),
+('Microagulhamento', '01:30:00', 350.00),
+('Tratamento de Manchas', '01:00:00', 280.00),
+('Drenagem Facial', '00:40:00', 100.00);
 
 
 -- =========================================================
--- 7. ANAMNESES
+-- INSUMOS
 -- =========================================================
 
-INSERT INTO anamnese (
+INSERT INTO Insumos
+(nome, quantidade)
+VALUES
+('Luvas descartáveis', 100),
+('Algodão', 500),
+('Gaze', 300),
+('Máscara facial', 50),
+('Ácido glicólico', 20),
+('Ácido salicílico', 20),
+('Sérum hidratante', 30),
+('Protetor solar', 40),
+('Agulha para microagulhamento', 100),
+('Anestésico tópico', 15);
+
+
+-- =========================================================
+-- MEDICAMENTOS
+-- =========================================================
+
+INSERT INTO Medicamentos
+(nome, principioAtivo, tipo, modoDeConsumo, unidadeDeMedida)
+VALUES
+('Dipirona', 'Dipirona Sódica', 'Interno', 'Comprimido', '500mg'),
+('Paracetamol', 'Paracetamol', 'Interno', 'Comprimido', '500mg'),
+('Ibuprofeno', 'Ibuprofeno', 'Interno', 'Comprimido', '600mg'),
+('Pomada Cicatrizante', 'Dexpantenol', 'Externo', 'Pomada', '40mg/g'),
+('Creme Hidratante', 'Ureia', 'Externo', 'Creme', '10%'),
+('Solução Antisséptica', 'Clorexidina', 'Externo', 'Gotas', '2%');
+
+
+-- =========================================================
+-- PROFISSIONAIS
+-- =========================================================
+
+INSERT INTO profissional
+(nome, cpf, telefone, especialidade, id_usuario)
+VALUES
+('Dra. Fernanda Costa', '666.666.666-66', '(18) 99999-2001', 'Estética Facial', 1),
+('Dra. Paula Mendes', '777.777.777-77', '(18) 99999-2002', 'Estética Corporal', 2);
+
+
+-- =========================================================
+-- ANAMNESES
+-- =========================================================
+
+INSERT INTO anamnese
+(
     data,
     queixaPrincipal,
     tempoProblema,
@@ -90,600 +104,333 @@ INSERT INTO anamnese (
     historicoFamiliar,
     observacoes,
     id_paciente
-) VALUES
+)
+VALUES
 (
-    '2026-09-01',
-    'Acne e oleosidade facial',
-    '2025-03-10',
-    'ESTAVEL',
-    'Crises ocasionais',
+    '2026-08-01',
+    'Acne facial',
+    '2025-01-01',
+    'Ativo',
+    'Crises recorrentes',
     'Nenhuma',
     'Nenhum',
     'Nenhum',
     'Nenhuma',
     'Histórico familiar de acne',
-    'Paciente relata aumento da oleosidade no verão',
+    'Sem observações adicionais',
     1
 ),
 (
-    '2026-09-02',
-    'Inchaço nas pernas',
-    '2026-01-15',
-    'AUMENTANDO',
-    'Frequentes',
+    '2026-08-02',
+    'Manchas faciais',
+    '2024-06-01',
+    'Ativo',
+    'Manchas aumentam no verão',
     'Nenhuma',
     'Nenhum',
     'Nenhum',
-    'Nenhuma',
+    'Sensibilidade a alguns cosméticos',
     'Nenhum',
-    'Relata piora após longos períodos em pé',
+    'Necessita proteção solar',
     2
+),
+(
+    '2026-08-03',
+    'Ressecamento da pele',
+    '2025-05-01',
+    'Ativo',
+    'Ressecamento frequente',
+    'Nenhuma',
+    'Nenhum',
+    'Nenhum',
+    'Nenhuma',
+    'Nenhum',
+    'Pele sensível',
+    3
+),
+(
+    '2026-08-04',
+    'Linhas de expressão',
+    '2023-01-01',
+    'Ativo',
+    'Sem crises',
+    'Nenhuma',
+    'Nenhum',
+    'Nenhum',
+    'Nenhuma',
+    'Histórico familiar comum',
+    'Paciente deseja tratamento preventivo',
+    4
+);
+
+
+-- =========================================================
+-- SERVIÇO x INSUMO
+-- =========================================================
+
+INSERT INTO ServicoInsumo
+(unidades, id_servico, id_insumo)
+VALUES
+(2, 1, 1),
+(5, 1, 2),
+(2, 1, 3),
+(1, 1, 4),
+
+(2, 2, 1),
+(3, 2, 2),
+(1, 2, 5),
+
+(2, 3, 1),
+(3, 3, 6),
+
+(2, 4, 1),
+(2, 4, 7),
+
+(2, 5, 1),
+(1, 5, 9),
+(1, 5, 10),
+
+(2, 6, 1),
+(1, 6, 5),
+(1, 6, 8),
+
+(1, 7, 1),
+(2, 7, 7);
+
+
+-- =========================================================
+-- AGENDAMENTOS
+-- =========================================================
+
+INSERT INTO agendamento
+(data, status, observacao, id_profissional)
+VALUES
+('2026-09-01', 'Concluído', 'Primeira consulta', 1),
+('2026-09-03', 'Concluído', 'Avaliação facial', 1),
+('2026-09-05', 'Agendado', 'Retorno', 2),
+('2026-09-08', 'Agendado', 'Sessão de tratamento', 1),
+('2026-09-10', 'Agendado', 'Sessão de tratamento', 2),
+('2026-09-12', 'Cancelado', 'Paciente solicitou cancelamento', 1),
+('2026-09-15', 'Agendado', 'Nova avaliação', 1),
+('2026-09-18', 'Agendado', 'Sessão de tratamento', 2);
+
+
+-- =========================================================
+-- TRATAMENTOS
+-- =========================================================
+
+INSERT INTO Tratamento
+(nome, quantidadeSessoes, valorTotal, id_paciente)
+VALUES
+('Limpeza de Pele Profunda', 3, 450.00, 1),
+('Tratamento para Acne', 6, 1200.00, 2),
+('Hidratação Facial', 4, 480.00, 3),
+('Tratamento de Manchas', 8, 1800.00, 4);
+
+
+-- =========================================================
+-- AGENDAMENTO x SERVIÇO
+-- =========================================================
+
+INSERT INTO agendamento_servico
+(id_agendamento, id_servico)
+VALUES
+(1, 1),
+(2, 2),
+(3, 3),
+(4, 1),
+(5, 4),
+(6, 5),
+(7, 6),
+(8, 7);
+
+
+-- =========================================================
+-- TRATAMENTO x SERVIÇO
+-- =========================================================
+
+INSERT INTO tratamento_servico
+(id_tratamento, id_servico)
+VALUES
+-- Limpeza de Pele Profunda
+(1, 1),
+
+-- Tratamento para Acne
+(2, 2),
+(2, 3),
+
+-- Hidratação Facial
+(3, 4),
+
+-- Tratamento de Manchas
+(4, 5),
+(4, 6);
+
+
+-- =========================================================
+-- AVALIAÇÕES
+-- =========================================================
+
+INSERT INTO avaliacao
+(dataAvaliacao, queixa, resultado, id_agendamento)
+VALUES
+(
+    '2026-09-01',
+    'Acne facial',
+    'Presença de acne inflamatória leve.',
+    1
 ),
 (
     '2026-09-03',
     'Manchas faciais',
-    '2025-08-20',
-    'DIMINUINDO',
-    'Poucas',
-    'Nenhuma',
-    'Nenhum',
-    'Nenhum',
-    'Nenhuma',
-    'Histórico familiar de melasma',
-    'Utiliza protetor solar diariamente',
-    3
+    'Hiperpigmentação superficial.',
+    2
+),
+(
+    '2026-09-15',
+    'Ressecamento',
+    'Pele desidratada e sensível.',
+    7
 );
 
 
 -- =========================================================
--- 8. SERVIÇO x INSUMO
+-- ATENDIMENTOS
 -- =========================================================
 
-INSERT INTO ServicoInsumo (unidades, id_servico, id_insumo) VALUES
-(2, 1, 3), -- Limpeza de Pele -> Gel de Limpeza
-(1, 1, 2), -- Limpeza de Pele -> Máscara Facial
-(2, 1, 5), -- Limpeza de Pele -> Luvas
-(1, 1, 6), -- Limpeza de Pele -> Gaze
-(1, 1, 7), -- Limpeza de Pele -> Soro
-
-(2, 2, 5), -- Drenagem -> Luvas
-(1, 2, 6), -- Drenagem -> Gaze
-
-(2, 4, 5), -- Peeling -> Luvas
-(1, 4, 6), -- Peeling -> Gaze
-(1, 4, 7), -- Peeling -> Soro
-
-(2, 5, 5), -- Microagulhamento -> Luvas
-(2, 5, 6), -- Microagulhamento -> Gaze
-(1, 5, 7); -- Microagulhamento -> Soro
-
-
--- =========================================================
--- 9. AGENDAMENTOS
--- =========================================================
-
-INSERT INTO agendamento 
-(data, status, observacao, id_profissional) VALUES
-('2026-09-15', 'AGENDADO', 'Primeira sessão de limpeza de pele.', 1),
-('2026-09-16', 'AGENDADO', 'Paciente solicitou atendimento à tarde.', 1),
-('2026-09-10', 'CONCLUIDO', 'Atendimento realizado normalmente.', 1),
-('2026-09-11', 'CONCLUIDO', 'Paciente compareceu normalmente.', 2),
-('2026-09-12', 'CANCELADO', 'Paciente solicitou cancelamento.', 1),
-('2026-09-17', 'AGENDADO', 'Retorno para acompanhamento.', 1);
-
-
--- =========================================================
--- 10. AGENDAMENTO x SERVIÇO
--- =========================================================
-
-INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES
-(1, 1), -- Limpeza de Pele
-(2, 2), -- Drenagem
-(3, 4), -- Peeling
-(4, 3), -- Massagem
-(5, 6), -- Sobrancelha
-(6, 5); -- Microagulhamento
-
-
--- =========================================================
--- 11. TRATAMENTOS
--- =========================================================
-
-INSERT INTO Tratamento 
-(nome, data, resultado, quantidadeSessoes, id_paciente, id_servico) VALUES
+INSERT INTO atendimento
+(data, horarioInicio, horarioFim, observacoes, tipo, id_agendamento, id_tratamento)
+VALUES
 (
-    'Tratamento Facial',
-    '2026-09-10',
-    'Pele apresentou melhora na textura.',
-    3,
+    '2026-09-01',
+    '2026-09-01',
+    '2026-09-01',
+    'Procedimento realizado normalmente.',
+    'Procedimento',
     1,
     1
 ),
 (
-    'Tratamento para Retenção de Líquidos',
-    '2026-09-11',
-    'Redução do inchaço após primeira sessão.',
-    5,
-    2,
-    2
-),
-(
-    'Tratamento para Manchas',
-    '2026-09-12',
-    'Redução gradual das manchas.',
-    4,
-    3,
-    4
-);
-
-
--- =========================================================
--- 12. TRATAMENTO x SERVIÇO
--- =========================================================
-
-INSERT INTO tratamento_servico 
-(id_tratamento, id_servico, valorFinal) VALUES
-(1, 1, 120.00),
-(2, 2, 100.00),
-(3, 4, 180.00);
-
-
--- =========================================================
--- 13. AVALIAÇÕES
--- =========================================================
-
-INSERT INTO avaliacao 
-(dataAvaliacao, queixa, resultado, id_agendamento) VALUES
-(
-    '2026-09-10',
-    'Manchas e textura irregular da pele.',
-    'Pele apresenta sinais de melhora após procedimento.',
-    3
-),
-(
-    '2026-09-11',
-    'Inchaço nas pernas.',
-    'Redução do edema após atendimento.',
-    4
-);
-
-
--- =========================================================
--- 14. ATENDIMENTOS
--- =========================================================
-
-INSERT INTO atendimento (
-    data,
-    horarioInicio,
-    horarioFim,
-    observacoes,
-    tipo,
-    id_agendamento,
-    id_tratamento
-) VALUES
-(
-    '2026-09-10',
-    '2026-09-10',
-    '2026-09-10',
-    'Paciente apresentou boa resposta ao procedimento.',
-    'CONSULTA',
-    3,
-    1
-),
-(
-    '2026-09-11',
-    '2026-09-11',
-    '2026-09-11',
-    'Paciente relatou sensação de leveza após atendimento.',
-    'CONSULTA',
-    4,
-    2
-);
-
-
--- =========================================================
--- 15. PROGRESSÕES
--- =========================================================
-
-INSERT INTO progressao 
-(data, descricao, id_paciente, id_atendimento) VALUES
-(
-    '2026-09-10',
-    'Redução da oleosidade e melhora da textura da pele.',
-    1,
-    1
-),
-(
-    '2026-09-11',
-    'Redução do inchaço nas pernas.',
+    '2026-09-03',
+    '2026-09-03',
+    '2026-09-03',
+    'Paciente apresentou boa resposta.',
+    'Avaliação',
     2,
     2
 );
 
 
 -- =========================================================
--- 16. FOTOS
+-- PROGRESSÕES
 -- =========================================================
 
-INSERT INTO foto 
-(caminho, descricao, tipo, id_progressao) VALUES
+INSERT INTO progressao
+(data, descricao, id_paciente, id_atendimento)
+VALUES
+(
+    '2026-09-01',
+    'Pele apresentou melhora após procedimento.',
+    1,
+    1
+),
+(
+    '2026-09-03',
+    'Redução da oleosidade observada.',
+    2,
+    2
+);
+
+
+-- =========================================================
+-- FOTOS
+-- =========================================================
+
+INSERT INTO foto
+(caminho, descricao, tipo, id_progressao)
+VALUES
 (
     '/uploads/pacientes/1/antes.jpg',
-    'Foto antes do procedimento.',
-    'ANTES',
+    'Foto antes do procedimento',
+    'Antes',
     1
 ),
 (
     '/uploads/pacientes/1/depois.jpg',
-    'Foto após o procedimento.',
-    'DEPOIS',
+    'Foto após o procedimento',
+    'Depois',
     1
 ),
 (
     '/uploads/pacientes/2/antes.jpg',
-    'Foto inicial.',
-    'ANTES',
+    'Foto inicial',
+    'Antes',
     2
 ),
 (
     '/uploads/pacientes/2/depois.jpg',
-    'Foto após atendimento.',
-    'DEPOIS',
+    'Foto após tratamento',
+    'Depois',
     2
 );
 
 
 -- =========================================================
--- 17. RECEITAS FINANCEIRAS
+-- RECEITAS FINANCEIRAS
 -- =========================================================
 
-INSERT INTO Receita_financeira 
-(data, valor, pagamento, id_atendimento) VALUES
-('2026-09-10', 120.00, 'PIX', 1),
-('2026-09-11', 100.00, 'CARTAO', 2);
-
-
--- =========================================================
--- 18. RECEITAS MÉDICAS
--- =========================================================
-
-INSERT INTO Receita_Medica 
-(data, id_paciente, id_atendimento) VALUES
-('2026-09-10', 1, 1),
-('2026-09-11', 2, 2);
+INSERT INTO Receita_financeira
+(data, valor, pagamento, id_atendimento)
+VALUES
+('2026-09-01', 150.00, 'PIX', 1),
+('2026-09-03', 200.00, 'Cartão de Crédito', 2);
 
 
 -- =========================================================
--- 19. ITENS DAS RECEITAS
+-- RECEITAS MÉDICAS
 -- =========================================================
 
-INSERT INTO ItensReceita 
-(dosagem, id_receita_medica, id_medicamento) VALUES
-(500.00, 1, 1),
-(1.00, 1, 4),
-(60.00, 1, 5),
-
-(400.00, 2, 2),
-(1.00, 2, 3);
+INSERT INTO Receita_Medica
+(data, id_paciente, id_atendimento)
+VALUES
+('2026-09-01', 1, 1),
+('2026-09-03', 2, 2);
 
 
 -- =========================================================
--- 20. LOGS
+-- ITENS DAS RECEITAS
 -- =========================================================
 
--- --------------------------------------------------------
--- PACIENTE
--- ---------------------------------------------------------
+INSERT INTO ItensReceita
+(dosagem, observacao, id_receita_medica, id_medicamento)
+VALUES
+(500.00, 'Tomar após as refeições.', 1, 1),
+(500.00, 'Tomar em caso de dor.', 1, 2),
+(600.00, 'Tomar conforme orientação profissional.', 2, 3),
+(40.00, 'Aplicar sobre a região indicada.', 2, 4),
+(10.00, 'Aplicar uma vez ao dia.', 2, 5);
+
+
+-- =========================================================
+-- LOGS
+-- =========================================================
 
 INSERT INTO log
 (id_usuario, acao, modulo, registro_id, descricao)
 VALUES
-(1, 'CRIAR', 'PACIENTE', 1,
- 'Paciente Ana Carolina Souza foi cadastrada no sistema.'),
-
-(1, 'CRIAR', 'PACIENTE', 2,
- 'Paciente Beatriz Oliveira Santos foi cadastrada no sistema.'),
-
-(1, 'CRIAR', 'PACIENTE', 3,
- 'Paciente Camila Rodrigues Lima foi cadastrada no sistema.'),
-
-(1, 'CRIAR', 'PACIENTE', 4,
- 'Paciente Fernanda Alves Costa foi cadastrada no sistema.'),
-
-(1, 'CRIAR', 'PACIENTE', 5,
- 'Paciente Juliana Martins Silva foi cadastrada no sistema.');
-
-
--- ---------------------------------------------------------
--- ANAMNESE
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'ANAMNESE', 1,
- 'Anamnese da paciente Ana Carolina Souza foi cadastrada.'),
-
-(1, 'CRIAR', 'ANAMNESE', 2,
- 'Anamnese da paciente Beatriz Oliveira Santos foi cadastrada.'),
-
-(1, 'CRIAR', 'ANAMNESE', 3,
- 'Anamnese da paciente Camila Rodrigues Lima foi cadastrada.'),
-
-(1, 'ATUALIZAR', 'ANAMNESE', 1,
- 'Anamnese da paciente Ana Carolina Souza foi atualizada.');
-
-
--- ---------------------------------------------------------
--- AGENDAMENTO
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'AGENDAMENTO', 1,
- 'Agendamento criado para 15/09/2026.'),
-
-(1, 'CRIAR', 'AGENDAMENTO', 2,
- 'Agendamento criado para 16/09/2026.'),
-
-(1, 'CRIAR', 'AGENDAMENTO', 3,
- 'Agendamento criado para 10/09/2026.'),
-
-(1, 'CRIAR', 'AGENDAMENTO', 4,
- 'Agendamento criado para 11/09/2026.'),
-
-(1, 'CRIAR', 'AGENDAMENTO', 5,
- 'Agendamento criado para 12/09/2026.'),
-
-(1, 'CRIAR', 'AGENDAMENTO', 6,
- 'Agendamento criado para 17/09/2026.'),
-
-(1, 'ATUALIZAR', 'AGENDAMENTO', 3,
- 'Status do agendamento alterado para CONCLUIDO.'),
-
-(1, 'ATUALIZAR', 'AGENDAMENTO', 4,
- 'Status do agendamento alterado para CONCLUIDO.'),
-
-(1, 'CANCELAR', 'AGENDAMENTO', 5,
- 'Agendamento cancelado a pedido da paciente.');
-
-
--- ---------------------------------------------------------
--- TRATAMENTO
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'TRATAMENTO', 1,
- 'Tratamento Facial criado para a paciente Ana Carolina Souza.'),
-
-(1, 'CRIAR', 'TRATAMENTO', 2,
- 'Tratamento para Retenção de Líquidos criado para Beatriz Oliveira Santos.'),
-
-(1, 'CRIAR', 'TRATAMENTO', 3,
- 'Tratamento para Manchas criado para Camila Rodrigues Lima.'),
-
-(1, 'ATUALIZAR', 'TRATAMENTO', 1,
- 'Resultado do tratamento da paciente Ana Carolina Souza foi atualizado.'),
-
-(1, 'ATUALIZAR', 'TRATAMENTO', 2,
- 'Quantidade de sessões do tratamento foi atualizada.');
-
-
--- ---------------------------------------------------------
--- AVALIAÇÃO
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'AVALIACAO', 1,
- 'Avaliação realizada para a paciente Ana Carolina Souza.'),
-
-(1, 'CRIAR', 'AVALIACAO', 2,
- 'Avaliação realizada para a paciente Beatriz Oliveira Santos.'),
-
-(1, 'ATUALIZAR', 'AVALIACAO', 1,
- 'Resultado da avaliação da paciente Ana Carolina Souza foi atualizado.');
-
-
--- ---------------------------------------------------------
--- ATENDIMENTO
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'ATENDIMENTO', 1,
- 'Atendimento da paciente Ana Carolina Souza foi iniciado.'),
-
-(1, 'CRIAR', 'ATENDIMENTO', 2,
- 'Atendimento da paciente Beatriz Oliveira Santos foi iniciado.'),
-
-(1, 'ATUALIZAR', 'ATENDIMENTO', 1,
- 'Atendimento da paciente Ana Carolina Souza foi concluído.'),
-
-(1, 'ATUALIZAR', 'ATENDIMENTO', 2,
- 'Atendimento da paciente Beatriz Oliveira Santos foi concluído.');
-
-
--- ---------------------------------------------------------
--- PROGRESSÃO / EVOLUÇÃO
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'PROGRESSAO', 1,
- 'Evolução da paciente Ana Carolina Souza foi registrada.'),
-
-(1, 'CRIAR', 'PROGRESSAO', 2,
- 'Evolução da paciente Beatriz Oliveira Santos foi registrada.'),
-
-(1, 'ATUALIZAR', 'PROGRESSAO', 1,
- 'Descrição da evolução da paciente Ana Carolina Souza foi atualizada.');
-
-
--- ---------------------------------------------------------
--- FOTOS
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'FOTO', 1,
- 'Foto ANTES da paciente Ana Carolina Souza foi adicionada.'),
-
-(1, 'CRIAR', 'FOTO', 2,
- 'Foto DEPOIS da paciente Ana Carolina Souza foi adicionada.'),
-
-(1, 'CRIAR', 'FOTO', 3,
- 'Foto ANTES da paciente Beatriz Oliveira Santos foi adicionada.'),
-
-(1, 'CRIAR', 'FOTO', 4,
- 'Foto DEPOIS da paciente Beatriz Oliveira Santos foi adicionada.'),
-
-(1, 'EXCLUIR', 'FOTO', 3,
- 'Foto ANTES da paciente Beatriz Oliveira Santos foi removida.');
-
-
--- ---------------------------------------------------------
--- RECEITA FINANCEIRA
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'RECEITA_FINANCEIRA', 1,
- 'Pagamento de R$ 120,00 registrado para o atendimento 1.'),
-
-(1, 'CRIAR', 'RECEITA_FINANCEIRA', 2,
- 'Pagamento de R$ 100,00 registrado para o atendimento 2.'),
-
-(1, 'ATUALIZAR', 'RECEITA_FINANCEIRA', 1,
- 'Forma de pagamento da receita financeira foi atualizada.');
-
-
--- ---------------------------------------------------------
--- RECEITA MÉDICA
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'RECEITA_MEDICA', 1,
- 'Receita médica criada para a paciente Ana Carolina Souza.'),
-
-(1, 'CRIAR', 'RECEITA_MEDICA', 2,
- 'Receita médica criada para a paciente Beatriz Oliveira Santos.'),
-
-(1, 'ATUALIZAR', 'RECEITA_MEDICA', 1,
- 'Receita médica da paciente Ana Carolina Souza foi atualizada.');
-
-
--- ---------------------------------------------------------
--- ITENS DA RECEITA
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'ITENS_RECEITA', 1,
- 'Medicamento Dipirona adicionado à receita médica 1.'),
-
-(1, 'CRIAR', 'ITENS_RECEITA', 2,
- 'Medicamento Creme Hidratante adicionado à receita médica 1.'),
-
-(1, 'CRIAR', 'ITENS_RECEITA', 3,
- 'Medicamento Protetor Solar FPS 60 adicionado à receita médica 1.'),
-
-(1, 'CRIAR', 'ITENS_RECEITA', 4,
- 'Medicamento Ibuprofeno adicionado à receita médica 2.'),
-
-(1, 'CRIAR', 'ITENS_RECEITA', 5,
- 'Medicamento Pomada Cicatrizante adicionado à receita médica 2.'),
-
-(1, 'EXCLUIR', 'ITENS_RECEITA', 5,
- 'Medicamento Pomada Cicatrizante removido da receita médica 2.');
-
-
--- ---------------------------------------------------------
--- SERVIÇOS
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'SERVICO', 1,
- 'Serviço Limpeza de Pele foi cadastrado.'),
-
-(1, 'CRIAR', 'SERVICO', 2,
- 'Serviço Drenagem Linfática foi cadastrado.'),
-
-(1, 'CRIAR', 'SERVICO', 3,
- 'Serviço Massagem Relaxante foi cadastrado.'),
-
-(1, 'CRIAR', 'SERVICO', 4,
- 'Serviço Peeling Facial foi cadastrado.'),
-
-(1, 'ATUALIZAR', 'SERVICO', 1,
- 'Dados do serviço Limpeza de Pele foram atualizados.');
-
-
--- ---------------------------------------------------------
--- INSUMOS
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'INSUMO', 1,
- 'Insumo Ácido Hialurônico foi cadastrado.'),
-
-(1, 'CRIAR', 'INSUMO', 2,
- 'Insumo Máscara Facial foi cadastrado.'),
-
-(1, 'CRIAR', 'INSUMO', 3,
- 'Insumo Gel de Limpeza foi cadastrado.'),
-
-(1, 'ATUALIZAR', 'INSUMO', 3,
- 'Dados do insumo Gel de Limpeza foram atualizados.');
-
-
--- ---------------------------------------------------------
--- MEDICAMENTOS
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'MEDICAMENTO', 1,
- 'Medicamento Dipirona foi cadastrado.'),
-
-(1, 'CRIAR', 'MEDICAMENTO', 2,
- 'Medicamento Ibuprofeno foi cadastrado.'),
-
-(1, 'CRIAR', 'MEDICAMENTO', 3,
- 'Pomada Cicatrizante foi cadastrada.'),
-
-(1, 'ATUALIZAR', 'MEDICAMENTO', 1,
- 'Dados do medicamento Dipirona foram atualizados.');
-
-
--- ---------------------------------------------------------
--- PROFISSIONAL
--- ---------------------------------------------------------
-
-INSERT INTO log
-(id_usuario, acao, modulo, registro_id, descricao)
-VALUES
-(1, 'CRIAR', 'PROFISSIONAL', 1,
- 'Profissional Mariana Ferreira foi cadastrada.'),
-
-(1, 'CRIAR', 'PROFISSIONAL', 2,
- 'Profissional Patrícia Mendes foi cadastrada.'),
-
-(1, 'ATUALIZAR', 'PROFISSIONAL', 1,
- 'Dados da profissional Mariana Ferreira foram atualizados.');
+(1, 'CREATE', 'Paciente', 1, 'Paciente cadastrado'),
+(1, 'CREATE', 'Paciente', 2, 'Paciente cadastrado'),
+(1, 'CREATE', 'Anamnese', 1, 'Anamnese cadastrada'),
+(1, 'CREATE', 'Agendamento', 1, 'Agendamento criado'),
+(1, 'CREATE', 'Tratamento', 1, 'Tratamento criado'),
+(1, 'CREATE', 'Avaliacao', 1, 'Avaliação cadastrada'),
+(1, 'CREATE', 'Atendimento', 1, 'Atendimento registrado'),
+(1, 'CREATE', 'Progressao', 1, 'Progressão registrada'),
+(1, 'CREATE', 'Foto', 1, 'Foto adicionada'),
+(1, 'CREATE', 'Receita Financeira', 1, 'Receita financeira registrada'),
+(1, 'CREATE', 'Receita Medica', 1, 'Receita médica criada'),
+(1, 'CREATE', 'Itens Receita', 1, 'Item de receita adicionado'),
+(2, 'CREATE', 'Servico', 1, 'Serviço cadastrado'),
+(2, 'CREATE', 'Insumo', 1, 'Insumo cadastrado'),
+(2, 'CREATE', 'Medicamento', 1, 'Medicamento cadastrado'),
+(2, 'CREATE', 'Profissional', 1, 'Profissional cadastrado');
