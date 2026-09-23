@@ -12,7 +12,19 @@ export default function TratamentoAlterarPage({ params }) {
 		async function carregarTratamento() {
 			try {
 				const response = await apiClient.get(`/tratamento/${id}`);
-				if (response) setTratamento(response);
+				if (response) {
+					const tratamentos = Array.isArray(response) ? response : [response];
+					const tratamentoBase = tratamentos[0];
+
+					setTratamento({
+						...tratamentoBase,
+						pac_id: tratamentoBase?.tra_id?.pac_id,
+						servicos: tratamentos.map((item) => ({
+							...item.serv_id,
+							traServ_id: item.traServ_id,
+						})),
+					});
+				}
 			} catch (error) {
 				console.log("Erro ao buscar tratamento", error);
 			}

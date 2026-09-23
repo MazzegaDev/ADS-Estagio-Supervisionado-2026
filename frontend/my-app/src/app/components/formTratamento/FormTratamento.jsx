@@ -11,8 +11,9 @@ export default function FormTratamento({ tratamento }) {
 	const [alterar, setAlterar] = useState(false);
 	const [pacientes, setPacientes] = useState([]);
 	const [servicos, setServicos] = useState([]);
-	
+
 	const [servicosSelecionados, setServicosSelecionados] = useState([]);
+	const [traServSelecionados, setTraServSelecionados] = useState([]);
 
 	const router = useRouter();
 
@@ -28,8 +29,9 @@ export default function FormTratamento({ tratamento }) {
 	useEffect(() => {
 		if (tratamento && pacientes.length > 0 && servicos.length > 0) {
 			nomeRef.current.value = tratamento.tra_id?.tra_nome || tratamento.nome || "";
-			qtdSessoesRef.current.value = tratamento.tra_id?.tra_quantidadeSessoes || tratamento.quantidadeSessoes || "";
-			
+			qtdSessoesRef.current.value =
+				tratamento.tra_id?.tra_quantidadeSessoes || tratamento.quantidadeSessoes || "";
+
 			if (tratamento.pac_id?.pac_id) {
 				pacienteRef.current.value = tratamento.pac_id.pac_id;
 			} else if (tratamento.id_paciente) {
@@ -38,11 +40,13 @@ export default function FormTratamento({ tratamento }) {
 
 			// In case the backend returns an array of services for this treatment or we need to extract from multiple rows
 			if (tratamento.servicos && Array.isArray(tratamento.servicos)) {
-				setServicosSelecionados(tratamento.servicos.map(s => s.serv_id || s.id));
+				setServicosSelecionados(tratamento.servicos.map((s) => s.serv_id || s.id));
+				setTraServSelecionados(tratamento.servicos.map((s) => s.traServ_id));
 			} else if (tratamento.serv_id?.serv_id) {
 				setServicosSelecionados([tratamento.serv_id.serv_id]);
+				setTraServSelecionados([tratamento.traServ_id]);
 			}
-			
+
 			setAlterar(true);
 		}
 	}, [tratamento, pacientes, servicos]);
@@ -70,9 +74,19 @@ export default function FormTratamento({ tratamento }) {
 	}
 
 	function handleServicoToggle(id) {
-		setServicosSelecionados((prev) => 
-			prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
+		setServicosSelecionados((prev) =>
+			prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
 		);
+
+		const servicoVinculado = tratamento?.servicos?.find((servico) => servico.serv_id === id);
+		const traServId = servicoVinculado?.traServ_id;
+		if (traServId) {
+			setTraServSelecionados((prev) =>
+				prev.includes(traServId)
+					? prev.filter((vinculoId) => vinculoId !== traServId)
+					: [...prev, traServId],
+			);
+		}
 	}
 
 	function obterDados() {
@@ -81,6 +95,7 @@ export default function FormTratamento({ tratamento }) {
 			tra_quantidadeSessoes: Number(qtdSessoesRef.current.value),
 			pac_id: Number(pacienteRef.current.value),
 			serv_id: servicosSelecionados,
+			traServ_id: traServSelecionados,
 		};
 	}
 
@@ -176,7 +191,9 @@ export default function FormTratamento({ tratamento }) {
 					>
 						<div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-2">
 							<div className="flex flex-col gap-2">
-								<label className="text-sm font-semibold text-[#514743]">Nome do Pacote</label>
+								<label className="text-sm font-semibold text-[#514743]">
+									Nome do Pacote
+								</label>
 								<input
 									type="text"
 									ref={nomeRef}
@@ -184,9 +201,11 @@ export default function FormTratamento({ tratamento }) {
 									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 								/>
 							</div>
-							
+
 							<div className="flex flex-col gap-2">
-								<label className="text-sm font-semibold text-[#514743]">Quantidade de Sessões</label>
+								<label className="text-sm font-semibold text-[#514743]">
+									Quantidade de Sessões
+								</label>
 								<input
 									type="number"
 									min="1"
@@ -195,7 +214,7 @@ export default function FormTratamento({ tratamento }) {
 									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 								/>
 							</div>
-							
+
 							<div className="flex flex-col gap-2 md:col-span-2">
 								<label className="text-sm font-semibold text-[#514743]">Paciente</label>
 								<select
@@ -212,11 +231,13 @@ export default function FormTratamento({ tratamento }) {
 							</div>
 
 							<div className="flex flex-col gap-2 md:col-span-2">
-								<label className="text-sm font-semibold text-[#514743]">Serviços Inclusos</label>
+								<label className="text-sm font-semibold text-[#514743]">
+									Serviços Inclusos
+								</label>
 								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 									{servicos.map((serv) => (
-										<label 
-											key={serv.serv_id} 
+										<label
+											key={serv.serv_id}
 											className="flex items-center gap-3 p-3 rounded-lg border border-[#eadbd7] bg-white cursor-pointer hover:bg-[#fcf0ee] transition-colors"
 										>
 											<input
@@ -226,13 +247,19 @@ export default function FormTratamento({ tratamento }) {
 												className="h-4 w-4 accent-[#b9827d]"
 											/>
 											<div className="flex flex-col">
-												<span className="text-sm font-semibold text-[#514743]">{serv.serv_nome}</span>
-												<span className="text-xs text-[#8b7b76]">R$ {Number(serv.serv_valor).toFixed(2).replace('.', ',')}</span>
+												<span className="text-sm font-semibold text-[#514743]">
+													{serv.serv_nome}
+												</span>
+												<span className="text-xs text-[#8b7b76]">
+													R$ {Number(serv.serv_valor).toFixed(2).replace(".", ",")}
+												</span>
 											</div>
 										</label>
 									))}
 									{servicos.length === 0 && (
-										<span className="text-sm text-[#8b7b76] italic">Nenhum serviço cadastrado.</span>
+										<span className="text-sm text-[#8b7b76] italic">
+											Nenhum serviço cadastrado.
+										</span>
 									)}
 								</div>
 							</div>

@@ -59,7 +59,7 @@ CREATE TABLE profissional (
     cpf VARCHAR(14) NOT NULL UNIQUE,
     telefone VARCHAR(20),
     especialidade VARCHAR(50),
-    id_usuario INT,
+    id_usuario INT NULL,
     FOREIGN KEY (id_usuario) REFERENCES usuario(id)
 );
 

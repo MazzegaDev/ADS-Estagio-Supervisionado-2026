@@ -95,6 +95,15 @@ export default class TratamentoController {
 			}
 
 			await banco.Commit();
+
+			this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"CRIAR",
+				"TRATAMENTO",
+				tratamentoId,
+				`Foi criado um novo tratamento para o paciente de nome e CPF: ${pacienteEncontrado.pac_nome}:${pacienteEncontrado.pac_cpf}`,
+			);
+
 			return res.status(201).json({ msg: "Tratamento cadastrado" });
 		} catch (error) {
 			await banco.Rollback();
@@ -130,13 +139,12 @@ export default class TratamentoController {
 		}
 	}
 
-
-
-	async atualizar(req, res) {
+	/*async atualizar(req, res) {
 		let banco = new Database();
 		try {
-			const { tra_id, tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
-
+			const { traServ_id, tra_id, tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
+			console.log("id req");
+			console.log(tra_id);
 			const tratamentoEncontrado = await this.#tRepository.consultarPorId(tra_id);
 			if (!tratamentoEncontrado) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
@@ -177,8 +185,11 @@ export default class TratamentoController {
 
 			await banco.AbreTransacao();
 			// primeiro criar o tratamento
+
+			//const tratamentoUnico = tratamentoEncontrado.find(x => x.tra_id == tra_id);
+
 			let tratamentoEntity = new TratamentoEntity(
-				tratamentoEncontrado.tra_id,
+				tra_id,
 				tra_nome,
 				tra_quantidadeSessoes,
 				tra_valorTotal,
@@ -194,28 +205,30 @@ export default class TratamentoController {
 				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
 
 				const valorUni = servicoEncontrado.serv_valor;
+				console.log(valorUni);
+				const tratamentoServicoEntity = new TratamentoServicoEntity();
+				for (const tratamentoServ of traServ_id) {
+					tratamentoServicoEntity.traServ_id = tratamentoServ;
+					tratamentoServicoEntity.tra_id = tra_id;
+					tratamentoServicoEntity.serv_id = servicos;
+					tratamentoServicoEntity.tra_valorUnitario = valorUni;
+				}
 
-				const tratamentoServicoEntity = new TratamentoServicoEntity(
-					tratamentoEncontrado.traServ_id,
-					tratamentoEncontrado.tra_id,
-					servicos,
-					valorUni,
-				);
-
-				const tratamentoServico = await this.#tRepository.atualizarTratamentoServico(tratamentoServicoEntity);
+				const tratamentoServico =
+					await this.#tRepository.atualizarTratamentoServico(tratamentoServicoEntity);
 				if (!tratamentoServico) {
 					throw new Error("Não foi possivel alterar os serviços desse tratamento");
 				}
 			}
 
 			await banco.Commit();
-			return res.status(201).json({ msg: "Tratamento cadastrado" });
+			return res.status(201).json({ msg: "Tratamento alterado" });
 		} catch (error) {
 			await banco.Rollback();
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
-	}
+	}*/
 
 	async deletar(req, res) {
 		try {

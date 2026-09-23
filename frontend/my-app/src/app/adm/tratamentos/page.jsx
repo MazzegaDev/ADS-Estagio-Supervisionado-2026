@@ -12,7 +12,7 @@ export default function TratamentoPage() {
 	useEffect(() => {
 		getTratamentos();
 	}, []);
-	console.log(tratamentos)
+
 	async function getTratamentos() {
 		try {
 			const response = await apiClient.get("/tratamento");
@@ -121,12 +121,12 @@ export default function TratamentoPage() {
 												>
 													<Eye size={17} />
 												</Link>
-												{/* <Link
-													href={`/adm/tratamentos/alterar/${obj.tra_id?.tra_id || obj.tra_id || obj.id}`}
+												 {/*<Link
+													href={`/adm/tratamentos/alterar/${obj.tra_id?.tra_id}`}
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
 												>
 													<Pencil size={17} />
-												</Link> */}
+												</Link>*/} 
 												<button
 													type="button"
 													onClick={() =>

@@ -134,7 +134,7 @@ export default class TratamentoRepository {
 
 	async atualizarTratamento(tratamento) {
 		const sql =
-			"UPDATE Tratamento set nome = ?, quantidadeSessoes = ?, valorTotal = ?, id_paciente = ?, id_servico = ? WHERE id = ?";
+			"UPDATE Tratamento set nome = ?, quantidadeSessoes = ?, valorTotal = ?, id_paciente = ? WHERE id = ?";
 
 		const values = [
 			tratamento.tra_nome,
@@ -154,10 +154,10 @@ export default class TratamentoRepository {
 			"UPDATE tratamento_servico set valorUnitario = ?, id_tratamento = ?, id_servico = ? WHERE id = ?";
 
 		const values = [
-			tratamento.tra_valorUnitario,
-			tratamento.tra_id,
-			tratamento.pac_id,
-			tratamento.traServ_id,
+			tratamentoServico.tra_valorUnitario,
+			tratamentoServico.tra_id,
+			tratamentoServico.serv_id,
+			tratamentoServico.traServ_id
 		];
 
 		const result = await this.#db.ExecutaComando(sql, values);
