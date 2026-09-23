@@ -187,7 +187,7 @@ function AdminLayoutContent({ children }) {
 
 						{menuGroups.map((group) => (
 							<div key={group.name}>
-								<h2 className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8b7b76]">
+								<h2 className="px-4 pb-2 m-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8b7b76] bg-[#f3e1de] p-2 rounded-2xl">
 									{group.name}
 								</h2>
 								<div className="space-y-1">

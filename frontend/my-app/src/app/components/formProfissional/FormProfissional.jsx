@@ -9,9 +9,11 @@ import Link from "next/link";
 
 export default function FormProfissional({ profissional }) {
 	const [alterar, setAlterar] = useState(false);
+	const [usuarioProfissional, setUsuarioProfissional] = useState(null);
 	const [comAcesso, setComAcesso] = useState(false);
 	const [vincularUsuario, setVincularUsuario] = useState(false);
 	const [usuarios, setUsuarios] = useState([]);
+	const [usuarioIdSelecionado, setUsuarioIdSelecionado] = useState("");
 	const router = useRouter();
 
 	const nomeRef = useRef(null);
@@ -22,7 +24,7 @@ export default function FormProfissional({ profissional }) {
 	const emailRef = useRef(null);
 	const senhaRef = useRef(null);
 	const perfilRef = useRef(null);
-
+	console.log(profissional);
 	useEffect(() => {
 		buscarUsuarios();
 		if (profissional) {
@@ -32,6 +34,7 @@ export default function FormProfissional({ profissional }) {
 			if (especialidadeRef.current)
 				especialidadeRef.current.value = profissional.pro_especialidade ?? "";
 			if (usuarioIdRef.current) usuarioIdRef.current.value = profissional.usu_id ?? "";
+			setUsuarioIdSelecionado(profissional.usu_id ? String(profissional.usu_id) : "");
 			setAlterar(true);
 			setVincularUsuario(false);
 		}
@@ -40,8 +43,10 @@ export default function FormProfissional({ profissional }) {
 	async function buscarUsuarios() {
 		try {
 			const response = await apiClient.get("/usuario");
-			if (response) {
+			const usuarioP = await apiClient.get(`/usuario/${profissional.usu_id}`);
+			if (response && usuarioP) {
 				setUsuarios(response);
+				setUsuarioProfissional(usuarioP);
 			}
 		} catch (error) {
 			console.log("Erro ao buscar Usuários", error);
@@ -267,7 +272,10 @@ export default function FormProfissional({ profissional }) {
 											</label>
 											<select
 												ref={usuarioIdRef}
-												defaultValue={profissional?.usu_id ?? ""}
+												value={usuarioIdSelecionado}
+												onChange={(event) =>
+													setUsuarioIdSelecionado(event.target.value)
+												}
 												className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 											>
 												<option value="">Selecione uma conta...</option>
@@ -326,7 +334,11 @@ export default function FormProfissional({ profissional }) {
 											defaultValue=""
 											className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 										>
-											<option value="">Selecione o perfil...</option>
+											<option value={profissional.usu_id ? profissional.usu_id : ""}>
+												{usuarioProfissional.usu_nome
+													? usuarioProfissional.usu_nome
+													: "Selecione o perfil..."}
+											</option>
 											<option value="ADM">Administrador</option>
 											<option value="RECEPCAO">Recepção</option>
 											<option value="PROFISSIONAL">Profissional</option>
