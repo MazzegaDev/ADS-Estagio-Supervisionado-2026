@@ -17,6 +17,7 @@ export default function FormReceitaMedica() {
 	const [quantidade, setQuantidade] = useState("");
 	const [dosagens, setDosagens] = useState({});
 	const [observacoes, setObservacoes] = useState({});
+	const [temposConsumo, setTemposConsumo] = useState({});
 	const [carregandoMedicamentos, setCarregandoMedicamentos] = useState(true);
 	const [carregandoPacientes, setCarregandoPacientes] = useState(true);
 	const [enviando, setEnviando] = useState(false);
@@ -62,6 +63,11 @@ export default function FormReceitaMedica() {
 					delete novosValores[id];
 					return novosValores;
 				});
+				setTemposConsumo((valoresAtuais) => {
+					const novosValores = { ...valoresAtuais };
+					delete novosValores[id];
+					return novosValores;
+				});
 				return atuais.filter((medicamentoId) => medicamentoId !== id);
 			}
 
@@ -78,6 +84,13 @@ export default function FormReceitaMedica() {
 
 	function alterarObservacao(id, valor) {
 		setObservacoes((valoresAtuais) => ({
+			...valoresAtuais,
+			[id]: valor,
+		}));
+	}
+
+	function alterarTempoConsumo(id, valor) {
+		setTemposConsumo((valoresAtuais) => ({
 			...valoresAtuais,
 			[id]: valor,
 		}));
@@ -160,10 +173,26 @@ export default function FormReceitaMedica() {
 							<div className="mt-3 w-full">
 								<div className="w-full  border border-[#eadbd7] bg-[#fffaf9] p-2.5 shadow-sm">
 									<label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8b7b76]">
+										Tempo de consumo
+									</label>
+									<input
+										aria-label={`Tempo de consumo de ${medicamento.med_nome}`}
+										type="text"
+										required
+										value={temposConsumo[medicamento.med_id] || ""}
+										onChange={(event) =>
+											alterarTempoConsumo(medicamento.med_id, event.target.value)
+										}
+										onClick={(event) => event.stopPropagation()}
+										placeholder="Ex.: por 7 dias"
+										className="mb-3 w-full rounded-md border border-[#eadbd7] bg-white px-2.5 py-2 text-sm font-normal text-[#514743] outline-none placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+									/>
+									<label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8b7b76]">
 										Orientação de uso
 									</label>
 									<textarea
 										aria-label={`Observação de ${medicamento.med_nome}`}
+										required
 										value={observacoes[medicamento.med_id] || ""}
 										onChange={(event) =>
 											alterarObservacao(medicamento.med_id, event.target.value)
@@ -190,14 +219,19 @@ export default function FormReceitaMedica() {
 		const dosagensInformadas = medicamentosSelecionados.map((medicamentoId) =>
 			Number(dosagens[medicamentoId]),
 		);
+		const temposConsumoInformados = medicamentosSelecionados.map(
+			(medicamentoId) => temposConsumo[medicamentoId]?.trim() || "",
+		);
+		const orientacoesInformadas = medicamentosSelecionados.map(
+			(medicamentoId) => observacoes[medicamentoId]?.trim() || "",
+		);
 
 		const dados = {
 			ate_id: Number(atendimentoId),
 			pac_id: Number(pacienteId),
 			itreme_dosagem: dosagensInformadas,
-			itreme_observacao: medicamentosSelecionados.map(
-				(medicamentoId) => observacoes[medicamentoId]?.trim() || null,
-			),
+			itreme_observacao: orientacoesInformadas,
+			itreme_tempoConsumo: temposConsumoInformados,
 			med_id: medicamentosIds,
 		};
 
@@ -209,9 +243,15 @@ export default function FormReceitaMedica() {
 			!dados.med_id.length ||
 			dados.med_id.some((medicamentoId) => !Number.isInteger(medicamentoId)) ||
 			dados.itreme_dosagem.length !== dados.med_id.length ||
-			dados.itreme_dosagem.some((dosagem) => !Number.isFinite(dosagem) || dosagem <= 0)
+			dados.itreme_dosagem.some((dosagem) => !Number.isFinite(dosagem) || dosagem <= 0) ||
+			dados.itreme_tempoConsumo.length !== dados.med_id.length ||
+			dados.itreme_tempoConsumo.some((tempoConsumo) => !tempoConsumo) ||
+			dados.itreme_observacao.length !== dados.med_id.length ||
+			dados.itreme_observacao.some((observacao) => !observacao)
 		) {
-			toast.error("Informe um atendimento, paciente, medicamento e dosagem válidos.");
+			toast.error(
+				"Informe atendimento, paciente, medicamento, dosagem, tempo de consumo e orientação para todos os itens.",
+			);
 			return;
 		}
 
@@ -224,6 +264,7 @@ export default function FormReceitaMedica() {
 				setQuantidade("");
 				setDosagens({});
 				setObservacoes({});
+				setTemposConsumo({});
 				setMedicamentosSelecionados([]);
 				setPacienteId("");
 			}

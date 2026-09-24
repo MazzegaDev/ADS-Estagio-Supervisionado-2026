@@ -4,14 +4,16 @@ export default class ItensReceitaMedicaEntity extends Base {
 	#itreme_id;
 	#itreme_dosagem;
 	#itreme_observacao;
+	#itreme_tempoConsumo;
 	#reme_id;
 	#med_id;
 
-	constructor(itreme_id, itreme_dosagem, itreme_observacao, reme_id, med_id) {
+	constructor(itreme_id, itreme_dosagem, itreme_observacao, itreme_tempoConsumo, reme_id, med_id) {
 		super();
 		this.#itreme_id = itreme_id;
 		this.#itreme_dosagem = itreme_dosagem;
 		this.#itreme_observacao = itreme_observacao;
+		this.#itreme_tempoConsumo = itreme_tempoConsumo;
 		this.#reme_id = reme_id;
 		this.#med_id = med_id;
 	}
@@ -38,6 +40,14 @@ export default class ItensReceitaMedicaEntity extends Base {
 
 	set itreme_observacao(itreme_observacao) {
 		this.#itreme_observacao = itreme_observacao;
+	}
+
+	get itreme_tempoConsumo() {
+		return this.#itreme_tempoConsumo;
+	}
+
+	set itreme_tempoConsumo(itreme_tempoConsumo) {
+		this.#itreme_tempoConsumo = itreme_tempoConsumo;
 	}
 
 	get reme_id() {

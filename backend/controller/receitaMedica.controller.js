@@ -81,12 +81,13 @@ export default class ReceitaMedicaController {
 		let banco = new DataBase();
 		try {
 			//Os primeiros dois dados são da receita medica, os outros sao do itensReceita
-			const { ate_id, pac_id, itreme_dosagem, itreme_observacao,med_id } = req.body;
+			const { ate_id, pac_id, itreme_dosagem, itreme_observacao, itreme_tempoConsumo, med_id } =
+				req.body;
 
 			//Validando receita medica
 
 			//Validar id do atendimento futuramente, se existe e se ja possui uma receita para esse atendimeno
-
+			console.log(itreme_tempoConsumo);
 			//Validar paciente
 			const pacienteEncontrado = await this.#pacRepository.obter(pac_id);
 			if (!pacienteEncontrado) {
@@ -104,7 +105,11 @@ export default class ReceitaMedicaController {
 				});
 			}
 
-
+			if (!Array.isArray(itreme_tempoConsumo) || itreme_tempoConsumo.length === 0) {
+				return res.status(400).json({
+					msg: "Informe pelo menos um tempo de consumo.",
+				});
+			}
 
 			//Valida cada elemento no array da dosagem
 			let dosagemValidada = [];
@@ -124,6 +129,25 @@ export default class ReceitaMedicaController {
 				}
 
 				medicamentosValidos.push(med);
+			}
+
+			let observacaoValidada = [];
+			for (const observacao of itreme_observacao) {
+				if (!observacao) {
+					return res
+						.status(400)
+						.json({ msg: "Informe uma orientação de consumo para o medicamento" });
+				}
+				observacaoValidada.push(observacao);
+			}
+
+			//Verificar se o array de dosagem bate com o array de medicamentos e de tempo consumo
+			if (
+				medicamentosValidos.length !== dosagemValidada.length ||
+				medicamentosValidos.length !== itreme_tempoConsumo.length ||
+				medicamentosValidos.length !== observacaoValidada.length
+			) {
+				return res.status(400).json({msg: "Cada medicamento deve possuir uma dosagem, tempo de consumo e orientação de uso"});
 			}
 
 			//Abre a transação depois de verificar se todos os dados estão validos
@@ -157,17 +181,13 @@ export default class ReceitaMedicaController {
 				throw new Error("Ocorreu um erro ao criar a receita medica.");
 			}
 
-			//Verificar se o array de dosagem bate com o array de medicamenots
-			if (medicamentosValidos.length !== dosagemValidada.length) {
-				return res.status(400).json({ msg: "Cada medicamento deve possuir uma dosagem" });
-			}
-
 			//Percorre ao array de medicamentos
 			for (let i = 0; i < medicamentosValidos.length; i++) {
 				//Cria um "DTO" que a acada iteração o med_id e sua dosagem mudam
 				const dataItensReceita = {
 					itreme_dosagem: dosagemValidada[i],
-					itreme_observacao: itreme_observacao[i],
+					itreme_observacao: observacaoValidada[i],
+					itreme_tempoConsumo: itreme_tempoConsumo[i],
 					reme_id: idReceita,
 					med_id: medicamentosValidos[i],
 				};
@@ -176,10 +196,11 @@ export default class ReceitaMedicaController {
 					0,
 					dataItensReceita.itreme_dosagem,
 					dataItensReceita.itreme_observacao,
+					dataItensReceita.itreme_tempoConsumo,
 					dataItensReceita.reme_id,
 					dataItensReceita.med_id,
 				);
-
+				console.log("ITEM RECEITA:", dataItensReceita);
 				//Cadastra todos os medicamentos, cada um em sua iteração
 				let itensReceitaMedica =
 					await this.#receitaRepository.criarItensDaReceita(itensReceita);
@@ -197,7 +218,8 @@ export default class ReceitaMedicaController {
 				"CRIAR",
 				"RECEITA MEDICA",
 				idReceita,
-				"Uma novo receita medica foi cadastrada no sistema para o paciente: " + pacienteEncontrado.pac_nome ,
+				"Uma novo receita medica foi cadastrada no sistema para o paciente: " +
+					pacienteEncontrado.pac_nome,
 			);
 
 			return res.status(201).json({ msg: "Receita medica criada com sucesso!" });

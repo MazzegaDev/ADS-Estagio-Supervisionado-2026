@@ -193,7 +193,8 @@ CREATE TABLE Receita_Medica (
 CREATE TABLE ItensReceita (
     id INT AUTO_INCREMENT PRIMARY KEY,
     dosagem DECIMAL(10,2) NOT NULL,
-    observacao VARCHAR(500),
+    observacao VARCHAR(500) NOT NULL,
+    tempoConsumo VARCHAR(45) NOT NULL,
     id_receita_medica INT NOT NULL,
     id_medicamento INT NOT NULL,
     FOREIGN KEY (id_receita_medica) REFERENCES Receita_Medica(id) ON DELETE CASCADE,

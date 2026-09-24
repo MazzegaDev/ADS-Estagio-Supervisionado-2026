@@ -25,6 +25,7 @@ export default class ReceitaMedicaRepository {
 							ItensReceita.id AS itreme_id,
 							ItensReceita.dosagem,
 							ItensReceita.observacao,
+							ItensReceita.tempoConsumo,
 
 							Medicamentos.id AS med_id,
 							Medicamentos.nome,
@@ -62,6 +63,9 @@ export default class ReceitaMedicaRepository {
 							ItensReceita.id AS itreme_id,
 							ItensReceita.dosagem,
 							ItensReceita.observacao,
+							ItensReceita.tempoConsumo,
+
+
 
 							Medicamentos.id AS med_id,
 							Medicamentos.nome,
@@ -104,9 +108,15 @@ export default class ReceitaMedicaRepository {
 
 	async criarItensDaReceita(data) {
 		const sql =
-			"insert into ItensReceita(dosagem, observacao,id_receita_medica, id_medicamento ) values (?, ?, ?, ?)";
+			"insert into ItensReceita(dosagem, observacao, tempoConsumo, id_receita_medica, id_medicamento ) values (?, ?, ?, ?, ?)";
 
-		const values = [data.itreme_dosagem, data.itreme_observacao, data.reme_id, data.med_id];
+		const values = [
+			data.itreme_dosagem,
+			data.itreme_observacao,
+			data.itreme_tempoConsumo,
+			data.reme_id,
+			data.med_id,
+		];
 
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
@@ -119,6 +129,7 @@ export default class ReceitaMedicaRepository {
 		itensReceita.itreme_id = row["itreme_id"];
 		itensReceita.itreme_dosagem = row["dosagem"];
 		itensReceita.itreme_observacao = row["observacao"];
+		itensReceita.itreme_tempoConsumo = row["tempoConsumo"];
 
 		itensReceita.reme_id = new ReceitaMedicaEntity();
 		itensReceita.reme_id.reme_id = row["reme_id"];
