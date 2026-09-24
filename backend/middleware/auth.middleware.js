@@ -17,7 +17,7 @@ export default class AuthMiddleware {
 				idProfissional,
 			},
 			process.env.SECRET,
-			{ expiresIn: "1h" },
+			{ expiresIn: "5h" },
 		);
 
 		return JWT;

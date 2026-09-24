@@ -166,8 +166,7 @@ export default function FormMedicamento({ medicamento }) {
 							<option value="Gotas">Gotas</option>
 							<option value="Injetavel">Injetável</option>
 							<option value="Comprimido">Comprimido</option>
-							<option value="Pomada">Pomada</option>
-							<option value="Creme">Creme</option>
+							<option value="Aplicação">Aplicação — ex.: pomadas e cremes</option>
 						</select>
 					</div>
 					<div className="flex flex-col gap-2">

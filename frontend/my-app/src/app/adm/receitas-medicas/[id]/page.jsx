@@ -14,6 +14,15 @@ function formatarData(data) {
 	return dataFormatada.toLocaleDateString("pt-BR");
 }
 
+function formatarQuantidade(valor) {
+	if (valor === null || valor === undefined || valor === "") return "Não informada";
+
+	const numero = Number(valor);
+	if (Number.isNaN(numero)) return String(valor);
+
+	return String(numero).replace(/\.0+$/, "");
+}
+
 function normalizarTipo(tipo) {
 	return tipo?.toLowerCase();
 }
@@ -159,11 +168,9 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 								<thead className="bg-[#fffaf8]">
 									<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[#8b5f5b]">
 										<th className="px-4 py-3">Medicamento</th>
-										<th className="px-4 py-3">Tipo</th>
-										<th className="px-4 py-3">Dosagem</th>
-										<th className="px-4 py-3">Observação</th>
-										<th className="px-4 py-3">Princípio ativo</th>
-										<th className="px-4 py-3">Modo de consumo</th>
+										<th className="px-4 py-3">Uso</th>
+										<th className="px-4 py-3">Quantidade por uso</th>
+										<th className="px-4 py-3">Orientação</th>
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-[#eadbd7]">
@@ -172,25 +179,21 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 											<td className="px-4 py-4 font-semibold text-[#514743]">
 												<div className="flex items-center gap-2">
 													<Pill size={16} className="shrink-0 text-[#b89555]" />
-													{item.med_id?.med_nome || "Não informado"}
+													{item.med_id?.med_nome} - {item.med_id?.med_unidadeDeMedida}
 												</div>
 											</td>
 											<td className="px-4 py-4 capitalize text-[#6f615d]">
-												{normalizarTipo(item.med_id?.med_tipo) || "Não informado"}
+												{normalizarTipo(item.med_id?.med_tipo)}
 											</td>
 											<td className="px-4 py-4 text-[#6f615d]">
-												{item.itreme_dosagem ?? "Não informada"}{" "}
-												{item.med_id?.med_unidadeDeMedida || ""}
+												{formatarQuantidade(item.itreme_dosagem)} - {}
+												{item.med_id?.med_modoDeConsumo}
+
 											</td>
 											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
-												{item.itreme_observacao || "Nenhuma observação"}
+												{item.itreme_observacao}
 											</td>
-											<td className="px-4 py-4 text-[#6f615d]">
-												{item.med_id?.med_principioAtivo || "Não informado"}
-											</td>
-											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
-												{item.med_id?.med_modoDeConsumo || "Não informado"}
-											</td>
+											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]"></td>
 										</tr>
 									))}
 								</tbody>

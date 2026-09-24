@@ -147,14 +147,24 @@ export default function FormServico({ servico }) {
 								<label htmlFor="duracao" className="text-sm font-semibold text-[#514743]">
 									Duração média
 								</label>
-								<input
-									id="duracao"
-									name="duracao"
-									type="time"
-									ref={duracaoRef}
-									step="60"
-									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-								/>
+								<div className="relative">
+									<input
+										id="duracao"
+										name="duracao"
+										type="time"
+										ref={duracaoRef}
+										step="60"
+										pattern="[0-9]{2}:[0-5][0-9]"
+										title="Use o formato HH:MM, por exemplo 00:45"
+										className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 pr-12 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+									/>
+									<span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8b7b76]">
+										HH:MM
+									</span>
+								</div>
+								<p className="text-[11px] text-[#8b7b76]">
+									Formato: horas e minutos (ex.: 00:45)
+								</p>
 							</div>
 
 							<div className="flex flex-col gap-2">
@@ -173,7 +183,6 @@ export default function FormServico({ servico }) {
 								/>
 							</div>
 						</div>
-
 					</form>
 				</div>
 			</div>

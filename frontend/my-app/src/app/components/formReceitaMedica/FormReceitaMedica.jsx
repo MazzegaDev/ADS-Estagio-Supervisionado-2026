@@ -20,6 +20,7 @@ export default function FormReceitaMedica() {
 	const [carregandoMedicamentos, setCarregandoMedicamentos] = useState(true);
 	const [carregandoPacientes, setCarregandoPacientes] = useState(true);
 	const [enviando, setEnviando] = useState(false);
+	const [concentracoes, setConcentracoes] = useState([]);
 
 	useEffect(() => {
 		async function carregarDados() {
@@ -30,6 +31,10 @@ export default function FormReceitaMedica() {
 				]);
 				setMedicamentos(Array.isArray(medicamentosResponse) ? medicamentosResponse : []);
 				setPacientes(Array.isArray(pacientesResponse) ? pacientesResponse : []);
+
+				for (const unidade of medicamentos) {
+					setConcentracoes(unidade.unidadeDeMedida);
+				}
 			} catch (error) {
 				console.log("Erro ao buscar medicamentos e pacientes", error);
 				setMedicamentos([]);
@@ -42,6 +47,7 @@ export default function FormReceitaMedica() {
 
 		carregarDados();
 	}, []);
+	console.log(concentracoes);
 
 	function alternarMedicamento(id) {
 		setMedicamentosSelecionados((atuais) => {
@@ -93,57 +99,87 @@ export default function FormReceitaMedica() {
 			return <p className="text-sm text-[#8b7b76]">Nenhum medicamento nesta categoria.</p>;
 		}
 
-		return lista.map((medicamento) => (
-			<label
-				key={medicamento.med_id}
-				className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#eadbd7] bg-white p-3 transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
-			>
-				<input
-					type="checkbox"
-					checked={medicamentosSelecionados.includes(medicamento.med_id)}
-					onChange={() => alternarMedicamento(medicamento.med_id)}
-					className="mt-0.5 h-4 w-4 accent-[#b9827d]"
-				/>
-				<span className="min-w-0 flex-1">
-					<span className="block text-sm font-semibold text-[#514743]">
-						{medicamento.med_nome}
-					</span>
-					<span className="mt-0.5 block text-xs text-[#8b7b76]">
-						{medicamento.med_principioAtivo}
-					</span>
-					{medicamentosSelecionados.includes(medicamento.med_id) && (
-						<textarea
-							aria-label={`Observação de ${medicamento.med_nome}`}
-							value={observacoes[medicamento.med_id] || ""}
-							onChange={(event) => alterarObservacao(medicamento.med_id, event.target.value)}
-							onClick={(event) => event.stopPropagation()}
-							placeholder="Observação (opcional)"
-							rows="2"
-							className="mt-3 w-full resize-y rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-sm font-normal text-[#514743] outline-none placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-						/>
-					)}
-				</span>
-				<span className="flex shrink-0 flex-col items-end gap-1 text-sm font-semibold text-[#514743]">
-					<span className="text-[11px] font-medium text-[#8b7b76] justify-center">
-						Dosagem para consumo
-					</span>
-					<span className="flex items-center gap-1">
-						<input
-							aria-label={`Dosagem de ${medicamento.med_nome}`}
-							type="number"
-							min="0"
-							step="any"
-							value={dosagens[medicamento.med_id] || ""}
-							onChange={(event) => alterarDosagem(medicamento.med_id, event.target.value)}
-							onClick={(event) => event.stopPropagation()}
-							placeholder="0"
-							className="w-20 rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-right text-sm font-normal text-[#514743] outline-none focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-						/>
-						<span>{medicamento.med_unidadeDeMedida}</span>
-					</span>
-				</span>
-			</label>
-		));
+		return lista.map((medicamento) => {
+			const selecionado = medicamentosSelecionados.includes(medicamento.med_id);
+
+			return (
+				<label
+					key={medicamento.med_id}
+					className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#eadbd7] bg-white p-3 transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
+				>
+					<input
+						type="checkbox"
+						checked={selecionado}
+						onChange={() => alternarMedicamento(medicamento.med_id)}
+						className="mt-1 h-4 w-4 shrink-0 accent-[#b9827d]"
+					/>
+					<div className="min-w-0 flex-1">
+						<div className="flex items-start justify-between gap-3">
+							<div className="min-w-0 flex-1">
+								<span className="block text-sm font-semibold text-[#514743]">
+									{medicamento.med_nome}
+									{medicamento.med_unidadeDeMedida && (
+										<span className="text-[#8b7b76]">
+											{" "}
+											- {medicamento.med_unidadeDeMedida}
+										</span>
+									)}
+								</span>
+								<span className="mt-0.5 block text-xs text-[#8b7b76]">
+									{medicamento.med_principioAtivo}
+								</span>
+							</div>
+							<div className="flex shrink-0 flex-col items-end gap-1 text-sm font-semibold text-[#514743]">
+								<span className="justify-center text-[11px] font-medium text-[#8b7b76]">
+									Quantidade por uso
+								</span>
+								<div className="flex items-center gap-1">
+									<input
+										aria-label={`Quantidade por uso ${medicamento.med_nome}`}
+										type="number"
+										min="0"
+										step="any"
+										value={dosagens[medicamento.med_id] || ""}
+										onChange={(event) =>
+											alterarDosagem(medicamento.med_id, event.target.value)
+										}
+										onClick={(event) => event.stopPropagation()}
+										placeholder="0"
+										className="w-20 rounded-md border border-[#eadbd7] bg-[#fcf0ee] px-2 py-1.5 text-right text-sm font-normal text-[#514743] outline-none focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+									/>
+									<span className="text-xs text-[#514743]">
+										{medicamento.med_unidadeDeMedida
+											?.replace(/\s*\d+(?:[.,]\d+)?\s*/g, "")
+											.trim() || "unidade"}
+									</span>
+								</div>
+							</div>
+						</div>
+
+						{selecionado && (
+							<div className="mt-3 w-full">
+								<div className="w-full  border border-[#eadbd7] bg-[#fffaf9] p-2.5 shadow-sm">
+									<label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8b7b76]">
+										Orientação de uso
+									</label>
+									<textarea
+										aria-label={`Observação de ${medicamento.med_nome}`}
+										value={observacoes[medicamento.med_id] || ""}
+										onChange={(event) =>
+											alterarObservacao(medicamento.med_id, event.target.value)
+										}
+										onClick={(event) => event.stopPropagation()}
+										placeholder="Descreva como o paciente deve administrar o consumo"
+										rows="3"
+										className="min-h-[76px] w-full resize-none rounded-md border border-[#eadbd7] bg-white px-2.5 py-2 text-sm font-normal text-[#514743] outline-none placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+									/>
+								</div>
+							</div>
+						)}
+					</div>
+				</label>
+			);
+		});
 	}
 
 	async function cadastrarReceita(event) {
@@ -215,7 +251,6 @@ export default function FormReceitaMedica() {
 							<h1 className="text-xl font-semibold text-[#514743]">
 								Cadastrar receita médica
 							</h1>
-
 						</div>
 						<button
 							type="submit"
