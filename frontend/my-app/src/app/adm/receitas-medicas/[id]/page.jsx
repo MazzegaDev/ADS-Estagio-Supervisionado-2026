@@ -39,13 +39,20 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 		setExportando(true);
 
 		try {
-			const arquivo = await apiClient.getBlob(`/receita-medica/exportar-pdf/${id}`);
-			if (!arquivo) return;
+			const respostaArquivo = await apiClient.getBlob(`/receita-medica/exportar-pdf/${id}`);
+			if (!respostaArquivo?.blob) return;
 
-			const url = URL.createObjectURL(arquivo);
+			const nomeArquivo = respostaArquivo.contentDisposition?.match(
+				/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i,
+			);
+			const nome = decodeURIComponent(
+				nomeArquivo?.[1] || nomeArquivo?.[2] || `receita-${id}.pdf`,
+			);
+
+			const url = URL.createObjectURL(respostaArquivo.blob);
 			const link = document.createElement("a");
 			link.href = url;
-			link.download = `receita-${id}.pdf`;
+			link.download = nome;
 			document.body.appendChild(link);
 			link.click();
 			link.remove();

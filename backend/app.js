@@ -16,7 +16,13 @@ import tratamentoRouter from "./routes/tratamento.route.js";
 import authRouter from "./routes/auth.route.js";
 
 const app = express();
-app.use(cors({ credentials: true, origin: "http://localhost:3000" }));
+app.use(
+	cors({
+		credentials: true,
+		origin: "http://localhost:3000",
+		exposedHeaders: ["Content-Disposition"],
+	}),
+);
 
 app.use(express.json());
 app.use(cookieParser());

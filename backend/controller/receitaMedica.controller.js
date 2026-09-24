@@ -45,7 +45,6 @@ export default class ReceitaMedicaController {
 
 			const dadosPDF = {
 				data: dadosReceita.reme_data,
-
 				paciente: pacienteEncontrado.pac_nome,
 
 				usoExterno: receita.filter((item) => item.med_id.med_tipo === "Externo"),
@@ -55,9 +54,11 @@ export default class ReceitaMedicaController {
 
 			const pdf = await gerarReceitaPDF(dadosPDF);
 
+			const nomePaciente = pacienteEncontrado.pac_nome;
+
 			res.setHeader("Content-Type", "application/pdf");
 
-			res.setHeader("Content-Disposition", `attachment; filename="receita-${id}.pdf"`);
+			res.setHeader("Content-Disposition", `attachment; filename="Receita_${nomePaciente}.pdf"`);
 
 			res.send(Buffer.from(pdf));
 
@@ -147,7 +148,9 @@ export default class ReceitaMedicaController {
 				medicamentosValidos.length !== itreme_tempoConsumo.length ||
 				medicamentosValidos.length !== observacaoValidada.length
 			) {
-				return res.status(400).json({msg: "Cada medicamento deve possuir uma dosagem, tempo de consumo e orientação de uso"});
+				return res.status(400).json({
+					msg: "Cada medicamento deve possuir uma dosagem, tempo de consumo e orientação de uso",
+				});
 			}
 
 			//Abre a transação depois de verificar se todos os dados estão validos

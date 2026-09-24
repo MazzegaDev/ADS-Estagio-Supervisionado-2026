@@ -3,24 +3,18 @@ import fs from "fs";
 import path from "path";
 
 export async function gerarReceitaPDF(receita) {
-	// Caminho do modelo PDF
 	const caminhoModeloPDF = path.join(process.cwd(), "templates", "ModeloReceita.pdf");
 
-	// Lê o PDF
 	const modeloPDF = fs.readFileSync(caminhoModeloPDF);
 
-	// Carrega o PDF
 	const pdfDoc = await PDFDocument.load(modeloPDF);
 
-	// Primeira página
 	const pagina = pdfDoc.getPages()[0];
 
-	// Fonte
 	const fonte = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
 	const tamanhoFonte = 10;
-
-	// POSIÇÕES
+	const tamanhoFonteModoUso = 9;
 
 	const posicoes = {
 		paciente: {
@@ -33,18 +27,15 @@ export async function gerarReceitaPDF(receita) {
 			y: 800,
 		},
 
-		usoExterno: {
+		inicio: {
 			x: 60,
 			y: 560,
 		},
-
-		usoInterno: {
-			x: 60,
-			y: 350,
-		},
 	};
 
+	// =========================
 	// DATA
+	// =========================
 
 	pagina.drawText(formatarData(receita.data), {
 		x: posicoes.data.x,
@@ -53,7 +44,9 @@ export async function gerarReceitaPDF(receita) {
 		font: fonte,
 	});
 
+	// =========================
 	// PACIENTE
+	// =========================
 
 	pagina.drawText(`Paciente: ${receita.paciente}`, {
 		x: posicoes.paciente.x,
@@ -62,70 +55,209 @@ export async function gerarReceitaPDF(receita) {
 		font: fonte,
 	});
 
-	// USO EXTERNO
-
-	let yExterno = posicoes.usoExterno.y;
-
-	receita.usoExterno.forEach((item, index) => {
-		pagina.drawText(`${index + 1}. ${item.med_id.med_nome} - ${item.itreme_dosagem}`, {
-			x: posicoes.usoExterno.x,
-			y: yExterno,
-			size: tamanhoFonte,
-			font: fonte,
-		});
-
-		yExterno -= 18;
-
-		pagina.drawText(`Modo de usar: ${item.med_id.med_modoDeUso}`, {
-			x: posicoes.usoExterno.x,
-			y: yExterno,
-			size: 9,
-			font: fonte,
-		});
-
-		yExterno -= 35;
-	});
-
+	// =========================
 	// USO INTERNO
+	// =========================
 
-	let yInterno = posicoes.usoInterno.y;
+	let y = posicoes.inicio.y;
 
-	receita.usoInterno.forEach((item, index) => {
-		pagina.drawText(`${index + 1}. ${item.med_id.med_nome} - ${item.itreme_dosagem}`, {
-			x: posicoes.usoInterno.x,
-			y: yInterno,
+	if (receita.usoInterno.length > 0) {
+		pagina.drawText("interno", {
+			x: 60,
+			y,
 			size: tamanhoFonte,
 			font: fonte,
 		});
 
-		yInterno -= 18;
+		y -= 25;
 
-		pagina.drawText(`Modo de usar: ${item.med_id.med_modoDeUso}`, {
-			x: posicoes.usoInterno.x,
-			y: yInterno,
-			size: 9,
+		receita.usoInterno.forEach((item, index) => {
+			y = desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanhoFonteModoUso);
+		});
+
+		y -= 15;
+	}
+
+	// =========================
+	// USO EXTERNO
+	// =========================
+
+	if (receita.usoExterno.length > 0) {
+		pagina.drawText("externo", {
+			x: 60,
+			y,
+			size: tamanhoFonte,
 			font: fonte,
 		});
 
-		yInterno -= 35;
-	});
+		y -= 25;
 
-	// GERA PDF
+		receita.usoExterno.forEach((item, index) => {
+			y = desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanhoFonteModoUso);
+		});
+	}
 
 	const pdf = await pdfDoc.save();
 
 	return pdf;
 }
+// ======================================================
+// DESENHA UM MEDICAMENTO
+// ======================================================
 
-// FORMATA DATA
+function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanhoFonteModoUso) {
+	const nomeMedicamento = item.med_id.med_nome;
+
+	// Valor + unidade
+	const quantidadePorUso = formatarQuantidadePorUso(item);
+
+	// Texto do medicamento
+	const textoMedicamento = `${index + 1}. ${nomeMedicamento}`;
+
+	// =========================
+	// MEDICAMENTO
+	// =========================
+
+	pagina.drawText(textoMedicamento, {
+		x: 60,
+		y,
+		size: tamanhoFonte,
+		font: fonte,
+	});
+
+	// =========================
+	// QUANTIDADE POR USO
+	// =========================
+
+	const larguraMedicamento = fonte.widthOfTextAtSize(textoMedicamento, tamanhoFonte);
+
+	const larguraQuantidade = fonte.widthOfTextAtSize(quantidadePorUso, tamanhoFonte);
+
+	const xQuantidade = 520 - larguraQuantidade;
+
+	// =========================
+	// PONTILHADO
+	// =========================
+
+	const xInicioPontilhado = 60 + larguraMedicamento + 8;
+
+	const espacoDisponivel = xQuantidade - xInicioPontilhado - 8;
+
+	const quantidadePontos = Math.floor(espacoDisponivel / 3);
+
+	if (quantidadePontos > 0) {
+		pagina.drawText(".".repeat(quantidadePontos), {
+			x: xInicioPontilhado,
+			y,
+			size: tamanhoFonte,
+			font: fonte,
+		});
+	}
+
+	// Quantidade
+	pagina.drawText(quantidadePorUso, {
+		x: xQuantidade,
+		y,
+		size: tamanhoFonte,
+		font: fonte,
+	});
+
+	// =========================
+	// MODO DE USAR
+	// =========================
+
+	y -= 18;
+
+	if (item.itreme_observacao) {
+		const linhas = quebrarTexto(`Modo de usar: ${item.itreme_observacao}`, 95);
+
+		linhas.forEach((linha) => {
+			pagina.drawText(linha, {
+				x: 60,
+				y,
+				size: tamanhoFonteModoUso,
+				font: fonte,
+			});
+
+			y -= 13;
+		});
+	}
+
+	// =========================
+	// PERÍODO DE USO
+	// =========================
+
+	if (item.itreme_tempoConsumo) {
+		const linhas = quebrarTexto(`Período de uso: ${item.itreme_tempoConsumo}`, 95);
+
+		linhas.forEach((linha) => {
+			pagina.drawText(linha, {
+				x: 60,
+				y,
+				size: tamanhoFonteModoUso,
+				font: fonte,
+			});
+
+			y -= 13;
+		});
+	}
+
+	// Espaçamento entre medicamentos
+	y -= 18;
+
+	return y;
+}
+// ======================================================
+// QUANTIDADE POR USO
+// ======================================================
+
+function formatarQuantidadePorUso(item) {
+	const quantidade = Number(item.itreme_dosagem);
+
+	const unidade = item.med_id.med_modoDeConsumo?.trim();
+
+	if (!unidade) {
+		return quantidade.toString();
+	}
+
+	return `${quantidade} ${unidade}`;
+}
+// ======================================================
+// QUEBRA TEXTO
+// ======================================================
+
+function quebrarTexto(texto, quantidadeCaracteres) {
+	const palavras = texto.split(" ");
+	const linhas = [];
+
+	let linhaAtual = "";
+
+	palavras.forEach((palavra) => {
+		const teste = linhaAtual ? `${linhaAtual} ${palavra}` : palavra;
+
+		if (teste.length > quantidadeCaracteres) {
+			if (linhaAtual) {
+				linhas.push(linhaAtual);
+			}
+
+			linhaAtual = palavra;
+		} else {
+			linhaAtual = teste;
+		}
+	});
+
+	if (linhaAtual) {
+		linhas.push(linhaAtual);
+	}
+
+	return linhas;
+}
 
 function formatarData(data) {
 	const dataObj = new Date(data);
 
 	const dia = String(dataObj.getDate()).padStart(2, "0");
-
 	const mes = String(dataObj.getMonth() + 1).padStart(2, "0");
-
 	const ano = dataObj.getFullYear();
 
 	return `${dia}/${mes}/${ano}`;

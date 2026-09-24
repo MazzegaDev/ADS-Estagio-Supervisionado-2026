@@ -43,7 +43,10 @@ export class ApiClient {
 		});
 
 		if (response.ok) {
-			return await response.blob();
+			return {
+				blob: await response.blob(),
+				contentDisposition: response.headers.get("Content-Disposition"),
+			};
 		}
 
 		return await this.checarResposta(response);
