@@ -15,85 +15,25 @@ export default class ReceitaMedicaRepository {
 		this.#db = new DataBase();
 	}
 
-	async consultar() {
+	//Metodos da receita
+	async consultarReceita() {
 		const sql = `SELECT
 							Receita_Medica.id AS reme_id,
 							Receita_Medica.data AS reme_data,
 							Receita_Medica.id_paciente,
 							Receita_Medica.id_atendimento,
 
-							ItensReceita.id AS itreme_id,
-							ItensReceita.dosagem,
-							ItensReceita.observacao,
-							ItensReceita.tempoConsumo,
-
-							Medicamentos.id AS med_id,
-							Medicamentos.nome,
-							Medicamentos.principioAtivo,
-							Medicamentos.modoDeConsumo,
-							Medicamentos.unidadeDeMedida,
-							Medicamentos.tipo
-
-						FROM Receita_Medica
-
-						INNER JOIN ItensReceita
-							ON Receita_Medica.id = ItensReceita.id_receita_medica
-
-						INNER JOIN Medicamentos
-							ON ItensReceita.id_medicamento = Medicamentos.id;`;
+						FROM Receita_Medica`;
 
 		let receitaMedica = [];
 
 		const rows = await this.#db.ExecutaComando(sql);
 
 		for (const row of rows) {
-			receitaMedica.push(this.toMap(row));
+			receitaMedica.push(this.toMapReceita(row));
 		}
 
 		return receitaMedica;
-	}
-
-	async listarReceitaPorId(id) {
-		const sql = ` SELECT
-							Receita_Medica.id AS reme_id,
-							Receita_Medica.data AS reme_data,
-							Receita_Medica.id_paciente,
-							Receita_Medica.id_atendimento,
-
-							ItensReceita.id AS itreme_id,
-							ItensReceita.dosagem,
-							ItensReceita.observacao,
-							ItensReceita.tempoConsumo,
-
-
-
-							Medicamentos.id AS med_id,
-							Medicamentos.nome,
-							Medicamentos.principioAtivo,
-							Medicamentos.modoDeConsumo,
-							Medicamentos.unidadeDeMedida,
-							Medicamentos.tipo
-
-						FROM Receita_Medica
-
-						INNER JOIN ItensReceita
-							ON Receita_Medica.id = ItensReceita.id_receita_medica
-
-						INNER JOIN Medicamentos
-							ON ItensReceita.id_medicamento = Medicamentos.id
-
-						WHERE Receita_Medica.id = ?`;
-		const value = [id];
-
-		let receitas = [];
-
-		const rows = await this.#db.ExecutaComando(sql, value);
-
-		for (const row of rows) {
-			receitas.push(this.toMap(row));
-		}
-
-		return receitas;
 	}
 
 	//Deve ser invocado primeiro
@@ -104,6 +44,59 @@ export default class ReceitaMedicaRepository {
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
 		return result;
+	}
+
+	async listarReceitaPorId(id) {
+		const sql = `SELECT
+							Receita_Medica.id AS reme_id,
+							Receita_Medica.data AS reme_data,
+							Receita_Medica.id_paciente,
+							Receita_Medica.id_atendimento,
+						FROM Receita_Medica
+							WHERE Receita_Medica.id = ?`;
+		const value = [id];
+		const rows = await this.#db.ExecutaComando(sql, value);
+
+		if (rows.length > 0) {
+			const row = rows[0];
+			const receita = this.toMapReceita(row);
+
+			return receita;
+		}
+
+		return null;
+	}
+
+	//Metodos itens receita
+	async obterItensDaReceita(id) {
+		const sql = `SELECT
+							ItensReceita.id AS itreme_id,
+							ItensReceita.dosagem AS itreme_dosagem,
+							ItensReceita.observacao AS itreme_Observacao,
+							ItensReceita.tempoConsumo AS itreme_tempoConsumo,
+							
+
+							Medicamentos.id AS med_id,
+							Medicamentos.nome AS med_nome,
+							Medicamentos.principioAtivo AS med_principioAtivo,
+							Medicamentos.tipo AS med_tipo,
+							Medicamentos.modoDeConsumo AS med_modoDeConsumo,
+							Medicamentos.unidadeDeMedida AS med_unidadeDeMedida
+						FROM ItensReceita
+							INNER JOIN Medicamentos
+								ON ItensReceita.id_medicamento = Medicamentos.id
+						WHERE ItensReceita.id_receita_medica = ?
+						`;
+
+		let itensReceita = [];
+		const values = [id];
+		const rows = await this.#db.ExecutaComando(sql, values);
+
+		for (const row of rows) {
+			itensReceita.push(this.toMapItensReceita(row));
+		}
+
+		return itensReceita;
 	}
 
 	async criarItensDaReceita(data) {
@@ -132,27 +125,31 @@ export default class ReceitaMedicaRepository {
 		return result;
 	}
 
-	toMap(row) {
+	toMapReceita(row) {
+		let receitaMedica = new ReceitaMedicaEntity();
+		receitaMedica.reme_id = row["reme_id"];
+		receitaMedica.reme_data = row["reme_data"];
+		receitaMedica.ate_id = row["id_atendimento"];
+		receitaMedica.pac_id = row["id_paciente"];
+
+		return receitaMedica;
+	}
+
+	toMapItensReceita(row) {
 		let itensReceita = new ItensReceitaMedicaEntity();
 
 		itensReceita.itreme_id = row["itreme_id"];
-		itensReceita.itreme_dosagem = row["dosagem"];
-		itensReceita.itreme_observacao = row["observacao"];
-		itensReceita.itreme_tempoConsumo = row["tempoConsumo"];
-
-		itensReceita.reme_id = new ReceitaMedicaEntity();
-		itensReceita.reme_id.reme_id = row["reme_id"];
-		itensReceita.reme_id.reme_data = row["reme_data"];
-		itensReceita.reme_id.ate_id = row["id_atendimento"];
-		itensReceita.reme_id.pac_id = row["id_paciente"];
+		itensReceita.itreme_dosagem = row["itreme_dosagem"];
+		itensReceita.itreme_observacao = row["itreme_observacao"];
+		itensReceita.itreme_tempoConsumo = row["itreme_tempoConsumo"];
 
 		itensReceita.med_id = new MedicamentoEntity();
 		itensReceita.med_id.med_id = row["med_id"];
-		itensReceita.med_id.med_nome = row["nome"];
-		itensReceita.med_id.med_principioAtivo = row["principioAtivo"];
-		itensReceita.med_id.med_modoDeConsumo = row["modoDeConsumo"];
-		itensReceita.med_id.med_tipo = row["tipo"];
-		itensReceita.med_id.med_unidadeDeMedida = row["unidadeDeMedida"];
+		itensReceita.med_id.med_nome = row["med_nome"];
+		itensReceita.med_id.med_principioAtivo = row["med_principioAtivo"];
+		itensReceita.med_id.med_modoDeConsumo = row["med_modoDeConsumo"];
+		itensReceita.med_id.med_tipo = row["med_tipo"];
+		itensReceita.med_id.med_unidadeDeMedida = row["med_unidadeDeMedida"];
 
 		return itensReceita;
 	}

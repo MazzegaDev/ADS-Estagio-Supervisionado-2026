@@ -254,10 +254,14 @@ export default class ReceitaMedicaController {
 				return res.status(404).json({ msg: "Receita não encontrada" });
 			}
 
+			const itens = await this.#receitaRepository.obterItensDaReceita(id);
+
+			receita.itensReceita = itens;
+
 			return res.status(200).json(receita);
 		} catch (error) {
 			console.log(error);
-			return req.status(500).json({ msg: "Erro interno" });
+			return res.status(500).json({ msg: "Erro interno" });
 		}
 	}
 
