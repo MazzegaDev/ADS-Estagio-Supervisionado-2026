@@ -44,8 +44,21 @@ export default class AuthController {
 
 			//Pegar id pelo validado e procurar o completo
 			const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
+			console.log(usuarioCompleto);
+
 			if (!usuarioCompleto) {
-				throw new AppError("Usuário não possui um profissional relacionado", 403);
+				const usuarioToken = this.#middleware.gerarToken(
+					validado.usu_id,
+					validado.usu_email,
+					validado.usu_perfil,
+					"Usuario",
+				);
+
+				res.cookie(`token`, usuarioToken, {
+					httpOnly: true,
+				});
+
+				return res.status(200).json(usuarioToken);
 			}
 
 			const usuarioToken = this.#middleware.gerarToken(
@@ -75,7 +88,7 @@ export default class AuthController {
 	}
 
 	async cadastrar(req, res) {
-		try {	
+		try {
 			//Em prod removor os dados do proficionalm
 			const { email, senha, nome, cpf, telefone, especialidade } = req.body;
 			if (!email || !email.includes("@") || !senha) {
@@ -105,8 +118,8 @@ export default class AuthController {
 				usuarioId,
 			);
 
-			if(!profissionalEntity.validar()){
-				return res.status(400).json({msg: "Dados do profissional invalido"})
+			if (!profissionalEntity.validar()) {
+				return res.status(400).json({ msg: "Dados do profissional invalido" });
 			}
 
 			await this.#proRepo.gravar(profissionalEntity);

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import toast from "react-hot-toast";
 
 // This function can be marked `async` if using `await` inside
 export function proxy(request) {
@@ -8,10 +7,9 @@ export function proxy(request) {
 
 	if (pathname.startsWith("/adm")) {
 		if (!tokenADM) {
-			return NextResponse.redirect(new URL("/login", request.url));
+			return NextResponse.redirect(new URL("/", request.url));
 		}
 	}
-
 
 	return NextResponse.next();
 }
