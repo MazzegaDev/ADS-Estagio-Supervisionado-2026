@@ -233,9 +233,9 @@ export default class ReceitaMedicaController {
 		}
 	}
 
-	async consutarReceitaCompleta(req, res) {
+	async consutarReceitas(req, res) {
 		try {
-			const receitas = await this.#receitaRepository.consultar();
+			const receitas = await this.#receitaRepository.consultarReceitas();
 
 			return res.status(200).json(receitas);
 		} catch (error) {
@@ -259,23 +259,6 @@ export default class ReceitaMedicaController {
 			receita.itensReceita = itens;
 
 			return res.status(200).json(receita);
-		} catch (error) {
-			console.log(error);
-			return res.status(500).json({ msg: "Erro interno" });
-		}
-	}
-
-	async consutarItensDaReceitaPorId(req, res) {
-		try {
-			const { id } = req.params;
-
-			const itens = await this.#receitaRepository.obterItensDaReceita(id);
-
-			if (!itens) {
-				return res.status(404).json({ msg: "itens não encontrados" });
-			}
-
-			return res.status(200).json(itens);
 		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno" });

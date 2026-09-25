@@ -16,7 +16,7 @@ export default class ReceitaMedicaRepository {
 	}
 
 	//Metodos da receita
-	async consultarReceita() {
+	async consultarReceitas() {
 		const sql = `SELECT
 							Receita_Medica.id AS reme_id,
 							Receita_Medica.data AS reme_data,

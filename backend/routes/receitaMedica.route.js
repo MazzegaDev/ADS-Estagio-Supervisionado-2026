@@ -10,8 +10,9 @@ r.post("/", m.validarToken, (req, res) => {
 	c.criarReceitaMedica(req, res);
 });
 
+//So traz os dados brutos da receita
 r.get("/", m.validarToken, (req, res) => {
-	c.consutarReceita(req, res);
+	c.consutarReceitas(req, res);
 });
 
 r.get("/exportar-pdf/:id", m.validarToken, (req, res) => {
@@ -22,8 +23,10 @@ r.delete("/:id", m.validarToken, (req, res) => {
 	c.deletar(req, res);
 });
 
+
+//Traz a relação da receita com os itens (medicamentos-receitaMedica)
 r.get("/:id", m.validarToken, (req, res) => {
-	c.consutarReceitaPorId(req, res);
+	c.consutarReceitaCompletaPorId(req, res);
 });
 
 export default r;
