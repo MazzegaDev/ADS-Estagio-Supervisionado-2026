@@ -123,6 +123,15 @@ export default class ReceitaMedicaRepository {
 		return result;
 	}
 
+	async deletar(id) {
+		const sql = "delete from Receita_Medica where id = ?";
+		const values = [id];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
 	toMap(row) {
 		let itensReceita = new ItensReceitaMedicaEntity();
 

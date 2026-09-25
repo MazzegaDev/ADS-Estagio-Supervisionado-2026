@@ -260,4 +260,25 @@ export default class ReceitaMedicaController {
 			return req.status(500).json({ msg: "Erro interno" });
 		}
 	}
+
+	async deletar(req, res) {
+		try {
+			const { id } = req.params;
+
+			const receita = await this.#receitaRepository.listarReceitaPorId(id);
+			if (!receita.length) {
+				return res.status(404).json({ msg: "Receita medica não encontrada" });
+			}
+
+			const deletar = await this.#receitaRepository.deletar(id);
+			if (!deletar) {
+				return res.status(500).json({ msg: "Não foi possivel deletar a receita medica" });
+			}
+
+			return res.status(200).json({ msg: "Receita deletada" });
+		} catch (error) {
+			console.log(error);
+			return req.status(500).json({ msg: "Erro interno" });
+		}
+	}
 }

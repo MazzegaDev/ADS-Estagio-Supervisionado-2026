@@ -18,6 +18,10 @@ r.get("/exportar-pdf/:id", m.validarToken, (req, res) => {
 	c.exportarPdf(req, res);
 });
 
+r.delete("/:id", m.validarToken, (req, res) => {
+	c.deletar(req, res);
+});
+
 r.get("/:id", m.validarToken, (req, res) => {
 	c.consutarReceitaPorId(req, res);
 });

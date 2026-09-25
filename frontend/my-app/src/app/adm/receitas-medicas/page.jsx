@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ClipboardCheck, Eye, FilePlus2 } from "lucide-react";
-import { Toaster } from "react-hot-toast";
+import { ClipboardCheck, Eye, FilePlus2, Trash2 } from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
 function agruparReceitas(itens) {
@@ -71,6 +71,18 @@ export default function ReceitasMedicasPage() {
 		carregarReceitas();
 	}, []);
 
+	async function deletarReceita(id) {
+		try {
+			const response = await apiClient.delete(`/receita-medica/${id}`);
+			if (response?.msg) {
+				setReceitas((receitasAtuais) => receitasAtuais.filter((receita) => receita.id !== id));
+				toast.success(response.msg);
+			}
+		} catch (error) {
+			console.log("Erro ao deletar receita médica", error);
+		}
+	}
+
 	return (
 		<div className="w-full">
 			<Toaster position="top-right" reverseOrder={false} />
@@ -136,13 +148,24 @@ export default function ReceitasMedicasPage() {
 											{receita.itens.length} medicamento(s)
 										</td>
 										<td className="px-5 py-4">
-											<Link
-												href={`/adm/receitas-medicas/${receita.id}`}
-												className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
-											>
-												<Eye size={15} />
-												Mostrar mais detalhes
-											</Link>
+											<div className="flex items-center gap-3">
+												<Link
+													href={`/adm/receitas-medicas/${receita.id}`}
+													className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+												>
+													<Eye size={15} />
+													Mostrar mais detalhes
+												</Link>
+												<button
+													type="button"
+													onClick={() => deletarReceita(receita.id)}
+													aria-label={`Deletar receita médica ${receita.id}`}
+													title="Deletar receita médica"
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] transition hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+												>
+													<Trash2 size={17} />
+												</button>
+											</div>
 										</td>
 									</tr>
 								))}
