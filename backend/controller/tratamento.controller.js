@@ -112,25 +112,30 @@ export default class TratamentoController {
 		}
 	}
 
-	async consultar(req, res) {
+	//Exibe o dado bruto do tratamento, sem seus relacionamentos N-N(tratamento_servico)
+	async consultarTratamentos(req, res) {
 		try {
-			const tratamentos = await this.#tRepository.consultar();
+			const tratamento = await this.#tRepository.consultarTratamento();
 
-			return res.status(200).json(tratamentos);
+			return res.status(200).json(tratamento);
 		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
 	}
 
-	async consultarPorId(req, res) {
+	async consultarTratamentoCompletoPorId(req, res) {
 		try {
 			const { id } = req.params;
 
-			const tratamento = await this.#tRepository.consultarPorId(id);
+			const tratamento = await this.#tRepository.consultarTratamentoPorId(id);
 			if (!tratamento) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
 			}
+
+			const itens = await this.#tRepository.consultarServicosDoTratamentoPorId(id);
+
+			tratamento.tratamentoServico = itens;
 
 			return res.status(200).json(tratamento);
 		} catch (error) {
