@@ -11,7 +11,7 @@ r.post("/", m.validarToken, (req, res) => {
 });
 
 //So traz os dados brutos da receita
-r.get("/", m.validarToken, (req, res) => {
+r.get("/consultarReceitas", m.validarToken, (req, res) => {
 	c.consutarReceitas(req, res);
 });
 
@@ -25,7 +25,7 @@ r.delete("/:id", m.validarToken, (req, res) => {
 
 
 //Traz a relação da receita com os itens (medicamentos-receitaMedica)
-r.get("/:id", m.validarToken, (req, res) => {
+r.get("/consultarReceitaCompleta/:id", m.validarToken, (req, res) => {
 	c.consutarReceitaCompletaPorId(req, res);
 });
 

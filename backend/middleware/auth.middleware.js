@@ -44,7 +44,7 @@ export default class AuthMiddleware {
 				}
 
 				req.usuarioLogado = usuarioSemProfissional;
-				console.log("id usuario atual " + req.usuarioLogado.usu_id.usu_id);
+				console.log("id usuario atual " + req.usuarioLogado.usu_id);
 				console.log("Usuario sem profissional");
 				return next();
 			}

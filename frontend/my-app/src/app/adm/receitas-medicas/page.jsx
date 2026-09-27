@@ -6,31 +6,6 @@ import { ClipboardCheck, Eye, FilePlus2, Trash2 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
-function agruparReceitas(itens) {
-	const receitas = new Map();
-
-	itens.forEach((item) => {
-		const receita = item.reme_id;
-		const receitaId = receita?.reme_id;
-		if (!receitaId) return;
-
-		if (!receitas.has(receitaId)) {
-			receitas.set(receitaId, {
-				id: receitaId,
-				data: receita.reme_data,
-				pacienteId: receita.pac_id,
-				atendimentoId: receita.ate_id,
-				itens: [],
-			});
-		}
-
-		const receitaAgrupada = receitas.get(receitaId);
-		receitaAgrupada.itens.push(item);
-	});
-
-	return [...receitas.values()];
-}
-
 function formatarData(data) {
 	if (!data) return "Não informada";
 
@@ -42,24 +17,13 @@ function formatarData(data) {
 
 export default function ReceitasMedicasPage() {
 	const [receitas, setReceitas] = useState([]);
-	const [pacientes, setPacientes] = useState({});
 	const [carregando, setCarregando] = useState(true);
 
 	useEffect(() => {
 		async function carregarReceitas() {
 			try {
-				const [receitasResponse, pacientesResponse] = await Promise.all([
-					apiClient.get("/receita-medica"),
-					apiClient.get("/paciente"),
-				]);
-				const pacientesPorId = Object.fromEntries(
-					(Array.isArray(pacientesResponse) ? pacientesResponse : []).map((paciente) => [
-						paciente.pac_id,
-						paciente.pac_nome,
-					]),
-				);
-				setPacientes(pacientesPorId);
-				setReceitas(Array.isArray(receitasResponse) ? agruparReceitas(receitasResponse) : []);
+				const receitasResponse = await apiClient.get("/receita-medica/consultarReceitas");
+				setReceitas(receitasResponse);
 			} catch (error) {
 				console.log("Erro ao buscar receitas médicas", error);
 				setReceitas([]);
@@ -70,7 +34,7 @@ export default function ReceitasMedicasPage() {
 
 		carregarReceitas();
 	}, []);
-
+	console.log(receitas);
 	async function deletarReceita(id) {
 		try {
 			const response = await apiClient.delete(`/receita-medica/${id}`);
@@ -124,33 +88,29 @@ export default function ReceitasMedicasPage() {
 									<th className="px-5 py-3.5">Atendimento</th>
 									<th className="px-5 py-3.5">Paciente</th>
 									<th className="px-5 py-3.5">Data</th>
-									<th className="px-5 py-3.5">Resumo</th>
 									<th className="px-5 py-3.5">Ações</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-[#eadbd7]">
 								{receitas.map((receita) => (
 									<tr
-										key={receita.id}
+										key={receita.reme_id}
 										className="bg-white text-sm transition-colors hover:bg-[#fcf0ee]"
 									>
-										<td className="px-5 py-4 text-[#8b7b76]">{receita.id}</td>
+										<td className="px-5 py-4 text-[#8b7b76]">{receita.reme_id}</td>
 										<td className="px-5 py-4 font-medium text-[#514743]">
-											{receita.atendimentoId}
+											{receita.ate_id}
 										</td>
 										<td className="px-5 py-4 text-[#514743]">
-											{pacientes[receita.pacienteId] || "Não informado"}
+											{receita.pac_id.pac_nome || "Não informado"}
 										</td>
 										<td className="px-5 py-4 text-[#6f615d]">
-											{formatarData(receita.data)}
-										</td>
-										<td className="max-w-70 px-5 py-4 text-[#6f615d]">
-											{receita.itens.length} medicamento(s)
+											{formatarData(receita.reme_data)}
 										</td>
 										<td className="px-5 py-4">
 											<div className="flex items-center gap-3">
 												<Link
-													href={`/adm/receitas-medicas/${receita.id}`}
+													href={`/adm/receitas-medicas/${receita.reme_id}`}
 													className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
 												>
 													<Eye size={15} />
@@ -158,8 +118,8 @@ export default function ReceitasMedicasPage() {
 												</Link>
 												<button
 													type="button"
-													onClick={() => deletarReceita(receita.id)}
-													aria-label={`Deletar receita médica ${receita.id}`}
+													onClick={() => deletarReceita(receita.reme_id)}
+													aria-label={`Deletar receita médica ${receita.reme_id}`}
 													title="Deletar receita médica"
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] transition hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
 												>

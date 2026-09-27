@@ -3,6 +3,7 @@ import ItensReceitaMedicaEntity from "../entities/itensReceitaMedica.entity.js";
 import MedicamentoEntity from "../entities/medicamento.entity.js";
 
 import DataBase from "../database/db.js";
+import PacienteEntity from "../entities/paciente.entity.js";
 
 export default class ReceitaMedicaRepository {
 	#db;
@@ -20,14 +21,19 @@ export default class ReceitaMedicaRepository {
 		const sql = `SELECT
 							Receita_Medica.id AS reme_id,
 							Receita_Medica.data AS reme_data,
-							Receita_Medica.id_paciente,
-							Receita_Medica.id_atendimento,
+							Receita_Medica.id_atendimento AS id_atendimento,
 
-						FROM Receita_Medica`;
+							paciente.id AS pac_id,
+							paciente.nome AS pac_nome
+						FROM Receita_Medica
+						
+						INNER JOIN paciente
+						ON Receita_Medica.id_paciente = paciente.id`;
 
 		let receitaMedica = [];
 
 		const rows = await this.#db.ExecutaComando(sql);
+		console.log("ROWS Receita:", rows);
 
 		for (const row of rows) {
 			receitaMedica.push(this.toMapReceita(row));
@@ -51,7 +57,7 @@ export default class ReceitaMedicaRepository {
 							Receita_Medica.id AS reme_id,
 							Receita_Medica.data AS reme_data,
 							Receita_Medica.id_paciente,
-							Receita_Medica.id_atendimento,
+							Receita_Medica.id_atendimento
 						FROM Receita_Medica
 							WHERE Receita_Medica.id = ?`;
 		const value = [id];
@@ -82,6 +88,7 @@ export default class ReceitaMedicaRepository {
 							Medicamentos.tipo AS med_tipo,
 							Medicamentos.modoDeConsumo AS med_modoDeConsumo,
 							Medicamentos.unidadeDeMedida AS med_unidadeDeMedida
+
 						FROM ItensReceita
 							INNER JOIN Medicamentos
 								ON ItensReceita.id_medicamento = Medicamentos.id
@@ -91,6 +98,7 @@ export default class ReceitaMedicaRepository {
 		let itensReceita = [];
 		const values = [id];
 		const rows = await this.#db.ExecutaComando(sql, values);
+		console.log("ROWS ItensReceita:", rows);
 
 		for (const row of rows) {
 			itensReceita.push(this.toMapItensReceita(row));
@@ -130,8 +138,10 @@ export default class ReceitaMedicaRepository {
 		receitaMedica.reme_id = row["reme_id"];
 		receitaMedica.reme_data = row["reme_data"];
 		receitaMedica.ate_id = row["id_atendimento"];
-		receitaMedica.pac_id = row["id_paciente"];
 
+		receitaMedica.pac_id = new PacienteEntity();
+		receitaMedica.pac_id.pac_id = row["pac_id"];
+		receitaMedica.pac_id.pac_nome = row["pac_nome"];
 		return receitaMedica;
 	}
 

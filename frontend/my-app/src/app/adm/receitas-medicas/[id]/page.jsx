@@ -68,7 +68,7 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 		async function carregarReceita() {
 			try {
 				const [receitaResponse, pacientesResponse] = await Promise.all([
-					apiClient.get(`/receita-medica/${id}`),
+					apiClient.get(`/consultarReceitaCompleta/${id}`),
 					apiClient.get("/paciente"),
 				]);
 				const itens = Array.isArray(receitaResponse) ? receitaResponse : [];
