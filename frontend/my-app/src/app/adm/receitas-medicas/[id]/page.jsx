@@ -67,23 +67,40 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 	useEffect(() => {
 		async function carregarReceita() {
 			try {
-				const [receitaResponse, pacientesResponse] = await Promise.all([
-					apiClient.get(`/consultarReceitaCompleta/${id}`),
+				const [receitaResponse, pacientesResponse, receitasResponse] = await Promise.all([
+					apiClient.get(`/receita-medica/consultarReceitaCompleta/${id}`),
 					apiClient.get("/paciente"),
+					apiClient.get("/receita-medica/consultarReceitas"),
 				]);
-				const itens = Array.isArray(receitaResponse) ? receitaResponse : [];
-				const dadosReceita = itens[0]?.reme_id;
+				const dadosReceita = receitaResponse?.receita ?? receitaResponse;
+				const itens = Array.isArray(receitaResponse?.itens)
+					? receitaResponse.itens
+					: Array.isArray(dadosReceita?.itensReceita)
+						? dadosReceita.itensReceita
+						: [];
+				const receitaListada = (Array.isArray(receitasResponse) ? receitasResponse : []).find(
+					(item) => String(item.reme_id) === String(id),
+				);
+				const pacienteId =
+					typeof dadosReceita?.pac_id === "object"
+						? dadosReceita.pac_id?.pac_id
+						: dadosReceita?.pac_id;
 				const paciente = (Array.isArray(pacientesResponse) ? pacientesResponse : []).find(
-					(item) => item.pac_id === dadosReceita?.pac_id,
+					(item) => String(item.pac_id) === String(pacienteId),
 				);
 
-				if (!dadosReceita || !itens.length) {
+				if (!dadosReceita) {
 					setErro(true);
 					return;
 				}
 
 				setReceita({ ...dadosReceita, itens });
-				setPacienteNome(paciente?.pac_nome || "Não informado");
+				setPacienteNome(
+					dadosReceita?.pac_id?.pac_nome ||
+						receitaListada?.pac_id?.pac_nome ||
+						paciente?.pac_nome ||
+						"Não informado",
+				);
 			} catch (error) {
 				console.log("Erro ao buscar detalhes da receita médica", error);
 				setErro(true);
@@ -206,7 +223,6 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
 												{item.itreme_observacao}
 											</td>
-											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]"></td>
 										</tr>
 									))}
 								</tbody>

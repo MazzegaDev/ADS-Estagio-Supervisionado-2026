@@ -78,7 +78,7 @@ export default class ReceitaMedicaRepository {
 		const sql = `SELECT
 							ItensReceita.id AS itreme_id,
 							ItensReceita.dosagem AS itreme_dosagem,
-							ItensReceita.observacao AS itreme_Observacao,
+							ItensReceita.observacao AS itreme_observacao,
 							ItensReceita.tempoConsumo AS itreme_tempoConsumo,
 							
 

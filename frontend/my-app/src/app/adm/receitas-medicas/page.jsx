@@ -20,25 +20,26 @@ export default function ReceitasMedicasPage() {
 	const [carregando, setCarregando] = useState(true);
 
 	useEffect(() => {
-		async function carregarReceitas() {
-			try {
-				const receitasResponse = await apiClient.get("/receita-medica/consultarReceitas");
-				setReceitas(receitasResponse);
-			} catch (error) {
-				console.log("Erro ao buscar receitas médicas", error);
-				setReceitas([]);
-			} finally {
-				setCarregando(false);
-			}
-		}
-
 		carregarReceitas();
 	}, []);
-	console.log(receitas);
+
+	async function carregarReceitas() {
+		try {
+			const receitasResponse = await apiClient.get("/receita-medica/consultarReceitas");
+			setReceitas(receitasResponse);
+		} catch (error) {
+			console.log("Erro ao buscar receitas médicas", error);
+			setReceitas([]);
+		} finally {
+			setCarregando(false);
+		}
+	}
+
 	async function deletarReceita(id) {
 		try {
 			const response = await apiClient.delete(`/receita-medica/${id}`);
 			if (response?.msg) {
+				await carregarReceitas();
 				setReceitas((receitasAtuais) => receitasAtuais.filter((receita) => receita.id !== id));
 				toast.success(response.msg);
 			}
