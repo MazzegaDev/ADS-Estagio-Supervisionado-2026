@@ -380,6 +380,7 @@ export default class ReceitaMedicaController {
 			return res.status(200).json({ msg: "Itens da receita medica alterados com sucesso!" });
 		} catch (error) {
 			console.log(error);
+			await banco.Rollback();
 			return res.status(500).json({ msg: "Erro interno" });
 		}
 	}
