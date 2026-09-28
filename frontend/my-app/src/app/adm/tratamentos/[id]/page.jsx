@@ -15,28 +15,15 @@ export default function TratamentoDetalhesPage({ params }) {
 			try {
 				const response = await apiClient.get(`/tratamento/${id}`);
 
-				if (response) {
-					const tratamentoBase = Array.isArray(response) ? response[0] : response;
-					const servicos = Array.isArray(response)
-						? response.map((item) => ({
+				if (response?.tratamento) {
+					const servicos = Array.isArray(response.itens)
+						? response.itens.map((item) => ({
 								servico: item.serv_id,
 								valorUnitario: item.traServ_valorUnitario,
 							}))
-						: Array.isArray(response.servicos)
-							? response.servicos.map((item) => ({
-									servico: item.serv_id || item,
-									valorUnitario: item.traServ_valorUnitario,
-								}))
-							: response.serv_id
-								? [
-										{
-											servico: response.serv_id,
-											valorUnitario: response.traServ_valorUnitario,
-										},
-									]
-								: [];
+						: [];
 
-					setTratamento({ ...tratamentoBase, servicos });
+					setTratamento({ ...response.tratamento, servicos });
 				}
 			} catch (error) {
 				console.log("Erro ao buscar tratamento", error);
@@ -59,7 +46,7 @@ export default function TratamentoDetalhesPage({ params }) {
 
 	const servicos = tratamento.servicos || [];
 
-	const paciente = tratamento.tra_id?.pac_id;
+	const paciente = tratamento.pac_id;
 
 	return (
 		<div className="h-full w-full p-4 sm:p-6">
@@ -96,7 +83,7 @@ export default function TratamentoDetalhesPage({ params }) {
 								</span>
 
 								<span className="text-[15px] font-medium text-[#514743]">
-									{tratamento.tra_id?.tra_nome || "-"}
+									{tratamento.tra_nome || "-"}
 								</span>
 							</div>
 
@@ -106,7 +93,7 @@ export default function TratamentoDetalhesPage({ params }) {
 								</span>
 
 								<span className="text-[15px] font-medium text-[#514743]">
-									{tratamento.tra_id?.tra_quantidadeSessoes ?? "-"}
+									{tratamento.tra_quantidadeSessoes ?? "-"}
 								</span>
 							</div>
 
@@ -116,8 +103,8 @@ export default function TratamentoDetalhesPage({ params }) {
 								</span>
 
 								<span className="text-[15px] font-medium text-[#514743]">
-									{tratamento.tra_id?.tra_valorTotal != null
-										? `R$ ${Number(tratamento.tra_id.tra_valorTotal)
+									{tratamento.tra_valorTotal != null
+										? `R$ ${Number(tratamento.tra_valorTotal)
 												.toFixed(2)
 												.replace(".", ",")}`
 										: "-"}

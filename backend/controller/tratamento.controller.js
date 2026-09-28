@@ -13,6 +13,7 @@ export default class TratamentoController {
 	#pRepository;
 	#sRepository;
 	#log;
+
 	constructor() {
 		this.#tRepository = new TratamentoRepository();
 		this.#pRepository = new PacienteRepository();
@@ -135,16 +136,14 @@ export default class TratamentoController {
 
 			const itens = await this.#tRepository.consultarServicosDoTratamentoPorId(id);
 
-			tratamento.tratamentoServico = itens;
-
-			return res.status(200).json(tratamento);
+			return res.status(200).json({ tratamento, itens });
 		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
 	}
 
-	/*async atualizar(req, res) {
+	async atualizar(req, res) {
 		let banco = new Database();
 		try {
 			const { traServ_id, tra_id, tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
@@ -233,13 +232,13 @@ export default class TratamentoController {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
-	}*/
+	}
 
 	async deletar(req, res) {
 		try {
 			const { id } = req.params;
 
-			const tratamentoEncontrado = await this.#tRepository.consultarPorId(id);
+			const tratamentoEncontrado = await this.#tRepository.consultarTratamentoPorId(id);
 			if (!tratamentoEncontrado) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
 			}
