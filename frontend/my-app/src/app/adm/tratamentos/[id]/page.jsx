@@ -160,8 +160,6 @@ export default function TratamentoDetalhesPage({ params }) {
 															.replace(".", ",")}`
 													: "-"}
 											</span>
-
-
 										</div>
 									))}
 								</div>

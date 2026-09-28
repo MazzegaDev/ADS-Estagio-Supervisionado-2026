@@ -256,7 +256,128 @@ export default class ReceitaMedicaController {
 
 			const itens = await this.#receitaRepository.obterItensDaReceita(id);
 
-			return res.status(200).json({receita, itens});
+			return res.status(200).json({ receita, itens });
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno" });
+		}
+	}
+
+	async alterarItensReceita(req, res) {
+		let banco = new DataBase();
+		try {
+			const { reme_id, itreme_dosagem, itreme_tempoConsumo, itreme_observacao, med_id, id } =
+				req.body;
+
+			//Validando itensReceita
+			if (!Array.isArray(itreme_dosagem) || itreme_dosagem === 0) {
+				return res.status(400).json({ msg: "Informe pelo menos a dosagem de um medicamento" });
+			}
+
+			if (!Array.isArray(med_id) || med_id.length === 0) {
+				return res.status(400).json({
+					msg: "Informe pelo menos um medicamento.",
+				});
+			}
+
+			if (!Array.isArray(itreme_tempoConsumo) || itreme_tempoConsumo.length === 0) {
+				return res.status(400).json({
+					msg: "Informe pelo menos um tempo de consumo.",
+				});
+			}
+
+			//Valida cada elemento no array da dosagem
+			let dosagemValidada = [];
+			for (const dos of itreme_dosagem) {
+				if (dos <= 0) {
+					return res.status(400).json({ msg: "A dosagem não pode ser menos que 0" });
+				}
+
+				dosagemValidada.push(dos);
+			}
+
+			let medicamentosValidos = [];
+			for (const med of med_id) {
+				const medicamentoEncontrado = await this.#medRepository.obter(med);
+				if (!medicamentoEncontrado) {
+					return res.status(404).json({ msg: "Medicamento não encontrado" });
+				}
+
+				medicamentosValidos.push(med);
+			}
+
+			let observacaoValidada = [];
+			for (const observacao of itreme_observacao) {
+				if (!observacao) {
+					return res
+						.status(400)
+						.json({ msg: "Informe uma orientação de consumo para o medicamento" });
+				}
+				observacaoValidada.push(observacao);
+			}
+
+			//Verificar se o array de dosagem bate com o array de medicamentos e de tempo consumo
+			if (
+				medicamentosValidos.length !== dosagemValidada.length ||
+				medicamentosValidos.length !== itreme_tempoConsumo.length ||
+				medicamentosValidos.length !== observacaoValidada.length
+			) {
+				return res.status(400).json({
+					msg: "Cada medicamento deve possuir uma dosagem, tempo de consumo e orientação de uso",
+				});
+			}
+
+			await banco.AbreTransacao();
+
+			const itensReceitaMedicaEncontrada =
+				await this.#receitaRepository.obterItensDaReceita(reme_id);
+			for (const itenReceitaMedica of itensReceitaMedicaEncontrada) {
+				const itensDeletado = await this.#receitaRepository.deletarItensReceita(
+					itenReceitaMedica.itreme_id,
+				);
+				if (!itensDeletado) {
+					throw new Error("Não foi possivel deletar os itens antigos");
+				}
+			}
+
+			//Percorre ao array de medicamentos
+			for (let i = 0; i < medicamentosValidos.length; i++) {
+				//Cria um "DTO" que a acada iteração o med_id e sua dosagem mudam
+				const dataItensReceita = {
+					itreme_dosagem: dosagemValidada[i],
+					itreme_observacao: observacaoValidada[i],
+					itreme_tempoConsumo: itreme_tempoConsumo[i],
+					reme_id,
+					med_id: medicamentosValidos[i],
+				};
+
+				const itensReceita = new ItensReceitaMedicaEntity(
+					0,
+					dataItensReceita.itreme_dosagem,
+					dataItensReceita.itreme_observacao,
+					dataItensReceita.itreme_tempoConsumo,
+					dataItensReceita.reme_id,
+					dataItensReceita.med_id,
+				);
+				//Cadastra todos os medicamentos, cada um em sua iteração
+				let itensReceitaMedica =
+					await this.#receitaRepository.criarItensDaReceita(itensReceita);
+
+				if (!itensReceitaMedica) {
+					throw new Error("Não foi possível criar os itens da receita médica.");
+				}
+			}
+			await banco.Commit();
+
+			this.#log.gerarLog(
+				req.usuarioLogado.usu_id,
+				"ALTERAR",
+				"ITENS DA RECEITA MEDICA",
+				id,
+				"Uma novo receita medica foi teve seus itens alterados no sistema",
+			);
+
+			return res.status(200).json({ msg: "Itens da receita medica alterados com sucesso!" });
 		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno" });

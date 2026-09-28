@@ -112,10 +112,9 @@ export default function ReceitasMedicasPage() {
 											<div className="flex items-center gap-3">
 												<Link
 													href={`/adm/receitas-medicas/${receita.reme_id}`}
-													className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#b9827d] hover:bg-[#fcf0ee] hover:text-[#b9827d]"
 												>
-													<Eye size={15} />
-													Mostrar mais detalhes
+													<Eye size={17} />
 												</Link>
 												<button
 													type="button"

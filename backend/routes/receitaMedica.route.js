@@ -23,6 +23,9 @@ r.delete("/:id", m.validarToken, (req, res) => {
 	c.deletar(req, res);
 });
 
+r.put("/", m.validarToken, (req, res) => {
+	c.alterarItensReceita(req, res);
+});
 
 //Traz a relação da receita com os itens (medicamentos-receitaMedica)
 r.get("/consultarReceitaCompleta/:id", m.validarToken, (req, res) => {

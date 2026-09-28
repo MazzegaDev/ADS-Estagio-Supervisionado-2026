@@ -133,6 +133,64 @@ export default class ReceitaMedicaRepository {
 		return result;
 	}
 
+	async alterarItensReceita(data) {
+		const sql = `UPDATE ItensReceita (dosagem, observacao, tempoConsumo id_medicamento, id) set dosagem = ?, observacao = ?, tempoConsumo = ?, id_medicamento = ? where id = ?`;
+		const values = [
+			data.itreme_dosagem,
+			data.itreme_observacao,
+			data.itreme_tempoConsumo,
+			data.med_id,
+			data.id,
+		];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
+	async deletarItensReceita(id) {
+		const sql = `DELETE FROM ItensReceita where id = ?`;
+		const values = [id];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
+	async obterItenReceita(id) {
+		const sql = `SELECT
+							ItensReceita.id AS itreme_id,
+							ItensReceita.dosagem AS itreme_dosagem,
+							ItensReceita.observacao AS itreme_observacao,
+							ItensReceita.tempoConsumo AS itreme_tempoConsumo,
+							
+
+							Medicamentos.id AS med_id,
+							Medicamentos.nome AS med_nome,
+							Medicamentos.principioAtivo AS med_principioAtivo,
+							Medicamentos.tipo AS med_tipo,
+							Medicamentos.modoDeConsumo AS med_modoDeConsumo,
+							Medicamentos.unidadeDeMedida AS med_unidadeDeMedida
+
+						FROM ItensReceita
+							INNER JOIN Medicamentos
+								ON ItensReceita.id_medicamento = Medicamentos.id
+						WHERE ItensReceita.id = ?
+						`;
+		const values = [id];
+
+		const rows = await this.#db.ExecutaComando(sql, values);
+
+		if (rows.length > 0) {
+			const row = rows[0];
+			const itenReceita = this.toMapItensReceita(row);
+
+			return itenReceita;
+		}
+
+		return null;
+	}
+
 	toMapReceita(row) {
 		let receitaMedica = new ReceitaMedicaEntity();
 		receitaMedica.reme_id = row["reme_id"];

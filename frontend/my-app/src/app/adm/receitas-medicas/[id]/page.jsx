@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { ArrowLeft, ClipboardCheck, Download, Pill } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, Pencil, Pill } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
 
 function formatarData(data) {
@@ -147,6 +147,15 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 					Voltar para receitas
 				</Link>
 				<div className="flex flex-wrap items-center gap-4">
+					<Link
+						href={`/adm/receitas-medicas/alterar/${id}`}
+						aria-label="Alterar itens da receita médica"
+						title="Alterar itens da receita médica"
+						className="inline-flex items-center gap-2 rounded-lg border border-[#d8a6a1] px-4 py-2.5 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fcf0ee] hover:text-[#514743]"
+					>
+						<Pencil size={17} />
+						Alterar itens
+					</Link>
 					<button
 						type="button"
 						onClick={exportarPdf}
