@@ -214,7 +214,7 @@ function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanh
 function formatarQuantidadePorUso(item) {
 	const quantidade = Number(item.itreme_dosagem);
 
-	const unidade = item.med_id.med_modoDeConsumo?.trim();
+	const unidade = item.med_id.med_unidadeDeMedida?.trim();
 
 	if (!unidade) {
 		return quantidade.toString();

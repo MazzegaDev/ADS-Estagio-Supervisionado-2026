@@ -56,10 +56,13 @@ export default class ReceitaMedicaRepository {
 		const sql = `SELECT
 							Receita_Medica.id AS reme_id,
 							Receita_Medica.data AS reme_data,
-							Receita_Medica.id_paciente,
-							Receita_Medica.id_atendimento
+							Receita_Medica.id_atendimento AS id_atendimento,
+							paciente.id AS pac_id,
+							paciente.nome AS pac_nome
 						FROM Receita_Medica
-							WHERE Receita_Medica.id = ?`;
+						INNER JOIN paciente
+							ON Receita_Medica.id_paciente = paciente.id
+						WHERE Receita_Medica.id = ?`;
 		const value = [id];
 		const rows = await this.#db.ExecutaComando(sql, value);
 

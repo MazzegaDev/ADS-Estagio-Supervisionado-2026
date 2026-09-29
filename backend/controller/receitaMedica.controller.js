@@ -23,29 +23,25 @@ export default class ReceitaMedicaController {
 		try {
 			const { id } = req.params;
 
-			const receita = await this.#receitaRepository.listarReceitaPorId(id);
+			const dadosReceita = await this.#receitaRepository.listarReceitaPorId(id);
 
-			if (!receita || receita.length === 0) {
+			if (!dadosReceita) {
 				return res.status(404).json({
 					msg: "Receita não encontrada",
 				});
 			}
 
-			// Todos os itens pertencem à mesma receita
-			const dadosReceita = receita[0].reme_id;
+			const receita = await this.#receitaRepository.obterItensDaReceita(id);
 
-			// Busca o paciente
-			const pacienteEncontrado = await this.#pacRepository.obter(dadosReceita.pac_id);
-
-			if (!pacienteEncontrado) {
+			if (!receita || receita.length === 0) {
 				return res.status(404).json({
-					msg: "Paciente não encontrado",
+					msg: "Itens da receita não encontrados",
 				});
 			}
 
 			const dadosPDF = {
 				data: dadosReceita.reme_data,
-				paciente: pacienteEncontrado.pac_nome,
+				paciente: dadosReceita.pac_id.pac_nome,
 
 				usoExterno: receita.filter((item) => item.med_id.med_tipo === "Externo"),
 
@@ -54,7 +50,7 @@ export default class ReceitaMedicaController {
 
 			const pdf = await gerarReceitaPDF(dadosPDF);
 
-			const nomePaciente = pacienteEncontrado.pac_nome;
+			const nomePaciente = dadosReceita.pac_id.pac_nome;
 
 			res.setHeader("Content-Type", "application/pdf");
 
