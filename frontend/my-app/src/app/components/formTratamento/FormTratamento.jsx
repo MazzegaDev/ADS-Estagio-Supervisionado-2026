@@ -28,14 +28,14 @@ export default function FormTratamento({ tratamento }) {
 
 	useEffect(() => {
 		if (tratamento && pacientes.length > 0 && servicos.length > 0) {
-			nomeRef.current.value = tratamento.tra_id?.tra_nome || tratamento.nome || "";
+			nomeRef.current.value = tratamento.tra_nome || tratamento.nome || "";
 			qtdSessoesRef.current.value =
-				tratamento.tra_id?.tra_quantidadeSessoes || tratamento.quantidadeSessoes || "";
+				tratamento.tra_quantidadeSessoes ?? tratamento.quantidadeSessoes ?? "";
 
-			if (tratamento.pac_id?.pac_id) {
-				pacienteRef.current.value = tratamento.pac_id.pac_id;
-			} else if (tratamento.id_paciente) {
-				pacienteRef.current.value = tratamento.id_paciente;
+			const pacienteId =
+				tratamento.pac_id?.pac_id ?? tratamento.pac_id ?? tratamento.id_paciente;
+			if (pacienteId != null) {
+				pacienteRef.current.value = pacienteId;
 			}
 
 			// In case the backend returns an array of services for this treatment or we need to extract from multiple rows
@@ -136,7 +136,7 @@ export default function FormTratamento({ tratamento }) {
 
 	async function alterarTratamento(event) {
 		event.preventDefault();
-		const dados = { tra_id: tratamento.tra_id?.tra_id || tratamento.id, ...obterDados() };
+		const dados = { tra_id: tratamento.tra_id ?? tratamento.id, ...obterDados() };
 		if (!validarDados(dados)) return;
 
 		try {

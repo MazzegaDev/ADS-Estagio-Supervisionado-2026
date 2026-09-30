@@ -147,9 +147,7 @@ export default class TratamentoController {
 		let banco = new Database();
 		try {
 			const { traServ_id, tra_id, tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
-			console.log("id req");
-			console.log(tra_id);
-			const tratamentoEncontrado = await this.#tRepository.consultarPorId(tra_id);
+			const tratamentoEncontrado = await this.#tRepository.consultarTratamentoPorId(tra_id);
 			if (!tratamentoEncontrado) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
 			}
@@ -190,8 +188,6 @@ export default class TratamentoController {
 			await banco.AbreTransacao();
 			// primeiro criar o tratamento
 
-			//const tratamentoUnico = tratamentoEncontrado.find(x => x.tra_id == tra_id);
-
 			let tratamentoEntity = new TratamentoEntity(
 				tra_id,
 				tra_nome,
@@ -204,22 +200,28 @@ export default class TratamentoController {
 			if (!tratamento) {
 				throw new Error("Não foi possivel atualizar os dados do tratamento");
 			}
+
+			const deletado = await this.#tRepository.deletarTratamentoServico(tra_id);
+			if (!deletado) {
+				throw new Error("Erro ao deletar servicos antigos");
+			}
+
 			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
 			for (const servicos of servicosValidados) {
 				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
 
-				const valorUni = servicoEncontrado.serv_valor;
-				console.log(valorUni);
-				const tratamentoServicoEntity = new TratamentoServicoEntity();
-				for (const tratamentoServ of traServ_id) {
-					tratamentoServicoEntity.traServ_id = tratamentoServ;
-					tratamentoServicoEntity.tra_id = tra_id;
-					tratamentoServicoEntity.serv_id = servicos;
-					tratamentoServicoEntity.tra_valorUnitario = valorUni;
-				}
+				const traServ_valorUnitario = servicoEncontrado.serv_valor;
+				console.log(traServ_valorUnitario);
+
+				const tratamentoServicoEntity = new TratamentoServicoEntity(
+					0,
+					tra_id,
+					servicos,
+					traServ_valorUnitario,
+				);
 
 				const tratamentoServico =
-					await this.#tRepository.atualizarTratamentoServico(tratamentoServicoEntity);
+					await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
 				if (!tratamentoServico) {
 					throw new Error("Não foi possivel alterar os serviços desse tratamento");
 				}

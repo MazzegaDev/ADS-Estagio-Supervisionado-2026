@@ -49,7 +49,6 @@ export default class TratamentoRepository {
 		let tratamentos = [];
 
 		const rows = await this.#db.ExecutaComando(sql);
-		console.log("ROWS:", rows);
 
 		for (const row of rows) {
 			tratamentos.push(this.toMapTratamento(row));
@@ -110,7 +109,7 @@ export default class TratamentoRepository {
 
 		const values = [id];
 		const rows = await this.#db.ExecutaComando(sql, values);
-
+		console.log("ROWS:", rows)
 		let servicosDoTratamento = [];
 
 		for (const row of rows) {
@@ -169,6 +168,16 @@ export default class TratamentoRepository {
 
 	async deletar(id) {
 		const sql = "DELETE FROM Tratamento WHERE id = ?";
+
+		const values = [id];
+
+		const result = await this.#db.ExecutaComando(sql, values);
+
+		return result;
+	}
+
+	async deletarTratamentoServico(id) {
+		const sql = "DELETE FROM tratamento_servico WHERE id_tratamento = ?";
 
 		const values = [id];
 
