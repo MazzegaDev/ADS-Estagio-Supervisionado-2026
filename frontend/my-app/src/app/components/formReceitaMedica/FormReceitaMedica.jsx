@@ -146,7 +146,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0 flex-1">
 								<span className="block text-sm font-semibold text-[#514743]">
-									{medicamento.med_nome}
+									{medicamento.med_principioAtivo}
 									{medicamento.med_unidadeDeMedida && (
 										<span className="text-[#8b7b76]">
 											{" "}
@@ -164,7 +164,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 								</span>
 								<div className="flex items-center gap-1">
 									<input
-										aria-label={`Quantidade por uso ${medicamento.med_nome}`}
+										aria-label={`Quantidade por uso ${medicamento.med_principioAtivo}`}
 										type="number"
 										min="0"
 										step="any"
@@ -192,7 +192,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 										Tempo de consumo
 									</label>
 									<input
-										aria-label={`Tempo de consumo de ${medicamento.med_nome}`}
+										aria-label={`Tempo de consumo de ${medicamento.med_principioAtivo}`}
 										type="text"
 										required
 										value={temposConsumo[medicamento.med_id] || ""}
@@ -207,7 +207,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 										Orientação de uso
 									</label>
 									<textarea
-										aria-label={`Observação de ${medicamento.med_nome}`}
+										aria-label={`Observação de ${medicamento.med_principioAtivo}`}
 										required
 										value={observacoes[medicamento.med_id] || ""}
 										onChange={(event) =>

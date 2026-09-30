@@ -106,7 +106,7 @@ export async function gerarReceitaPDF(receita) {
 // ======================================================
 
 function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanhoFonteModoUso) {
-	const nomeMedicamento = item.med_id.med_nome;
+	const nomeMedicamento = item.med_id.med_principioAtivo;
 
 	// Valor + unidade
 	const quantidadePorUso = formatarQuantidadePorUso(item);

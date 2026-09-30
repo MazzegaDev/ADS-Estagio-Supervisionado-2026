@@ -2,22 +2,13 @@ import Base from "./base.entity.js";
 
 export default class MedicamentoEntity extends Base {
 	#med_id;
-	#med_nome;
 	#med_principioAtivo;
 	#med_tipo; // ENUM("Interno", "Externo")
 	#med_modoDeConsumo; //ENUM("Capsula", "Gotas", "Injetavel", "Comprimido", "Pomada", "Creme")
 	#med_unidadeDeMedida;
-	constructor(
-		med_id,
-		med_nome,
-		med_principioAtivo,
-		med_tipo,
-		med_modoDeConsumo,
-		med_unidadeDeMedida,
-	) {
+	constructor(med_id, med_principioAtivo, med_tipo, med_modoDeConsumo, med_unidadeDeMedida) {
 		super();
 		this.#med_id = med_id;
-		this.#med_nome = med_nome;
 		this.#med_principioAtivo = med_principioAtivo;
 		this.#med_tipo = med_tipo;
 		this.#med_modoDeConsumo = med_modoDeConsumo;
@@ -36,13 +27,6 @@ export default class MedicamentoEntity extends Base {
 	}
 	set med_tipo(med_tipo) {
 		this.#med_tipo = med_tipo;
-	}
-
-	get med_nome() {
-		return this.#med_nome;
-	}
-	set med_nome(med_nome) {
-		this.#med_nome = med_nome;
 	}
 
 	get med_principioAtivo() {
@@ -71,7 +55,6 @@ export default class MedicamentoEntity extends Base {
 	static toMap(row) {
 		return new MedicamentoEntity(
 			row["id"],
-			row["nome"],
 			row["principioAtivo"],
 			row["tipo"],
 			row["modoDeConsumo"],
@@ -81,8 +64,6 @@ export default class MedicamentoEntity extends Base {
 
 	validar() {
 		return (
-			typeof this.#med_nome === "string" &&
-			this.#med_nome.length > 0 &&
 			typeof this.#med_modoDeConsumo === "string" &&
 			this.#med_modoDeConsumo.length > 0 &&
 			typeof this.#med_unidadeDeMedida === "string" &&

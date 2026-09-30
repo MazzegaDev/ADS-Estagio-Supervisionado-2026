@@ -45,7 +45,6 @@ CREATE TABLE Insumos (
 
 CREATE TABLE Medicamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
     principioAtivo VARCHAR(100) NOT NULL,
 	tipo ENUM("Interno", "Externo") NOT NULL,  -- Enums são passados como string (nesse caso),
     modoDeConsumo ENUM("Capsula", "Gotas", "Injetavel", "Comprimido", "Pomada", "Creme"),

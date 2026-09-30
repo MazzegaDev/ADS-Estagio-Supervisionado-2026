@@ -213,7 +213,7 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 											<td className="px-4 py-4 font-semibold text-[#514743]">
 												<div className="flex items-center gap-2">
 													<Pill size={16} className="shrink-0 text-[#b89555]" />
-													{item.med_id?.med_nome} -
+													{item.med_id?.med_principioAtivo} -
 													<span className="text-[#8b7b76]">
 														{item.med_id?.med_unidadeDeMedida}
 													</span>

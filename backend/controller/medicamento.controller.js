@@ -13,7 +13,6 @@ export default class MedicamentoController {
 			const body = req.body;
 			const entidade = new MedicamentoEntity(
 				0,
-				body.med_nome,
 				body.med_principioAtivo,
 				body.med_tipo,
 				body.med_modoDeConsumo,
@@ -61,7 +60,6 @@ export default class MedicamentoController {
 			const body = req.body;
 			const entidade = new MedicamentoEntity(
 				body.med_id,
-				body.med_nome,
 				body.med_principioAtivo,
 				body.med_tipo,
 				body.med_modoDeConsumo,

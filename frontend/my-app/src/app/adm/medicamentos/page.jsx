@@ -87,7 +87,7 @@ export default function MedicamentosPage() {
 									>
 										<td className="px-5 py-4 text-[#8b7b76]">{medicamento.med_id}</td>
 										<td className="px-5 py-4 font-medium text-[#514743]">
-											{medicamento.med_nome}
+											{medicamento.med_principioAtivo}
 										</td>
 										<td className="px-5 py-4 text-[#8b7b76]">
 											{medicamento.med_principioAtivo}
@@ -107,7 +107,7 @@ export default function MedicamentosPage() {
 											<div className="flex justify-center">
 												<Link
 													href={`/adm/medicamentos/alterar/${medicamento.med_id}`}
-													aria-label={`Editar medicamento ${medicamento.med_nome}`}
+													aria-label={`Editar medicamento ${medicamento.med_principioAtivo}`}
 													title="Editar medicamento"
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] bg-white text-[#b89555] shadow-sm transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
 												>

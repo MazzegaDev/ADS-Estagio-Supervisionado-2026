@@ -86,8 +86,7 @@ export default class ReceitaMedicaRepository {
 							
 
 							Medicamentos.id AS med_id,
-							Medicamentos.nome AS med_nome,
-							Medicamentos.principioAtivo AS med_principioAtivo,
+														Medicamentos.principioAtivo AS med_principioAtivo,
 							Medicamentos.tipo AS med_tipo,
 							Medicamentos.modoDeConsumo AS med_modoDeConsumo,
 							Medicamentos.unidadeDeMedida AS med_unidadeDeMedida
@@ -169,8 +168,7 @@ export default class ReceitaMedicaRepository {
 							
 
 							Medicamentos.id AS med_id,
-							Medicamentos.nome AS med_nome,
-							Medicamentos.principioAtivo AS med_principioAtivo,
+														Medicamentos.principioAtivo AS med_principioAtivo,
 							Medicamentos.tipo AS med_tipo,
 							Medicamentos.modoDeConsumo AS med_modoDeConsumo,
 							Medicamentos.unidadeDeMedida AS med_unidadeDeMedida
@@ -216,7 +214,6 @@ export default class ReceitaMedicaRepository {
 
 		itensReceita.med_id = new MedicamentoEntity();
 		itensReceita.med_id.med_id = row["med_id"];
-		itensReceita.med_id.med_nome = row["med_nome"];
 		itensReceita.med_id.med_principioAtivo = row["med_principioAtivo"];
 		itensReceita.med_id.med_modoDeConsumo = row["med_modoDeConsumo"];
 		itensReceita.med_id.med_tipo = row["med_tipo"];

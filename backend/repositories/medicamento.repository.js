@@ -13,17 +13,14 @@ export default class MedicamentoRepository {
 	}
 
 	async listar() {
-		let rows = await this.#banco.ExecutaComando(
-			"SELECT * FROM Medicamentos",
-		);
+		let rows = await this.#banco.ExecutaComando("SELECT * FROM Medicamentos");
 		return rows.map((row) => MedicamentoEntity.toMap(row));
 	}
 
 	async gravar(entidade) {
 		let sql =
-			"INSERT INTO Medicamentos (nome, principioAtivo, tipo, modoDeConsumo, unidadeDeMedida) VALUES (?, ?, ?, ?, ?)";
+			"INSERT INTO Medicamentos (principioAtivo, tipo, modoDeConsumo, unidadeDeMedida) VALUES (?, ?, ?, ?)";
 		entidade.med_id = await this.#banco.ExecutaComandoLastInserted(sql, [
-			entidade.med_nome,
 			entidade.med_principioAtivo,
 			entidade.med_tipo,
 			entidade.med_modoDeConsumo,
@@ -34,9 +31,8 @@ export default class MedicamentoRepository {
 
 	async atualizar(entidade) {
 		let sql =
-			"UPDATE Medicamentos SET nome = ?, principioAtivo = ?, tipo = ?, modoDeConsumo = ?, unidadeDeMedida = ? WHERE id = ?";
+			"UPDATE Medicamentos SET principioAtivo = ?, tipo = ?, modoDeConsumo = ?, unidadeDeMedida = ? WHERE id = ?";
 		return await this.#banco.ExecutaComandoNonQuery(sql, [
-			entidade.med_nome,
 			entidade.med_principioAtivo,
 			entidade.med_tipo,
 			entidade.med_modoDeConsumo,
@@ -46,10 +42,7 @@ export default class MedicamentoRepository {
 	}
 
 	async obter(id) {
-		let rows = await this.#banco.ExecutaComando(
-			"SELECT * FROM Medicamentos WHERE id = ?",
-			[id],
-		);
+		let rows = await this.#banco.ExecutaComando("SELECT * FROM Medicamentos WHERE id = ?", [id]);
 		return rows.length > 0 ? MedicamentoEntity.toMap(rows[0]) : null;
 	}
 

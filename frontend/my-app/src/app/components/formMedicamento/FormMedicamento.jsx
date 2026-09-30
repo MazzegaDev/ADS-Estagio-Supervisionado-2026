@@ -10,7 +10,6 @@ import { apiClient } from "../../../../utils/apiClient";
 export default function FormMedicamento({ medicamento }) {
 	const [alterar, setAlterar] = useState(false);
 	const router = useRouter();
-	const nomeRef = useRef(null);
 	const principioAtivoRef = useRef(null);
 	const modoDeConsumoRef = useRef(null);
 	const unidadeDeMedidaRef = useRef(null);
@@ -18,7 +17,6 @@ export default function FormMedicamento({ medicamento }) {
 
 	useEffect(() => {
 		if (medicamento) {
-			nomeRef.current.value = medicamento.med_nome || "";
 			principioAtivoRef.current.value = medicamento.med_principioAtivo || "";
 			modoDeConsumoRef.current.value = medicamento.med_modoDeConsumo || "";
 			unidadeDeMedidaRef.current.value = medicamento.med_unidadeDeMedida || "";
@@ -29,7 +27,6 @@ export default function FormMedicamento({ medicamento }) {
 
 	function obterDados() {
 		return {
-			med_nome: nomeRef.current.value.trim(),
 			med_principioAtivo: principioAtivoRef.current.value.trim(),
 			med_modoDeConsumo: modoDeConsumoRef.current.value,
 			med_unidadeDeMedida: unidadeDeMedidaRef.current.value.trim(),
@@ -39,7 +36,6 @@ export default function FormMedicamento({ medicamento }) {
 
 	function validarDados(dados) {
 		if (
-			!dados.med_nome ||
 			!dados.med_principioAtivo ||
 			!dados.med_modoDeConsumo ||
 			!dados.med_unidadeDeMedida ||
@@ -124,21 +120,6 @@ export default function FormMedicamento({ medicamento }) {
 					onSubmit={alterar ? alterarMedicamento : cadastrarMedicamento}
 					className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-8"
 				>
-					<div className="flex flex-col gap-2">
-						<label
-							htmlFor="nome-medicamento"
-							className="text-sm font-semibold text-[#514743]"
-						>
-							Nome do medicamento
-						</label>
-						<input
-							id="nome-medicamento"
-							type="text"
-							ref={nomeRef}
-							placeholder="Digite o nome do medicamento"
-							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
-						/>
-					</div>
 					<div className="flex flex-col gap-2">
 						<label htmlFor="principio-ativo" className="text-sm font-semibold text-[#514743]">
 							Princípio ativo
