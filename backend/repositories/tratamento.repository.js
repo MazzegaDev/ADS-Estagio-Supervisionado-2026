@@ -13,94 +13,7 @@ export default class TratamentoRepository {
 	constructor() {
 		this.#db = new DataBase();
 	}
-
-	async consultar() {
-		const sql = `
-    SELECT 
-        Tratamento.id AS tra_id,
-        Tratamento.nome AS tra_nome,
-        Tratamento.quantidadeSessoes AS tra_quantidadeSessoes,
-        Tratamento.valorTotal AS tra_valorTotal,
-
-        paciente.id AS pac_id,
-        paciente.nome AS pac_nome,
-        paciente.cpf AS pac_cpf,
-
-		  tratamento_servico.id AS traServ_id,
-        tratamento_servico.id_servico AS traServ_serv_id,
-        tratamento_servico.valorUnitario AS traServ_valorUnitario,
-
-        servico.id AS serv_id,
-        servico.nome AS serv_nome,
-        servico.valor AS serv_valor
-
-    FROM Tratamento
-
-    INNER JOIN paciente 
-        ON Tratamento.id_paciente = paciente.id
-
-    INNER JOIN tratamento_servico 
-        ON tratamento_servico.id_tratamento = Tratamento.id
-
-    INNER JOIN servico 
-        ON tratamento_servico.id_servico = servico.id
-      `;
-		let tratamentos = [];
-
-		const rows = await this.#db.ExecutaComando(sql);
-		console.log("ROWS:", rows);
-
-		for (const row of rows) {
-			tratamentos.push(this.toMap(row));
-		}
-
-		return tratamentos;
-	}
-
-	async consultarPorId(id) {
-		const sql = `
-    SELECT 
-        Tratamento.id AS tra_id,
-        Tratamento.nome AS tra_nome,
-        Tratamento.quantidadeSessoes AS tra_quantidadeSessoes,
-        Tratamento.valorTotal AS tra_valorTotal,
-
-        paciente.id AS pac_id,
-        paciente.nome AS pac_nome,
-        paciente.cpf AS pac_cpf,
-
-		  tratamento_servico.id AS traServ_id,
-        tratamento_servico.id_servico AS traServ_serv_id,
-        tratamento_servico.valorUnitario AS traServ_valorUnitario,
-
-        servico.id AS serv_id,
-        servico.nome AS serv_nome,
-        servico.valor AS serv_valor
-
-    FROM Tratamento
-
-    INNER JOIN paciente 
-        ON Tratamento.id_paciente = paciente.id
-
-    INNER JOIN tratamento_servico 
-        ON tratamento_servico.id_tratamento = Tratamento.id
-
-    INNER JOIN servico 
-        ON tratamento_servico.id_servico = servico.id
-   WHERE Tratamento.id = ?
-      `;
-
-		const values = [id];
-		let tratamentos = [];
-		const rows = await this.#db.ExecutaComando(sql, values);
-		console.log("ROWS:", rows);
-
-		for (const row of rows) {
-			tratamentos.push(this.toMap(row));
-		}
-
-		return tratamentos;
-	}
+	//tratamento
 
 	async cadastrarTratamento(tratamento) {
 		const sql =
@@ -116,6 +29,94 @@ export default class TratamentoRepository {
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
 		return result;
+	}
+
+	async consultarTratamento() {
+		const sql = `
+    			SELECT 
+					Tratamento.id AS tra_id,
+					Tratamento.nome AS tra_nome,
+					Tratamento.quantidadeSessoes AS tra_quantidadeSessoes,
+					Tratamento.valorTotal AS tra_valorTotal,
+
+					paciente.id AS pac_id,
+					paciente.nome AS pac_nome,
+					paciente.cpf AS pac_cpf
+    			FROM Tratamento
+
+    			INNER JOIN paciente 
+        			ON Tratamento.id_paciente = paciente.id`;
+		let tratamentos = [];
+
+		const rows = await this.#db.ExecutaComando(sql);
+
+		for (const row of rows) {
+			tratamentos.push(this.toMapTratamento(row));
+		}
+
+		return tratamentos;
+	}
+
+	async consultarTratamentoPorId(id) {
+		const sql = `
+    			SELECT 
+					Tratamento.id AS tra_id,
+					Tratamento.nome AS tra_nome,
+					Tratamento.quantidadeSessoes AS tra_quantidadeSessoes,
+					Tratamento.valorTotal AS tra_valorTotal,
+
+					paciente.id AS pac_id,
+					paciente.cpf AS pac_cpf,
+					paciente.nome AS pac_nome
+    			FROM Tratamento
+
+    			INNER JOIN paciente 
+        			ON Tratamento.id_paciente = paciente.id
+				WHERE Tratamento.id = ?`;
+
+		const values = [id];
+		const rows = await this.#db.ExecutaComando(sql, values);
+		console.log("ROWS:", rows);
+
+		if (rows.length > 0) {
+			const row = rows[0];
+			const tratamento = this.toMapTratamento(row);
+
+			return tratamento;
+		}
+
+		return null;
+	}
+
+	//TratamentoServico
+	async consultarServicosDoTratamentoPorId(id) {
+		const sql = `
+				SELECT 
+					tratamento_servico.id AS traServ_id,
+					tratamento_servico.valorUnitario AS traServ_valorUnitario,
+
+					servico.id AS serv_id,
+					servico.nome AS serv_nome,
+					servico.valor AS serv_valor
+				FROM tratamento_servico
+
+				INNER JOIN Tratamento
+					ON tratamento_servico.id_tratamento = Tratamento.id
+				INNER JOIN servico
+					ON tratamento_servico.id_servico = servico.id
+				WHERE tratamento_servico.id_tratamento = ?
+			`;
+
+		const values = [id];
+		const rows = await this.#db.ExecutaComando(sql, values);
+		console.log("ROWS:", rows)
+		let servicosDoTratamento = [];
+
+		for (const row of rows) {
+			servicosDoTratamento.push(this.toMapTratamentoServico(row));
+		}
+
+		return servicosDoTratamento;
 	}
 
 	async cadastrarTratamentoServico(tratamentoServico) {
@@ -157,7 +158,7 @@ export default class TratamentoRepository {
 			tratamentoServico.tra_valorUnitario,
 			tratamentoServico.tra_id,
 			tratamentoServico.serv_id,
-			tratamentoServico.traServ_id
+			tratamentoServico.traServ_id,
 		];
 
 		const result = await this.#db.ExecutaComando(sql, values);
@@ -175,27 +176,41 @@ export default class TratamentoRepository {
 		return result;
 	}
 
-	toMap(row) {
-		let tratamento = new TratamentoServicoEntity();
-		tratamento.traServ_id = row["traServ_id"];
-		tratamento.traServ_valorUnitario = row["traServ_valorUnitario"];
+	async deletarTratamentoServico(id) {
+		const sql = "DELETE FROM tratamento_servico WHERE id_tratamento = ?";
 
-		tratamento.serv_id = new ServicoEntity();
-		tratamento.serv_id.serv_id = row["serv_id"];
-		tratamento.serv_id.serv_nome = row["serv_nome"];
-		tratamento.serv_id.serv_valor = row["serv_valor"];
+		const values = [id];
 
-		tratamento.tra_id = new TratamentoEntity();
-		tratamento.tra_id.tra_id = row["tra_id"];
-		tratamento.tra_id.tra_nome = row["tra_nome"];
-		tratamento.tra_id.tra_quantidadeSessoes = row["tra_quantidadeSessoes"];
-		tratamento.tra_id.tra_valorTotal = row["tra_valorTotal"];
+		const result = await this.#db.ExecutaComando(sql, values);
 
-		tratamento.tra_id.pac_id = new PacienteEntity();
-		tratamento.tra_id.pac_id.pac_id = row["pac_id"];
-		tratamento.tra_id.pac_id.pac_cpf = row["pac_cpf"];
-		tratamento.tra_id.pac_id.pac_nome = row["pac_nome"];
+		return result;
+	}
+
+	toMapTratamento(row) {
+		let tratamento = new TratamentoEntity();
+		tratamento.tra_id = row["tra_id"];
+		tratamento.tra_nome = row["tra_nome"];
+		tratamento.tra_quantidadeSessoes = row["tra_quantidadeSessoes"];
+		tratamento.tra_valorTotal = row["tra_valorTotal"];
+
+		tratamento.pac_id = new PacienteEntity();
+		tratamento.pac_id.pac_id = row["pac_id"];
+		tratamento.pac_id.pac_cpf = row["pac_cpf"];
+		tratamento.pac_id.pac_nome = row["pac_nome"];
 
 		return tratamento;
+	}
+
+	toMapTratamentoServico(row) {
+		let tratamentoServico = new TratamentoServicoEntity();
+		tratamentoServico.traServ_id = row["traServ_id"];
+		tratamentoServico.traServ_valorUnitario = row["traServ_valorUnitario"];
+
+		tratamentoServico.serv_id = new ServicoEntity();
+		tratamentoServico.serv_id.serv_id = row["serv_id"];
+		tratamentoServico.serv_id.serv_nome = row["serv_nome"];
+		tratamentoServico.serv_id.serv_valor = row["serv_valor"];
+
+		return tratamentoServico;
 	}
 }

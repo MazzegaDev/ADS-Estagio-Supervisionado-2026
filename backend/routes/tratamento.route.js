@@ -11,11 +11,11 @@ r.post("/", auth.validarToken, (req, res) => {
 });
 
 r.get("/", auth.validarToken, (req, res) => {
-	c.consultar(req, res);
+	c.consultarTratamentos(req, res);
 });
 
 r.get("/:id", auth.validarToken, (req, res) => {
-	c.consultarPorId(req, res);
+	c.consultarTratamentoCompletoPorId(req, res);
 });
 
 r.put("/", auth.validarToken, (req, res) => {

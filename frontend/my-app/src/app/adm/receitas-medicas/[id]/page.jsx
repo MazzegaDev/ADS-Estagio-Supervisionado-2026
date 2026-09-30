@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { ArrowLeft, ClipboardCheck, Download, Pill } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, Pencil, Pill } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
 
 function formatarData(data) {
@@ -67,23 +67,40 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 	useEffect(() => {
 		async function carregarReceita() {
 			try {
-				const [receitaResponse, pacientesResponse] = await Promise.all([
-					apiClient.get(`/receita-medica/${id}`),
+				const [receitaResponse, pacientesResponse, receitasResponse] = await Promise.all([
+					apiClient.get(`/receita-medica/consultarReceitaCompleta/${id}`),
 					apiClient.get("/paciente"),
+					apiClient.get("/receita-medica/consultarReceitas"),
 				]);
-				const itens = Array.isArray(receitaResponse) ? receitaResponse : [];
-				const dadosReceita = itens[0]?.reme_id;
+				const dadosReceita = receitaResponse?.receita ?? receitaResponse;
+				const itens = Array.isArray(receitaResponse?.itens)
+					? receitaResponse.itens
+					: Array.isArray(dadosReceita?.itensReceita)
+						? dadosReceita.itensReceita
+						: [];
+				const receitaListada = (Array.isArray(receitasResponse) ? receitasResponse : []).find(
+					(item) => String(item.reme_id) === String(id),
+				);
+				const pacienteId =
+					typeof dadosReceita?.pac_id === "object"
+						? dadosReceita.pac_id?.pac_id
+						: dadosReceita?.pac_id;
 				const paciente = (Array.isArray(pacientesResponse) ? pacientesResponse : []).find(
-					(item) => item.pac_id === dadosReceita?.pac_id,
+					(item) => String(item.pac_id) === String(pacienteId),
 				);
 
-				if (!dadosReceita || !itens.length) {
+				if (!dadosReceita) {
 					setErro(true);
 					return;
 				}
 
 				setReceita({ ...dadosReceita, itens });
-				setPacienteNome(paciente?.pac_nome || "Não informado");
+				setPacienteNome(
+					dadosReceita?.pac_id?.pac_nome ||
+						receitaListada?.pac_id?.pac_nome ||
+						paciente?.pac_nome ||
+						"Não informado",
+				);
 			} catch (error) {
 				console.log("Erro ao buscar detalhes da receita médica", error);
 				setErro(true);
@@ -130,6 +147,15 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 					Voltar para receitas
 				</Link>
 				<div className="flex flex-wrap items-center gap-4">
+					<Link
+						href={`/adm/receitas-medicas/alterar/${id}`}
+						aria-label="Alterar itens da receita médica"
+						title="Alterar itens da receita médica"
+						className="inline-flex items-center gap-2 rounded-lg border border-[#d8a6a1] px-4 py-2.5 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fcf0ee] hover:text-[#514743]"
+					>
+						<Pencil size={17} />
+						Alterar itens
+					</Link>
 					<button
 						type="button"
 						onClick={exportarPdf}
@@ -206,7 +232,6 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
 												{item.itreme_observacao}
 											</td>
-											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]"></td>
 										</tr>
 									))}
 								</tbody>

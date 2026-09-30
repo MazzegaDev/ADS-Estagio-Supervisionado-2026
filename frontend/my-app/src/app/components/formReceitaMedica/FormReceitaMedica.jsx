@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
 import { Toaster, toast } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
-export default function FormReceitaMedica() {
+export default function FormReceitaMedica({ receitaId = null }) {
 	const router = useRouter();
+	const modoEdicao = Boolean(receitaId);
 	const [medicamentos, setMedicamentos] = useState([]);
 	const [pacientes, setPacientes] = useState([]);
 	const [medicamentosSelecionados, setMedicamentosSelecionados] = useState([]);
@@ -26,15 +27,31 @@ export default function FormReceitaMedica() {
 	useEffect(() => {
 		async function carregarDados() {
 			try {
-				const [medicamentosResponse, pacientesResponse] = await Promise.all([
-					apiClient.get("/medicamento"),
-					apiClient.get("/paciente"),
-				]);
+				const requisicoes = [apiClient.get("/medicamento"), apiClient.get("/paciente")];
+				if (modoEdicao) {
+					requisicoes.push(
+						apiClient.get(`/receita-medica/consultarReceitaCompleta/${receitaId}`),
+					);
+					requisicoes.push(apiClient.get("/receita-medica/consultarReceitas"));
+				}
+
+				const [medicamentosResponse, pacientesResponse, receitaResponse, receitasResponse] =
+					await Promise.all(requisicoes);
 				setMedicamentos(Array.isArray(medicamentosResponse) ? medicamentosResponse : []);
 				setPacientes(Array.isArray(pacientesResponse) ? pacientesResponse : []);
 
-				for (const unidade of medicamentos) {
-					setConcentracoes(unidade.unidadeDeMedida);
+				if (modoEdicao && receitaResponse) {
+					const dadosReceita = receitaResponse.receita ?? receitaResponse;
+					const receitaListada = (
+						Array.isArray(receitasResponse) ? receitasResponse : []
+					).find((receita) => String(receita.reme_id) === String(receitaId));
+					const pacienteIdReceita =
+						(typeof dadosReceita?.pac_id === "object"
+							? dadosReceita.pac_id?.pac_id
+							: dadosReceita?.pac_id) || receitaListada?.pac_id?.pac_id;
+
+					setAtendimentoId(String(dadosReceita?.ate_id ?? ""));
+					setPacienteId(String(pacienteIdReceita ?? ""));
 				}
 			} catch (error) {
 				console.log("Erro ao buscar medicamentos e pacientes", error);
@@ -47,8 +64,7 @@ export default function FormReceitaMedica() {
 		}
 
 		carregarDados();
-	}, []);
-	console.log(concentracoes);
+	}, [modoEdicao, receitaId]);
 
 	function alternarMedicamento(id) {
 		setMedicamentosSelecionados((atuais) => {
@@ -211,7 +227,7 @@ export default function FormReceitaMedica() {
 		});
 	}
 
-	async function cadastrarReceita(event) {
+	async function salvarReceita(event) {
 		event.preventDefault();
 		const medicamentosIds = medicamentosSelecionados.map((medicamentoId) =>
 			Number(medicamentoId),
@@ -234,6 +250,10 @@ export default function FormReceitaMedica() {
 			itreme_tempoConsumo: temposConsumoInformados,
 			med_id: medicamentosIds,
 		};
+		if (modoEdicao) {
+			dados.id = Number(receitaId);
+			dados.reme_id = Number(receitaId);
+		}
 
 		if (
 			!Number.isInteger(dados.ate_id) ||
@@ -257,16 +277,24 @@ export default function FormReceitaMedica() {
 
 		setEnviando(true);
 		try {
-			const response = await apiClient.post("/receita-medica", dados);
+			const response = modoEdicao
+				? await apiClient.put("/receita-medica", dados)
+				: await apiClient.post("/receita-medica", dados);
 			if (response) {
-				toast.success(response.msg || "Receita médica cadastrada!");
-				setAtendimentoId("");
-				setQuantidade("");
-				setDosagens({});
-				setObservacoes({});
-				setTemposConsumo({});
-				setMedicamentosSelecionados([]);
-				setPacienteId("");
+				toast.success(
+					response.msg || (modoEdicao ? "Itens alterados!" : "Receita médica cadastrada!"),
+				);
+				if (modoEdicao) {
+					router.push(`/adm/receitas-medicas/${receitaId}`);
+				} else {
+					setAtendimentoId("");
+					setQuantidade("");
+					setDosagens({});
+					setObservacoes({});
+					setTemposConsumo({});
+					setMedicamentosSelecionados([]);
+					setPacienteId("");
+				}
 			}
 		} catch (error) {
 			console.log("Erro ao cadastrar receita médica", error);
@@ -281,7 +309,7 @@ export default function FormReceitaMedica() {
 			<div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 				<div className="flex flex-col gap-4 bg-[#fefae0] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
 					<Link
-						href="/adm/receitas-medicas"
+						href={modoEdicao ? `/adm/receitas-medicas/${receitaId}` : "/adm/receitas-medicas"}
 						aria-label="Voltar para receitas médicas"
 						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555] focus:outline-none focus:ring-2 focus:ring-[#c9a45c]"
 					>
@@ -290,7 +318,7 @@ export default function FormReceitaMedica() {
 					<div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div>
 							<h1 className="text-xl font-semibold text-[#514743]">
-								Cadastrar receita médica
+								{modoEdicao ? "Alterar itens" : "Cadastrar receita médica"}
 							</h1>
 						</div>
 						<button
@@ -300,14 +328,20 @@ export default function FormReceitaMedica() {
 							className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 text-sm font-semibold text-white transition hover:bg-[#a66f6b] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
 						>
 							<Save size={18} />
-							{enviando ? "Cadastrando..." : "Cadastrar receita"}
+							{enviando
+								? modoEdicao
+									? "Salvando..."
+									: "Cadastrando..."
+								: modoEdicao
+									? "Salvar alterações"
+									: "Cadastrar receita"}
 						</button>
 					</div>
 				</div>
 
 				<form
 					id="form-receita-medica"
-					onSubmit={cadastrarReceita}
+					onSubmit={salvarReceita}
 					className="flex flex-1 flex-col gap-6 p-5 sm:p-8"
 				>
 					<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -325,8 +359,9 @@ export default function FormReceitaMedica() {
 								step="1"
 								value={atendimentoId}
 								onChange={(event) => setAtendimentoId(event.target.value)}
+								disabled={modoEdicao}
 								placeholder="Digite o ID do atendimento"
-								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
+								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
 							/>
 						</div>
 						<div className="flex flex-col gap-2">
@@ -337,7 +372,7 @@ export default function FormReceitaMedica() {
 								id="paciente-id"
 								value={pacienteId}
 								onChange={(event) => setPacienteId(event.target.value)}
-								disabled={carregandoPacientes}
+								disabled={modoEdicao || carregandoPacientes}
 								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
 							>
 								<option value="">

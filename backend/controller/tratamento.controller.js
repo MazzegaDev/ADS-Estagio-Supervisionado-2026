@@ -13,6 +13,7 @@ export default class TratamentoController {
 	#pRepository;
 	#sRepository;
 	#log;
+
 	constructor() {
 		this.#tRepository = new TratamentoRepository();
 		this.#pRepository = new PacienteRepository();
@@ -112,25 +113,10 @@ export default class TratamentoController {
 		}
 	}
 
-	async consultar(req, res) {
+	//Exibe o dado bruto do tratamento, sem seus relacionamentos N-N(tratamento_servico)
+	async consultarTratamentos(req, res) {
 		try {
-			const tratamentos = await this.#tRepository.consultar();
-
-			return res.status(200).json(tratamentos);
-		} catch (error) {
-			console.log(error);
-			return res.status(500).json({ msg: "Erro interno no servidor" });
-		}
-	}
-
-	async consultarPorId(req, res) {
-		try {
-			const { id } = req.params;
-
-			const tratamento = await this.#tRepository.consultarPorId(id);
-			if (!tratamento) {
-				return res.status(404).json({ msg: "Tratamento não encontrado" });
-			}
+			const tratamento = await this.#tRepository.consultarTratamento();
 
 			return res.status(200).json(tratamento);
 		} catch (error) {
@@ -139,13 +125,29 @@ export default class TratamentoController {
 		}
 	}
 
-	/*async atualizar(req, res) {
+	async consultarTratamentoCompletoPorId(req, res) {
+		try {
+			const { id } = req.params;
+
+			const tratamento = await this.#tRepository.consultarTratamentoPorId(id);
+			if (!tratamento) {
+				return res.status(404).json({ msg: "Tratamento não encontrado" });
+			}
+
+			const itens = await this.#tRepository.consultarServicosDoTratamentoPorId(id);
+
+			return res.status(200).json({ tratamento, itens });
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async atualizar(req, res) {
 		let banco = new Database();
 		try {
 			const { traServ_id, tra_id, tra_nome, tra_quantidadeSessoes, pac_id, serv_id } = req.body;
-			console.log("id req");
-			console.log(tra_id);
-			const tratamentoEncontrado = await this.#tRepository.consultarPorId(tra_id);
+			const tratamentoEncontrado = await this.#tRepository.consultarTratamentoPorId(tra_id);
 			if (!tratamentoEncontrado) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
 			}
@@ -186,8 +188,6 @@ export default class TratamentoController {
 			await banco.AbreTransacao();
 			// primeiro criar o tratamento
 
-			//const tratamentoUnico = tratamentoEncontrado.find(x => x.tra_id == tra_id);
-
 			let tratamentoEntity = new TratamentoEntity(
 				tra_id,
 				tra_nome,
@@ -200,22 +200,28 @@ export default class TratamentoController {
 			if (!tratamento) {
 				throw new Error("Não foi possivel atualizar os dados do tratamento");
 			}
+
+			const deletado = await this.#tRepository.deletarTratamentoServico(tra_id);
+			if (!deletado) {
+				throw new Error("Erro ao deletar servicos antigos");
+			}
+
 			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
 			for (const servicos of servicosValidados) {
 				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
 
-				const valorUni = servicoEncontrado.serv_valor;
-				console.log(valorUni);
-				const tratamentoServicoEntity = new TratamentoServicoEntity();
-				for (const tratamentoServ of traServ_id) {
-					tratamentoServicoEntity.traServ_id = tratamentoServ;
-					tratamentoServicoEntity.tra_id = tra_id;
-					tratamentoServicoEntity.serv_id = servicos;
-					tratamentoServicoEntity.tra_valorUnitario = valorUni;
-				}
+				const traServ_valorUnitario = servicoEncontrado.serv_valor;
+				console.log(traServ_valorUnitario);
+
+				const tratamentoServicoEntity = new TratamentoServicoEntity(
+					0,
+					tra_id,
+					servicos,
+					traServ_valorUnitario,
+				);
 
 				const tratamentoServico =
-					await this.#tRepository.atualizarTratamentoServico(tratamentoServicoEntity);
+					await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
 				if (!tratamentoServico) {
 					throw new Error("Não foi possivel alterar os serviços desse tratamento");
 				}
@@ -228,13 +234,13 @@ export default class TratamentoController {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
-	}*/
+	}
 
 	async deletar(req, res) {
 		try {
 			const { id } = req.params;
 
-			const tratamentoEncontrado = await this.#tRepository.consultarPorId(id);
+			const tratamentoEncontrado = await this.#tRepository.consultarTratamentoPorId(id);
 			if (!tratamentoEncontrado) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
 			}

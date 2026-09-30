@@ -17,19 +17,7 @@ export default function TratamentoPage() {
 		try {
 			const response = await apiClient.get("/tratamento");
 			if (response && Array.isArray(response)) {
-				// Group by tra_id.tra_id to avoid duplicates if backend returns multiple services per treatment
-				const uniqueTratamentos = [];
-				const map = new Map();
-				for (const item of response) {
-					const id = item?.tra_id?.tra_id || item?.tra_id || item?.id;
-					if (id) {
-						if (!map.has(id)) {
-							map.set(id, true);
-							uniqueTratamentos.push(item);
-						}
-					}
-				}
-				setTratamentos(uniqueTratamentos.length > 0 ? uniqueTratamentos : response);
+				setTratamentos(response);
 			} else if (response) {
 				setTratamentos(response);
 			}
@@ -94,44 +82,40 @@ export default function TratamentoPage() {
 								{tratamentos.map((obj) => (
 									<tr
 										className="bg-white text-sm transition-colors hover:bg-[#fcf0ee]"
-										key={obj.tra_id?.tra_id || obj.tra_id || obj.id || Math.random()}
+										key={obj.tra_id}
 									>
-										<td className="px-5 py-4 text-[#8b7b76]">
-											{obj.tra_id?.tra_id || obj.tra_id || obj.id}
-										</td>
+										<td className="px-5 py-4 text-[#8b7b76]">{obj.tra_id}</td>
 										<td className="px-5 py-4 font-medium text-[#514743]">
-											{obj.tra_id?.tra_nome || obj.tra_nome || obj.nome}
+											{obj.tra_nome}
 										</td>
 										<td className="px-5 py-4 text-[#8b7b76]">
-											{obj.tra_id?.pac_id?.pac_nome || obj.pac_nome || "-"}
+											{obj.pac_id?.pac_nome || obj.pac_nome || "-"}
 										</td>
 										<td className="px-5 py-4 text-[#8b7b76]">
-											{obj.tra_id?.tra_quantidadeSessoes || obj.tra_quantidadeSessoes || obj.quantidadeSessoes}
+											{obj.tra_quantidadeSessoes}
 										</td>
 										<td className="px-5 py-4 text-[#8b7b76]">
-											{(obj.tra_id?.tra_valorTotal != null || obj.tra_valorTotal != null)
-												? `R$ ${Number(obj.tra_id?.tra_valorTotal || obj.tra_valorTotal).toFixed(2).replace(".", ",")}`
+											{obj.tra_valorTotal != null
+												? `R$ ${Number(obj.tra_valorTotal).toFixed(2).replace(".", ",")}`
 												: "-"}
 										</td>
 										<td className="px-5 py-4">
 											<div className="flex justify-center gap-3">
 												<Link
-													href={`/adm/tratamentos/${obj.tra_id?.tra_id}`}
+													href={`/adm/tratamentos/${obj.tra_id}`}
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#b9827d] hover:bg-[#fcf0ee] hover:text-[#b9827d]"
 												>
 													<Eye size={17} />
 												</Link>
-												 {/*<Link
-													href={`/adm/tratamentos/alterar/${obj.tra_id?.tra_id}`}
+												<Link
+													href={`/adm/tratamentos/alterar/${obj.tra_id}`}
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
 												>
 													<Pencil size={17} />
-												</Link>*/} 
+												</Link>
 												<button
 													type="button"
-													onClick={() =>
-														deletarTratamento(obj.tra_id?.tra_id || obj.tra_id || obj.id)
-													}
+													onClick={() => deletarTratamento(obj.tra_id)}
 													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
 												>
 													<Trash2 size={17} />
