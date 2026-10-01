@@ -71,7 +71,6 @@ export default function MedicamentosPage() {
 							<thead className="bg-[#fcefed]">
 								<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[#514743]">
 									<th className="px-5 py-3.5">ID</th>
-									<th className="px-5 py-3.5">Nome</th>
 									<th className="px-5 py-3.5">Princípio ativo</th>
 									<th className="px-5 py-3.5">Modo de consumo</th>
 									<th className="px-5 py-3.5">Unidade de medida</th>
@@ -89,9 +88,7 @@ export default function MedicamentosPage() {
 										<td className="px-5 py-4 font-medium text-[#514743]">
 											{medicamento.med_principioAtivo}
 										</td>
-										<td className="px-5 py-4 text-[#8b7b76]">
-											{medicamento.med_principioAtivo}
-										</td>
+
 										<td className="px-5 py-4 text-[#8b7b76]">
 											{medicamento.med_modoDeConsumo}
 										</td>

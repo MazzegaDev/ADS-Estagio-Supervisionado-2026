@@ -134,7 +134,7 @@ export default function FormMedicamento({ medicamento }) {
 					</div>
 					<div className="flex flex-col gap-2">
 						<label htmlFor="modo-de-consumo" className="text-sm font-semibold text-[#514743]">
-							Modo de consumo
+							Via de administração
 						</label>
 						<select
 							id="modo-de-consumo"
@@ -142,12 +142,16 @@ export default function FormMedicamento({ medicamento }) {
 							defaultValue=""
 							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 						>
-							<option value="">Selecione o modo de consumo</option>
-							<option value="Cápsula">Cápsula</option>
-							<option value="Gotas">Gotas</option>
-							<option value="Injetavel">Injetável</option>
-							<option value="Comprimido">Comprimido</option>
-							<option value="Aplicação">Aplicação — ex.: pomadas e cremes</option>
+							<option value="">Selecione a via de administração</option>
+							<option value="Oral">Oral</option>
+							<option value="Intravenosa">Intravenosa</option>
+							<option value="Intramuscular">Intramuscular</option>
+							<option value="Dermatológica">Dermatológica</option>
+							<option value="Nasal">Nasal</option>
+							<option value="Inalatória">Inalatória</option>
+							<option value="Subcutanea">Subcutanea</option>
+							<option value="Oftálmica">Oftálmica</option>
+							<option value="Inalatória por via oral">Inalatória por via oral</option>
 						</select>
 					</div>
 					<div className="flex flex-col gap-2">
@@ -161,7 +165,7 @@ export default function FormMedicamento({ medicamento }) {
 							id="unidade-de-medida"
 							type="text"
 							ref={unidadeDeMedidaRef}
-							placeholder="Ex.: mg, ml ou unidade"
+							placeholder="Ex.: comprimido, gota drágea etc"
 							className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition hover:border-[#d8a6a1] hover:bg-white placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20"
 						/>
 					</div>
