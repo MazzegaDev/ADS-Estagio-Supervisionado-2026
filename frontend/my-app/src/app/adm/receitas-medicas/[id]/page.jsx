@@ -224,7 +224,7 @@ export default function ReceitaMedicaDetalhesPage({ params }) {
 											</td>
 											<td className="px-4 py-4 text-[#6f615d]">
 												{formatarQuantidade(item.itreme_dosagem)} - {}
-												{item.med_id?.med_modoDeConsumo}
+												{item.med_id?.med_unidadeDeMedida}
 											</td>
 											<td className="max-w-xs px-4 py-4 leading-6 text-[#6f615d]">
 												{item.itreme_tempoConsumo}

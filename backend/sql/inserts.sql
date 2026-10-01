@@ -89,23 +89,31 @@ VALUES
 -- ============================================================
 
 INSERT INTO Medicamentos
-(nome, principioAtivo, tipo, modoDeConsumo, unidadeDeMedida)
+(principioAtivo, tipo, modoDeConsumo, unidadeDeMedida)
 VALUES
-('Dipirona 500mg', 'Dipirona sódica', 'Interno', 'Comprimido', 'Comprimido'),
+('Clindamicina', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Paracetamol 500mg', 'Paracetamol', 'Interno', 'Comprimido', 'Comprimido'),
+('Ácido Azelaico', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Ibuprofeno 400mg', 'Ibuprofeno', 'Interno', 'Comprimido', 'Comprimido'),
+('Tretinoína', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Clindamicina Gel', 'Clindamicina', 'Externo', 'Creme', 'Aplicação'),
+('Ácido Salicílico', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Ácido Azelaico Creme', 'Ácido azelaico', 'Externo', 'Creme', 'Aplicação'),
+('Ácido Glicólico', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Protetor Solar FPS 60', 'Filtros solares', 'Externo', 'Creme', 'Aplicação'),
+('Dexpantenol', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Ácido Retinoico Creme', 'Tretinoína', 'Externo', 'Creme', 'Aplicação'),
+('Ácido Hialurônico', 'Externo', 'Dermatológica', 'Aplicação'),
 
-('Hidratante Facial', 'Ácido hialurônico', 'Externo', 'Creme', 'Aplicação');
+('Dipirona Sódica', 'Interno', 'Oral', 'Comprimido'),
+
+('Paracetamol', 'Interno', 'Oral', 'Comprimido'),
+
+('Ibuprofeno', 'Interno', 'Oral', 'Comprimido'),
+
+('Cloreto de Sódio', 'Externo', 'Nasal', 'Aplicação'),
+
+('Ácido Hialurônico', 'Externo', 'Oftálmica', 'Gotas');
 
 
 -- ============================================================
@@ -538,42 +546,41 @@ VALUES
 -- ============================================================
 
 INSERT INTO ItensReceita
-(dosagem, observacao, tempoConsumo,
- id_receita_medica, id_medicamento)
+(dosagem, observacao, tempoConsumo, id_receita_medica, id_medicamento)
 VALUES
 
 -- Receita da Larissa
 (1.00,
- 'Aplicar uma camada fina sobre as regiões com acne.',
+ 'Aplicar uma fina camada sobre as regiões com acne.',
  '30 dias',
- 1, 4),
+ 1, 1),
 
 (1.00,
  'Aplicar pela manhã após a higienização da pele.',
  'Uso contínuo',
- 1, 6),
+ 1, 3),
 
 -- Receita da Patrícia
 (1.00,
  'Aplicar à noite nas regiões com manchas.',
  '60 dias',
- 2, 5),
+ 2, 2),
 
 (1.00,
  'Aplicar pela manhã após a higienização.',
  'Uso contínuo',
- 2, 6),
+ 2, 7),
 
 -- Receita da Juliana
 (1.00,
  'Aplicar uma fina camada sobre as áreas afetadas.',
  '30 dias',
- 3, 4),
+ 3, 1),
 
 (1.00,
  'Aplicar à noite conforme orientação profissional.',
  '45 dias',
- 3, 5);
+ 3, 2);
 
 
 -- ============================================================

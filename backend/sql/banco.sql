@@ -47,8 +47,8 @@ CREATE TABLE Medicamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     principioAtivo VARCHAR(100) NOT NULL,
 	tipo ENUM("Interno", "Externo") NOT NULL,  -- Enums são passados como string (nesse caso),
-    modoDeConsumo ENUM("Capsula", "Gotas", "Injetavel", "Comprimido", "Pomada", "Creme"),
-    unidadeDeMedida varchar(100) NULL
+    modoDeConsumo ENUM("Oral", "Intravenosa", "Intramuscular", "Dermatológica", "Nasal", "Inalatória", "Subcutanea", "Oftálmica", "Inalatória por via oral"),
+    unidadeDeMedida varchar(100) NULL -- EX comprimido, drágea etc
 );
 
 -- 2. TABELAS COM DEPENDÊNCIA DIRETA (NÍVEL 1)
