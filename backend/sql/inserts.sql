@@ -1,5 +1,12 @@
 USE sage_der;
 
+-- 1. Adiciona a coluna id_paciente na tabela agendamento
+ALTER TABLE agendamento ADD COLUMN id_paciente INT;
+
+-- 2. Cria o vínculo (Chave Estrangeira) com a tabela paciente
+ALTER TABLE agendamento ADD CONSTRAINT fk_agendamento_paciente 
+FOREIGN KEY (id_paciente) REFERENCES paciente(id);
+
 -- ============================================================
 -- 1. USUÁRIOS
 -- ============================================================

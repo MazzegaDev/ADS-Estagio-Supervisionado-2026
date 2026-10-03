@@ -1,49 +1,58 @@
 import Base from "./base.entity.js";
 
 export default class AgendamentoEntity extends Base {
-	#age_id;
-	#age_observacao;
+    #age_id;
+    #age_data;
+    #age_status;
+    #age_observacao;
+    #age_id_profissional;
+    #age_id_paciente;
+    #age_servicos; // Array com os IDs dos serviços
 
-	#pro_id;
-	#tra_id;
+    constructor(age_id, age_data, age_status, age_observacao, age_id_profissional, age_id_paciente, age_servicos = []) {
+        super();
+        this.#age_id = age_id;
+        this.#age_data = age_data;
+        this.#age_status = age_status;
+        this.#age_observacao = age_observacao;
+        this.#age_id_profissional = age_id_profissional;
+        this.#age_id_paciente = age_id_paciente;
+        this.#age_servicos = age_servicos;
+    }
 
-	constructor(age_id, age_observacao, pro_id, tra_id) {
-		super();
-		this.#age_id = age_id;
-		this.#age_observacao = age_observacao;
-		this.#pro_id = pro_id;
-		this.#tra_id = tra_id;
-	}
+    get age_id() { return this.#age_id; }
+    set age_id(age_id) { this.#age_id = age_id; }
 
-	get age_id() {
-		return this.#age_id;
-	}
+    get age_data() { return this.#age_data; }
+    set age_data(age_data) { this.#age_data = age_data; }
 
-	set age_id(age_id) {
-		this.#age_id = age_id;
-	}
+    get age_status() { return this.#age_status; }
+    set age_status(age_status) { this.#age_status = age_status; }
 
-	get age_observacao() {
-		return this.#age_observacao;
-	}
+    get age_observacao() { return this.#age_observacao; }
+    set age_observacao(age_observacao) { this.#age_observacao = age_observacao; }
 
-	set age_observacao(age_observacao) {
-		this.#age_observacao = age_observacao;
-	}
+    get age_id_profissional() { return this.#age_id_profissional; }
+    set age_id_profissional(age_id_profissional) { this.#age_id_profissional = age_id_profissional; }
 
-	get pro_id() {
-		return this.#pro_id;
-	}
+    get age_id_paciente() { return this.#age_id_paciente; }
+    set age_id_paciente(age_id_paciente) { this.#age_id_paciente = age_id_paciente; }
 
-	set pro_id(pro_id) {
-		this.#pro_id = pro_id;
-	}
+    get age_servicos() { return this.#age_servicos; }
+    set age_servicos(age_servicos) { this.#age_servicos = age_servicos; }
 
-	get tra_id() {
-		return this.#tra_id;
-	}
+    static toMap(row) {
+        return new AgendamentoEntity(
+            row["id"], 
+            row["data"], 
+            row["status"], 
+            row["observacao"], 
+            row["id_profissional"], 
+            row["id_paciente"]
+        );
+    }
 
-	set tra_id(tra_id) {
-		this.#tra_id = tra_id;
-	}
+    validar() {
+        return this.#age_data && this.#age_id_profissional > 0 && this.#age_id_paciente > 0;
+    }
 }
