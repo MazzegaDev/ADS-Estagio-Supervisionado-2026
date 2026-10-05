@@ -1,71 +1,96 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-	BarChart3,
-	RefreshCw,
-	Scissors,
-	TrendingDown,
-	TrendingUp,
-} from "lucide-react";
+import { CalendarDays, ChevronDown, RefreshCw } from "lucide-react";
 import { apiClient } from "../../../utils/apiClient";
 
-function RankingCard({ title, description, services, icon: Icon, maximum }) {
+function formatarSelecoes(valor) {
+	const quantidade = Number(valor) || 0;
+	return `${quantidade} ${quantidade === 1 ? "seleção" : "seleções"}`;
+}
+
+function Indicador({ titulo, valor, detalhe, destaque = false }) {
 	return (
-		<section className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-			<div className="flex items-start gap-3 border-b border-[#eadbd7] bg-[#fefae0] px-5 py-4">
-				<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff8f7] text-[#b9827d]">
-					<Icon size={20} />
-				</div>
+		<div className="min-w-0 px-6 py-5 first:pl-0 last:pr-0 sm:px-8">
+			<p className="text-xs font-medium tracking-wide text-[#8b7b76]">{titulo}</p>
+			<p
+				className={`mt-3 truncate font-sans font-semibold leading-tight text-[#514743] ${
+					destaque ? "text-lg sm:text-xl" : "text-3xl"
+				}`}
+			>
+				{valor}
+			</p>
+			{detalhe && <p className="mt-1.5 text-xs text-[#8b7b76]">{detalhe}</p>}
+		</div>
+	);
+}
+
+function Ranking({ titulo, descricao, servicos, maximo }) {
+	const [mostrarTodos, setMostrarTodos] = useState(false);
+	const lista = mostrarTodos ? servicos : servicos.slice(0, 5);
+
+	return (
+		<section className="min-w-0">
+			<div className="mb-5 flex items-start justify-between gap-4">
 				<div>
-					<h2 className="font-semibold text-[#514743]">{title}</h2>
-					<p className="mt-1 text-xs text-[#8b7b76]">{description}</p>
+					<h2 className="text-lg font-semibold text-[#514743] sm:text-xl">{titulo}</h2>
+					<p className="mt-2 max-w-md text-sm leading-6 text-[#8b7b76]">{descricao}</p>
 				</div>
+				{servicos.length > 5 && (
+					<button
+						type="button"
+						onClick={() => setMostrarTodos((estado) => !estado)}
+						className="mt-1 shrink-0 text-sm font-medium text-[#8b5f5b] underline decoration-[#d8a6a1] underline-offset-4 transition hover:text-[#514743] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b9827d]"
+					>
+						{mostrarTodos ? "Mostrar menos" : "Ver todos"}{" "}
+						<span aria-hidden="true">{mostrarTodos ? "↑" : "→"}</span>
+					</button>
+				)}
 			</div>
 
-			{services.length ? (
-				<ol className="divide-y divide-[#f2e8e5] px-5">
-					{services.map((service, index) => {
-						const count = Number(service.total_selecoes) || 0;
-						const width = maximum ? (count / maximum) * 100 : 0;
+			{servicos.length === 0 ? (
+				<p className="border-y border-[#eadbd7] py-8 text-sm text-[#8b7b76]">
+					Nenhum serviço cadastrado para exibir.
+				</p>
+			) : (
+				<ol className="border-t border-[#eadbd7]">
+					{lista.map((servico, indice) => {
+						const quantidade = Number(servico.total_selecoes) || 0;
+						const largura = maximo > 0 ? (quantidade / maximo) * 100 : 0;
 
 						return (
 							<li
-								key={service.serv_id}
-								className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 py-4"
+								key={servico.serv_id}
+								className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-[#eadbd7] py-4 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-4"
 							>
-								<span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#fcf0ee] text-xs font-semibold text-[#8b5f5b]">
-									{index + 1}
+								<span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#eadbd7] text-sm font-medium text-[#8b5f5b]">
+									{indice + 1}
 								</span>
 								<div className="min-w-0">
-									<p className="truncate text-sm font-medium text-[#514743]">
-										{service.serv_nome}
+									<p className="truncate text-sm font-medium text-[#514743] sm:text-[15px]">
+										{servico.serv_nome}
 									</p>
 									<div
-										className="mt-2 h-2 overflow-hidden rounded-full bg-[#f3e1de]"
+										className="mt-2.5 h-[3px] overflow-hidden rounded-full bg-[#f3e1de]"
 										role="meter"
-										aria-label={`Seleções de ${service.serv_nome}`}
+										aria-label={`Seleções de ${servico.serv_nome}`}
 										aria-valuemin={0}
-										aria-valuemax={maximum}
-										aria-valuenow={count}
+										aria-valuemax={maximo}
+										aria-valuenow={quantidade}
 									>
 										<div
-											className="h-full rounded-full bg-[#b9827d] transition-all"
-											style={{ width: `${width}%` }}
+											className="h-full rounded-full bg-[#b9827d]"
+											style={{ width: `${largura}%` }}
 										/>
 									</div>
 								</div>
-								<span className="whitespace-nowrap text-right text-sm font-semibold text-[#8b5f5b]">
-									{count} {count === 1 ? "seleção" : "seleções"}
+								<span className="whitespace-nowrap text-right text-xs text-[#8b7b76] sm:text-sm">
+									{formatarSelecoes(quantidade)}
 								</span>
 							</li>
 						);
 					})}
 				</ol>
-			) : (
-				<p className="px-5 py-8 text-center text-sm text-[#8b7b76]">
-					Nenhum serviço cadastrado para exibir.
-				</p>
 			)}
 		</section>
 	);
@@ -81,13 +106,12 @@ export default function AdmPage() {
 		setErro(false);
 
 		try {
-			const response = await apiClient.get("/servico/relatorio");
-			if (!Array.isArray(response)) {
+			const resposta = await apiClient.get("/servico/relatorio");
+			if (!Array.isArray(resposta)) {
 				setErro(true);
 				return;
 			}
-
-			setServicos(response);
+			setServicos(resposta);
 		} catch (error) {
 			console.error("Erro ao carregar relatório de serviços", error);
 			setErro(true);
@@ -100,133 +124,107 @@ export default function AdmPage() {
 		carregarRelatorio();
 	}, [carregarRelatorio]);
 
-	const rankingMaisSelecionados = [...servicos]
-		.sort((a, b) => Number(b.total_selecoes) - Number(a.total_selecoes))
-		.slice(0, 5);
-	const rankingMenosSelecionados = [...servicos]
-		.sort((a, b) => Number(a.total_selecoes) - Number(b.total_selecoes))
-		.slice(0, 5);
+	const maisSelecionados = [...servicos].sort(
+		(a, b) => Number(b.total_selecoes) - Number(a.total_selecoes),
+	);
+	const menosSelecionados = [...servicos].sort(
+		(a, b) => Number(a.total_selecoes) - Number(b.total_selecoes),
+	);
 	const totalSelecoes = servicos.reduce(
 		(total, servico) => total + (Number(servico.total_selecoes) || 0),
 		0,
 	);
 	const mediaSelecoes =
-		servicos.length > 0 ? (totalSelecoes / servicos.length).toFixed(1) : "0";
-	const servicoMaisProcurado = rankingMaisSelecionados[0];
-	const maiorNumeroSelecoes = servicoMaisProcurado
-		? Number(servicoMaisProcurado.total_selecoes) || 0
-		: 0;
-	const maximoRanking = Math.max(
+		servicos.length > 0 ? (totalSelecoes / servicos.length).toFixed(1) : "0.0";
+	const maisProcurado = maisSelecionados[0];
+	const maximo = Math.max(
 		0,
 		...servicos.map((servico) => Number(servico.total_selecoes) || 0),
 	);
+	const indicadoresDisponiveis = !carregando && !erro;
 
 	return (
-		<div className="w-full space-y-6">
-			<div>
-				<p className="text-sm font-medium text-[#b89555]">Visão geral</p>
-				<h1 className="mt-1 text-2xl font-semibold text-[#514743]">
-					Relatório de serviços
-				</h1>
-				<p className="mt-2 max-w-2xl text-sm text-[#8b7b76]">
-					Acompanhe a procura pelos serviços com base nos vínculos registrados
-					em agendamentos e tratamentos.
-				</p>
-			</div>
+		<main className="mx-auto w-full max-w-[1500px] px-5 py-8 text-[#514743] sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+			<header className="flex flex-col gap-7 border-b border-[#eadbd7] pb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-10 sm:pb-10">
+				<div className="max-w-3xl">
+					<p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b5f5b]">
+						Relatórios
+					</p>
+					<h1 className="mt-3 text-3xl font-semibold leading-tight text-[#514743] sm:text-4xl">
+						Relatório de Serviços
+					</h1>
+				</div>
 
-			{erro ? (
-				<div className="rounded-xl border border-[#eadbd7] bg-white px-5 py-10 text-center shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
+			</header>
+
+			<section
+				className="grid grid-cols-2 py-4 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4"
+				aria-label="Indicadores de serviços"
+			>
+				<Indicador
+					titulo="Serviços cadastrados"
+					valor={indicadoresDisponiveis ? servicos.length : "—"}
+				/>
+				<Indicador
+					titulo="Seleções registradas"
+					valor={indicadoresDisponiveis ? totalSelecoes : "—"}
+				/>
+				<Indicador
+					titulo="Média por serviço"
+					valor={indicadoresDisponiveis ? mediaSelecoes : "—"}
+				/>
+				<Indicador
+					titulo="Mais escolhido"
+					valor={indicadoresDisponiveis ? maisProcurado?.serv_nome || "—" : "—"}
+					detalhe={
+						indicadoresDisponiveis && maisProcurado
+							? formatarSelecoes(maisProcurado.total_selecoes)
+							: ""
+					}
+					destaque
+				/>
+			</section>
+
+			<div className="border-t border-[#eadbd7]" />
+
+			{carregando ? (
+				<p className="py-14 text-center text-sm text-[#8b7b76]" role="status">
+					Carregando relatório...
+				</p>
+			) : erro ? (
+				<div className="border-y border-[#eadbd7] py-9 text-center">
 					<p className="text-sm text-[#8b5f5b]">
 						Não foi possível carregar o relatório de serviços.
 					</p>
 					<button
 						type="button"
 						onClick={carregarRelatorio}
-						className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b]"
+						className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#8b5f5b] underline decoration-[#d8a6a1] underline-offset-4 hover:text-[#514743]"
 					>
-						<RefreshCw size={16} />
+						<RefreshCw size={14} />
 						Tentar novamente
 					</button>
 				</div>
-			) : carregando ? (
-				<div className="rounded-xl border border-[#eadbd7] bg-white px-5 py-12 text-center text-sm text-[#8b7b76]">
-					Carregando relatório...
-				</div>
 			) : (
-				<>
-					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-						<article className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-							<div className="flex items-center justify-between">
-								<p className="text-sm text-[#8b7b76]">Serviços cadastrados</p>
-								<Scissors size={19} className="text-[#b89555]" />
-							</div>
-							<p className="mt-3 text-3xl font-semibold text-[#514743]">
-								{servicos.length}
-							</p>
-						</article>
-						<article className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-							<div className="flex items-center justify-between">
-								<p className="text-sm text-[#8b7b76]">Seleções registradas</p>
-								<BarChart3 size={19} className="text-[#b89555]" />
-							</div>
-							<p className="mt-3 text-3xl font-semibold text-[#514743]">
-								{totalSelecoes}
-							</p>
-						</article>
-						<article className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-							<div className="flex items-center justify-between">
-								<p className="text-sm text-[#8b7b76]">Média por serviço</p>
-								<BarChart3 size={19} className="text-[#b89555]" />
-							</div>
-							<p className="mt-3 text-3xl font-semibold text-[#514743]">
-								{mediaSelecoes}
-							</p>
-						</article>
-						<article className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-							<div className="flex items-center justify-between">
-								<p className="text-sm text-[#8b7b76]">Mais selecionado</p>
-								<TrendingUp size={19} className="text-[#b89555]" />
-							</div>
-							<p className="mt-3 truncate text-lg font-semibold text-[#514743]">
-								{servicoMaisProcurado?.serv_nome || "—"}
-							</p>
-							<p className="mt-1 text-xs text-[#8b7b76]">
-								{maiorNumeroSelecoes}{" "}
-								{maiorNumeroSelecoes === 1 ? "seleção" : "seleções"}
-							</p>
-						</article>
+				<div className="grid gap-10 pt-9 md:grid-cols-2 md:gap-0 md:pt-10">
+					<div className="md:pr-9 lg:pr-14">
+						<Ranking
+							titulo="Serviços mais selecionados"
+							descricao="Os serviços com mais vínculos em agendamentos e tratamentos."
+							servicos={maisSelecionados}
+							maximo={maximo}
+						/>
 					</div>
-
-					{servicos.length === 0 ? (
-						<div className="rounded-xl border border-[#eadbd7] bg-white px-5 py-12 text-center shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-							<Scissors size={28} className="mx-auto text-[#b89555]" />
-							<h2 className="mt-3 font-semibold text-[#514743]">
-								Nenhum serviço cadastrado
-							</h2>
-							<p className="mt-1 text-sm text-[#8b7b76]">
-								Quando houver serviços no catálogo, o relatório aparecerá aqui.
-							</p>
-						</div>
-					) : (
-						<div className="grid gap-5 xl:grid-cols-2">
-							<RankingCard
-								title="Serviços mais selecionados"
-								description="Os serviços com mais vínculos em agendamentos e tratamentos."
-								services={rankingMaisSelecionados}
-								icon={TrendingUp}
-								maximum={maximoRanking}
-							/>
-							<RankingCard
-								title="Serviços menos selecionados"
-								description="Inclui serviços sem vínculos registrados."
-								services={rankingMenosSelecionados}
-								icon={TrendingDown}
-								maximum={maximoRanking}
-							/>
-						</div>
-					)}
-				</>
+					<div className="border-t border-[#eadbd7] pt-9 md:border-l md:border-t-0 md:pl-9 md:pt-0 lg:pl-14">
+						<Ranking
+							titulo="Serviços menos selecionados"
+							descricao="Inclui serviços sem vínculos registrados."
+							servicos={menosSelecionados}
+							maximo={maximo}
+						/>
+					</div>
+				</div>
 			)}
-		</div>
+		</main>
 	);
 }
