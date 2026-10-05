@@ -39,10 +39,17 @@ export default class ServicoRepository {
 	async consultarRelatorio() {
 		const sql = `
 			SELECT s.id AS serv_id, s.nome AS serv_nome, s.valor AS serv_valor,
-				   COUNT(ags.id_servico) AS total_selecoes
+				   COALESCE(selecoes.total_selecoes, 0) AS total_selecoes
 			FROM servico s
-			LEFT JOIN agendamento_servico ags ON ags.id_servico = s.id
-			GROUP BY s.id, s.nome, s.valor
+			LEFT JOIN (
+				SELECT vinculos.id_servico, COUNT(*) AS total_selecoes
+				FROM (
+					SELECT id_servico FROM agendamento_servico
+					UNION ALL
+					SELECT id_servico FROM tratamento_servico
+				) vinculos
+				GROUP BY vinculos.id_servico
+			) selecoes ON selecoes.id_servico = s.id
 			ORDER BY total_selecoes DESC, s.nome ASC
 		`;
 

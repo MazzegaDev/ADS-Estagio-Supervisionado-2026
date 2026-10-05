@@ -129,8 +129,8 @@ export default function AdmPage() {
 					Relatório de serviços
 				</h1>
 				<p className="mt-2 max-w-2xl text-sm text-[#8b7b76]">
-					Acompanhe a procura pelos serviços com base nas seleções registradas
-					nos agendamentos.
+					Acompanhe a procura pelos serviços com base nos vínculos registrados
+					em agendamentos e tratamentos.
 				</p>
 			</div>
 
@@ -166,7 +166,7 @@ export default function AdmPage() {
 						</article>
 						<article className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 							<div className="flex items-center justify-between">
-								<p className="text-sm text-[#8b7b76]">Seleções em agendamentos</p>
+								<p className="text-sm text-[#8b7b76]">Seleções registradas</p>
 								<BarChart3 size={19} className="text-[#b89555]" />
 							</div>
 							<p className="mt-3 text-3xl font-semibold text-[#514743]">
@@ -211,14 +211,14 @@ export default function AdmPage() {
 						<div className="grid gap-5 xl:grid-cols-2">
 							<RankingCard
 								title="Serviços mais selecionados"
-								description="Os serviços com maior número de seleções em agendamentos."
+								description="Os serviços com mais vínculos em agendamentos e tratamentos."
 								services={rankingMaisSelecionados}
 								icon={TrendingUp}
 								maximum={maximoRanking}
 							/>
 							<RankingCard
 								title="Serviços menos selecionados"
-								description="Inclui serviços sem seleções registradas."
+								description="Inclui serviços sem vínculos registrados."
 								services={rankingMenosSelecionados}
 								icon={TrendingDown}
 								maximum={maximoRanking}
