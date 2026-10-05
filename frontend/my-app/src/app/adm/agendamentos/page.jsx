@@ -4,10 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient"
 import toast, { Toaster } from "react-hot-toast";
-import { Pencil, Trash2, CalendarPlus, CalendarDays } from "lucide-react";
+import { Pencil, Trash2, CalendarPlus, CalendarDays, Filter, X } from "lucide-react";
 
 export default function AgendamentosPage() {
     const [agendamentos, setAgendamentos] = useState([]);
+    const [statusFiltro, setStatusFiltro] = useState("");
+
+    const agendamentosFiltrados = !statusFiltro
+        ? agendamentos
+        : agendamentos.filter((agendamento) => agendamento.age_status === statusFiltro);
 
     useEffect(() => {
         getAgendamentos();
@@ -57,13 +62,46 @@ export default function AgendamentosPage() {
                     </div>
                 </div>
 
+                <div className="border-b border-[#eadbd7] bg-white px-5 py-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <Filter size={18} className="text-[#b89555]" />
+                            <select
+                                aria-label="Filtrar agendamentos por status"
+                                value={statusFiltro}
+                                onChange={(event) => setStatusFiltro(event.target.value)}
+                                className="rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                            >
+                                <option value="">Selecione um filtro</option>
+                                <option value="Agendado">Agendado</option>
+                                <option value="Cancelado">Cancelado</option>
+                                <option value="Finalizado">Finalizado</option>
+                            </select>
+                        </div>
+                        {statusFiltro && (
+                            <button
+                                type="button"
+                                onClick={() => setStatusFiltro("")}
+                                className="flex items-center justify-center gap-2 rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm font-medium text-[#514743] shadow-sm transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
+                            >
+                                <X size={16} />
+                                Limpar filtro
+                            </button>
+                        )}
+                    </div>
+                </div>
+
                 <div className="overflow-x-auto">
-                    {!agendamentos.length ? (
+                    {!agendamentosFiltrados.length ? (
                         <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
                             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3d6d2] text-[#b89555]">
                                 <CalendarDays size={24} strokeWidth={1.8} />
                             </div>
-                            <h2 className="mt-4 text-sm font-semibold text-[#514743]">Nenhum agendamento encontrado</h2>
+                            <h2 className="mt-4 text-sm font-semibold text-[#514743]">
+                                {agendamentos.length
+                                    ? "Nenhum agendamento encontrado para este status"
+                                    : "Nenhum agendamento encontrado"}
+                            </h2>
                         </div>
                     ) : (
                         <table className="min-w-full divide-y divide-[#eadbd7]">
@@ -77,7 +115,7 @@ export default function AgendamentosPage() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#eadbd7]">
-                                {agendamentos.map((obj) => (
+                                {agendamentosFiltrados.map((obj) => (
                                     <tr className="bg-white text-sm transition-colors hover:bg-[#fcf0ee]" key={obj.age_id}>
                                         <td className="px-5 py-4 font-semibold text-[#514743]">{formatarData(obj.age_data)}</td>
                                         <td className="px-5 py-4 text-[#8b7b76]">{obj.paciente_nome}</td>
