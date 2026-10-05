@@ -62,6 +62,25 @@ export default class ServicoController {
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
 	}
+
+	async consultarRelatorio(req, res) {
+		try {
+			const relatorio = await this.#serv_repo.consultarRelatorio();
+
+			return res.status(200).json(relatorio);
+		} catch (error) {
+			console.log(error);
+
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
 	async consultarPorId(req, res) {
 		try {
 			const { id } = req.params;

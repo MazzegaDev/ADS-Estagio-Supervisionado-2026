@@ -15,6 +15,10 @@ router.get("/", auth.validarToken, (req, res) => {
 	ctrl.consultar(req, res);
 });
 
+router.get("/relatorio", auth.validarToken, (req, res) => {
+	ctrl.consultarRelatorio(req, res);
+});
+
 router.get("/:id", auth.validarToken, (req, res) => {
 	ctrl.consultarPorId(req, res);
 });

@@ -36,6 +36,19 @@ export default class ServicoRepository {
 		return servicos;
 	}
 
+	async consultarRelatorio() {
+		const sql = `
+			SELECT s.id AS serv_id, s.nome AS serv_nome, s.valor AS serv_valor,
+				   COUNT(ags.id_servico) AS total_selecoes
+			FROM servico s
+			LEFT JOIN agendamento_servico ags ON ags.id_servico = s.id
+			GROUP BY s.id, s.nome, s.valor
+			ORDER BY total_selecoes DESC, s.nome ASC
+		`;
+
+		return await this.#db.ExecutaComando(sql);
+	}
+
 	async consultarPorId(id) {
 		const sql = "select * from servico where id = ?";
 		const values = [id];
