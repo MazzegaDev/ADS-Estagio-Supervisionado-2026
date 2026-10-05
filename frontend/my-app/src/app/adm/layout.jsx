@@ -27,15 +27,15 @@ function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user } = useContext(appContexto);
 	/*
-      Responsavel por gerar os icones e seus atributos no menu lateral
+	  Responsavel por gerar os icones e seus atributos no menu lateral
 
-      Para adicionar novos itens, basta seguir o padrao abaixo: 
-      {
-         name: nome que ira aparecer no menu,
-         href: qual rota sera redirecionada,
-         icon: icone que sera exibido, 
-      } 
-      OBS: Para os icones deve ser consultado seu nome na bibliotece lucide-react, e importado no inicio do arquivo.
+	  Para adicionar novos itens, basta seguir o padrao abaixo: 
+	  {
+		 name: nome que ira aparecer no menu,
+		 href: qual rota sera redirecionada,
+		 icon: icone que sera exibido, 
+	  } 
+	  OBS: Para os icones deve ser consultado seu nome na bibliotece lucide-react, e importado no inicio do arquivo.
    */
 	const menuGroups = [
 		{
@@ -90,6 +90,11 @@ function AdminLayoutContent({ children }) {
 					name: "Financeiro",
 					href: "/adm/financeiro",
 					icon: DollarSign,
+				},
+				{
+					name: "Agendamento",
+					href: "/adm/agendamentos",
+					icon: CalendarDays,
 				},
 			],
 		},
