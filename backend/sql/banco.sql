@@ -17,7 +17,7 @@ CREATE TABLE log(
     registro_id INT,
     descricao VARCHAR(255),
     data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-	FOREIGN KEY (id_usuario) REFERENCES usuario(id)
+	FOREIGN KEY (id_usuario) REFERENCES usuario(id) ON DELETE CASCADE
 
 );
 
@@ -59,7 +59,7 @@ CREATE TABLE profissional (
     telefone VARCHAR(20),
     especialidade VARCHAR(50),
     id_usuario INT NULL,
-    FOREIGN KEY (id_usuario) REFERENCES usuario(id)
+    FOREIGN KEY (id_usuario) REFERENCES usuario(id) ON DELETE CASCADE
 );
 
 CREATE TABLE anamnese (
@@ -84,8 +84,8 @@ CREATE TABLE ServicoInsumo (
     unidades INT NOT NULL,
     id_servico INT NOT NULL,
     id_insumo INT NOT NULL,
-    FOREIGN KEY (id_servico) REFERENCES servico(id),
-    FOREIGN KEY (id_insumo) REFERENCES Insumos(id)
+    FOREIGN KEY (id_servico) REFERENCES servico(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_insumo) REFERENCES Insumos(id) ON DELETE CASCADE
 );
 
 -- 3. TABELAS DE AGENDAMENTO E VÍNCULOS
@@ -95,7 +95,7 @@ CREATE TABLE agendamento (
     status VARCHAR(50) NOT NULL,
     observacao VARCHAR(555),
     id_profissional INT NOT NULL,
-    FOREIGN KEY (id_profissional) REFERENCES profissional(id)
+    FOREIGN KEY (id_profissional) REFERENCES profissional(id) ON DELETE CASCADE
 );
 
 CREATE TABLE Tratamento (
@@ -104,7 +104,7 @@ CREATE TABLE Tratamento (
     quantidadeSessoes INT NOT NULL,
     valorTotal FLOAT NOT NULL,
     id_paciente INT NOT NULL,
-    FOREIGN KEY (id_paciente) REFERENCES paciente(id)
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id) ON DELETE CASCADE
 );
 
 -- Tabela associativa criada para refletir a multiplicidade 1..* da linha Agendamento -> Servico sem alterar a estrutura de catálogo do Serviço.
@@ -113,7 +113,7 @@ CREATE TABLE agendamento_servico (
     id_servico INT NOT NULL,
     PRIMARY KEY (id_agendamento, id_servico),
     FOREIGN KEY (id_agendamento) REFERENCES agendamento(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_servico) REFERENCES servico(id)
+    FOREIGN KEY (id_servico) REFERENCES servico(id) ON DELETE CASCADE
 );
 
 CREATE TABLE tratamento_servico (
@@ -122,7 +122,7 @@ CREATE TABLE tratamento_servico (
     id_servico INT NOT NULL,
     valorUnitario FLOAT NOT NULL,
     FOREIGN KEY (id_tratamento) REFERENCES tratamento(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_servico) REFERENCES servico(id)
+    FOREIGN KEY (id_servico) REFERENCES servico(id) ON DELETE CASCADE
 );
 
 
@@ -133,7 +133,7 @@ CREATE TABLE avaliacao (
     queixa VARCHAR(990),
     resultado VARCHAR(300),
     id_agendamento INT UNIQUE NOT NULL,
-    FOREIGN KEY (id_agendamento) REFERENCES agendamento(id)
+    FOREIGN KEY (id_agendamento) REFERENCES agendamento(id) ON DELETE CASCADE
 );
 
 
@@ -146,8 +146,8 @@ CREATE TABLE atendimento (
     tipo VARCHAR(30) NOT NULL, -- CONSULTA, RETORNO
     id_agendamento INT UNIQUE NOT NULL,
 	id_tratamento INT NOT NULL,
-	FOREIGN KEY (id_tratamento) REFERENCES Tratamento(id),
-    FOREIGN KEY (id_agendamento) REFERENCES agendamento(id)
+	FOREIGN KEY (id_tratamento) REFERENCES Tratamento(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_agendamento) REFERENCES agendamento(id) ON DELETE CASCADE
 );
 
 -- 4. TABELAS DE PROGRESSÃO E FINANCEIRO (DEPENDEM DE ATENDIMENTO)
@@ -157,8 +157,8 @@ CREATE TABLE progressao (
     descricao VARCHAR(300),
     id_paciente INT NOT NULL,
     id_atendimento INT NOT NULL,
-    FOREIGN KEY (id_paciente) REFERENCES paciente(id),
-    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id)
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id) ON DELETE CASCADE
 );
 
 CREATE TABLE foto (
@@ -176,7 +176,7 @@ CREATE TABLE Receita_financeira (
     valor FLOAT NOT NULL,
     pagamento VARCHAR(50) NOT NULL,
     id_atendimento INT NOT NULL,
-    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id)
+    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id) ON DELETE CASCADE
 );
 
 -- 5. TABELAS DE RECEITUÁRIO MÉDICO
@@ -186,7 +186,7 @@ CREATE TABLE Receita_Medica (
 	id_paciente INT NOT NULL,
     FOREIGN KEY (id_paciente) references paciente(id),
     id_atendimento INT UNIQUE NOT NULL,
-    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id)
+    FOREIGN KEY (id_atendimento) REFERENCES atendimento(id) ON DELETE CASCADE
 );
 
 CREATE TABLE ItensReceita (

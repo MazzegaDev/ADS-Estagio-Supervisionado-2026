@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Pencil, Plus } from "lucide-react";
-import { Toaster } from "react-hot-toast";
+import { ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
 export default function MedicamentosPage() {
@@ -22,6 +22,19 @@ export default function MedicamentosPage() {
 			setMedicamentos([]);
 		} finally {
 			setCarregando(false);
+		}
+	}
+
+	async function deletarMedicamento(id) {
+		try {
+			const response = await apiClient.delete(`/medicamento/${id}`);
+			if (response?.msg) {
+				setMedicamentos((atuais) => atuais.filter((medicamento) => medicamento.med_id !== id));
+				toast.success(response.msg);
+			}
+		} catch (error) {
+			console.log("Erro ao deletar medicamento", error);
+			toast.error("Não foi possível deletar o medicamento.");
 		}
 	}
 
@@ -163,7 +176,7 @@ export default function MedicamentosPage() {
 													</span>
 												</td>
 												<td className="px-5 py-4">
-													<div className="flex justify-center">
+													<div className="flex justify-center gap-3">
 														<Link
 															href={`/adm/medicamentos/alterar/${medicamento.med_id}`}
 															aria-label={`Editar medicamento ${medicamento.med_principioAtivo}`}
@@ -172,6 +185,15 @@ export default function MedicamentosPage() {
 														>
 															<Pencil size={17} />
 														</Link>
+														<button
+															type="button"
+															onClick={() => deletarMedicamento(medicamento.med_id)}
+															aria-label={`Excluir medicamento ${medicamento.med_principioAtivo}`}
+															title="Excluir medicamento"
+															className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] bg-white text-[#b89555] shadow-sm transition hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58] focus:outline-none focus:ring-2 focus:ring-[#e5b8b0]"
+														>
+															<Trash2 size={17} />
+														</button>
 													</div>
 												</td>
 											</tr>
