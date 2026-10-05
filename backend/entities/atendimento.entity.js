@@ -8,8 +8,16 @@ export default class AtendimentoEntity extends Base {
 	#ate_tipo; //CONSULTA, RETORNO
 
 	#age_id;
-
-	constructor(ate_id, ate_horarioInicio, ate_horarioFim, ate_observacoes, ate_tipo, age_id) {
+	#tra_id;
+	constructor(
+		ate_id,
+		ate_horarioInicio,
+		ate_horarioFim,
+		ate_observacoes,
+		ate_tipo,
+		age_id,
+		tra_id,
+	) {
 		super();
 		this.#ate_id = ate_id;
 		this.#ate_horarioInicio = ate_horarioInicio;
@@ -17,6 +25,15 @@ export default class AtendimentoEntity extends Base {
 		this.#ate_observacoes = ate_observacoes;
 		this.#ate_tipo = ate_tipo;
 		this.#age_id = age_id;
+		this.#tra_id = tra_id;
+	}
+
+	get tra_id() {
+		return this.#tra_id;
+	}
+
+	set tra_id(tra_id) {
+		this.#tra_id = tra_id;
 	}
 
 	get ate_id() {
