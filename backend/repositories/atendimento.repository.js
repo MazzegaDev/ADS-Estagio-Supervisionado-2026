@@ -1,8 +1,4 @@
-import AgendamentoEntity from "../entities/agendamento.entity.js";
-import TratamentoEntity from "../entities/tratamento.entity.js";
-import AtendimentoEntity from "../entities/atendimento.entity.js";
 import DataBase from "../database/db.js";
-import PacienteEntity from "../entities/paciente.entity.js";
 
 export default class AtendimentoRepository {
 	#db;
@@ -17,10 +13,11 @@ export default class AtendimentoRepository {
 
 	async cadastrar(dados) {
 		const sql = `
-               INSERT INTO atendimento (horarioInicio, observacoes, tipo, id_agendamento, id_tratamento) values (?, ?, ?, ?, ?)
+               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, id_tratamento) values (?, ?, ?, ?, ?)
       `;
 		const values = [
 			dados.ate_horarioInicio,
+			dados.ate_data,
 			dados.ate_observacoes,
 			dados.ate_tipo,
 			dados.age_id,
@@ -50,7 +47,9 @@ export default class AtendimentoRepository {
                t.valorTotal AS tra_valorTotal,
 
                p.id AS pac_id,
-               p.nome AS pac_nome
+               p.nome AS pac_nome,
+
+					pro.nome AS profissional_nome
             FROM atendimento a
 
             INNER JOIN agendamento ag
@@ -60,7 +59,9 @@ export default class AtendimentoRepository {
                ON a.id_tratamento = t.id
 
             INNER JOIN paciente p
-               ON t.id_paciente = p.id`;
+               ON t.id_paciente = p.id
+				INNER JOIN profissional pro
+					ON ag.id_profissional = pro.id`;
 		let atendimento = [];
 
 		const rows = await this.#db.ExecutaComando(sql);
@@ -90,7 +91,9 @@ export default class AtendimentoRepository {
                t.valorTotal AS tra_valorTotal,
 
                p.id AS pac_id,
-               p.nome AS pac_nome
+               p.nome AS pac_nome,
+
+					pro.nome AS profissional_nome
             FROM atendimento a
 
             INNER JOIN agendamento ag
@@ -101,12 +104,14 @@ export default class AtendimentoRepository {
 
             INNER JOIN paciente p
                ON t.id_paciente = p.id
+				INNER JOIN profissional pro
+					ON ag.id_profissional = pro.id
             WHERE a.id = ?`;
 		const values = [id];
 
 		const rows = await this.#db.ExecutaComando(sql, values);
 
-		if (rows.lenght > 0) {
+		if (rows.length > 0) {
 			const row = rows[0];
 
 			let atendimento = this.toMapAtendimentoAgendamentoTratamento(row);
@@ -133,10 +138,10 @@ export default class AtendimentoRepository {
                   INNER JOIN tratamento t
                      ON a.id_tratamento = t.id
 
-                  INNER JOIN tratamento_servico ts
+                  LEFT JOIN tratamento_servico ts
                      ON t.id = ts.id_tratamento
 
-                  INNER JOIN servico s
+                  LEFT JOIN servico s
                      ON ts.id_servico = s.id
 
                   WHERE a.id = ?;`;
@@ -144,14 +149,24 @@ export default class AtendimentoRepository {
 
 		const rows = await this.#db.ExecutaComando(sql, values);
 
-		const tratamento = this.toMapTratamentoServicos(rows[0]);
+		if (rows.length === 0) return null;
 
-		for (let i = 1; i < rows.length; i++) {
+		const tratamento = {
+			tra_id: rows[0]["tra_id"],
+			tra_nome: rows[0]["tra_nome"],
+			tra_quantidadeSessoes: rows[0]["tra_quantidadeSessoes"],
+			tra_valorTotal: rows[0]["tra_valorTotal"],
+			servicos: [],
+		};
+
+		for (const row of rows) {
+			if (row["ser_id"] === null) continue;
+
 			tratamento.servicos.push({
-				ser_id: rows[i]["ser_id"],
-				ser_nome: rows[i]["ser_nome"],
-				ser_duracao: rows[i]["ser_duracao"],
-				ser_valorUnitario: rows[i]["ser_valorUnitario"],
+				ser_id: row["ser_id"],
+				ser_nome: row["ser_nome"],
+				ser_duracao: row["ser_duracao"],
+				ser_valorUnitario: row["ser_valorUnitario"],
 			});
 		}
 
@@ -168,68 +183,47 @@ export default class AtendimentoRepository {
 			dados.ate_tipo,
 			dados.age_id,
 			dados.tra_id,
-         dados.ate_id
+			dados.ate_id,
 		];
 
-      const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 
-      return result;
+		return result;
 	}
 
-   async deletar(id){
-      const sql = `delete from atendimento where id = ?`;
+	async deletar(id) {
+		const sql = `delete from atendimento where id = ?`;
 
-      const values = [id];
+		const values = [id];
 
-      const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 
-      return result;
-      
-   }
+		return result;
+	}
 
 	toMapAtendimentoAgendamentoTratamento(row) {
-		let atendimento = new AtendimentoEntity();
-		atendimento.ate_id = row["ate_id"];
-		atendimento.ate_horarioInicio = row["ate_horarioInicio"];
-		atendimento.ate_horarioFim = row["ate_horarioFim"];
-		atendimento.ate_tipo = row["ate_tipo"];
-
-		atendimento.age_id = new AgendamentoEntity();
-		atendimento.age_id.age_id = row["age_id"];
-		atendimento.age_id.age_data = row["age_data"];
-		atendimento.age_id.age_status = row["age_status"];
-		atendimento.age_id.age_observacao = row["age_observacao"];
-
-		atendimento.tra_id = new TratamentoEntity();
-		atendimento.tra_id.tra_id = row["tra_id"];
-		atendimento.tra_id.tra_nome = row["tra_nome"];
-		atendimento.tra_id.tra_quantidadeSessoes = row["tra_quantidadeSessoes"];
-		atendimento.tra_id.tra_valorTotal = row["tra_valorTotal"];
-
-		atendimento.tra_id.pac_id = new PacienteEntity();
-		atendimento.tra_id.pac_id.pac_id = row["pac_id"];
-		atendimento.tra_id.pac_id.pac_nome = row["pac_nome"];
-
-		return atendimento;
-	}
-
-	toMapTratamentoServicos(row) {
-		let tratamento = new TratamentoEntity();
-
-		tratamento.tra_id = row["tra_id"];
-		tratamento.tra_nome = row["tra_nome"];
-		tratamento.tra_quantidadeSessoes = row["tra_quantidadeSessoes"];
-		tratamento.tra_valorTotal = row["tra_valorTotal"];
-
-		tratamento.servicos = [];
-
-		tratamento.servicos.push({
-			ser_id: row["ser_id"],
-			ser_nome: row["ser_nome"],
-			ser_duracao: row["ser_duracao"],
-			ser_valorUnitario: row["ser_valorUnitario"],
-		});
-
-		return tratamento;
+		return {
+			ate_id: row["ate_id"],
+			ate_horarioInicio: row["ate_horarioInicio"],
+			ate_horarioFim: row["ate_horarioFim"],
+			ate_tipo: row["ate_tipo"],
+			age_id: {
+				age_id: row["age_id"],
+				age_data: row["age_data"],
+				age_status: row["age_status"],
+				age_observacao: row["age_observacao"],
+				profissional_nome: row["profissional_nome"],
+			},
+			tra_id: {
+				tra_id: row["tra_id"],
+				tra_nome: row["tra_nome"],
+				tra_quantidadeSessoes: row["tra_quantidadeSessoes"],
+				tra_valorTotal: row["tra_valorTotal"],
+				pac_id: {
+					pac_id: row["pac_id"],
+					pac_nome: row["pac_nome"],
+				},
+			},
+		};
 	}
 }

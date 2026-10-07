@@ -87,6 +87,11 @@ function AdminLayoutContent({ children }) {
 					icon: Activity,
 				},
 				{
+					name: "Atendimentos",
+					href: "/adm/atendimentos",
+					icon: History,
+				},
+				{
 					name: "Financeiro",
 					href: "/adm/financeiro",
 					icon: DollarSign,
