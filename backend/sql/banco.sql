@@ -121,7 +121,7 @@ CREATE TABLE tratamento_servico (
     id_tratamento INT NOT NULL,
     id_servico INT NOT NULL,
     valorUnitario FLOAT NOT NULL,
-    FOREIGN KEY (id_tratamento) REFERENCES tratamento(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_tratamento) REFERENCES Tratamento(id) ON DELETE CASCADE,
     FOREIGN KEY (id_servico) REFERENCES servico(id) ON DELETE CASCADE
 );
 
