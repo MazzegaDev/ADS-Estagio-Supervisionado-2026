@@ -96,7 +96,6 @@ export default function AtendimentosPage() {
 									<th className="px-5 py-3.5">Data do atendimento</th>
 									<th className="px-5 py-3.5">Profissional</th>
 									<th className="px-5 py-3.5">Tipo</th>
-									<th className="px-5 py-3.5">Situação</th>
 									<th className="px-5 py-3.5 text-center">Ações</th>
 								</tr>
 							</thead>
@@ -122,12 +121,6 @@ export default function AtendimentosPage() {
 											</td>
 											<td className="px-5 py-4 text-[#6f615d]">
 												{atendimento.ate_tipo || "Não informado"}
-											</td>
-											<td className="px-5 py-4 text-[#6f615d]">
-												{atendimento.age_id?.age_status ||
-													agendamento?.age_status ||
-													atendimento.ate_status ||
-													"Não informada"}
 											</td>
 											<td className="px-5 py-4">
 												<div className="flex justify-center">

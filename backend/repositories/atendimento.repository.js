@@ -13,7 +13,7 @@ export default class AtendimentoRepository {
 
 	async cadastrar(dados) {
 		const sql = `
-               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, id_tratamento) values (?, ?, ?, ?, ?)
+               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, id_tratamento) values (?, ?, ?, ?, ?, ?)
       `;
 		const values = [
 			dados.ate_horarioInicio,

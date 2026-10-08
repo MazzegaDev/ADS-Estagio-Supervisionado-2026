@@ -31,7 +31,7 @@ export default class AtendimentoController {
 			if (!ate_data) {
 				return res.status(404).json({ msg: "Informe a data do atendimento" });
 			}
-
+			console.log(ate_data);
 			const agora = new Date();
 			const ate_horarioInicio = agora.getHours();
 
@@ -47,6 +47,7 @@ export default class AtendimentoController {
 			const atendimenotEntity = new AtendimentoEntity(
 				0,
 				atendimentoDto.ate_horarioInicio,
+				null,
 				atendimentoDto.ate_data,
 				atendimentoDto.ate_observacao,
 				atendimentoDto.ate_tipo,
