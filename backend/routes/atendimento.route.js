@@ -18,4 +18,8 @@ r.get("/:id", a.validarToken, (req, res) => {
 	c.consultarMaisDetalhes(req, res);
 });
 
+r.patch("/:id", (req, res) => {
+	c.mudarStatusAtendimento(req, res);
+});
+
 export default r;

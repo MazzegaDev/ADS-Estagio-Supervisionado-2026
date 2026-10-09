@@ -13,16 +13,29 @@ export default class AtendimentoRepository {
 
 	async cadastrar(dados) {
 		const sql = `
-               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, id_tratamento) values (?, ?, ?, ?, ?, ?)
+               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, status ,id_tratamento) values (?, ?, ?, ?, ?, ?, ?)
       `;
 		const values = [
 			dados.ate_horarioInicio,
 			dados.ate_data,
+			dados.ate_status,
 			dados.ate_observacoes,
 			dados.ate_tipo,
 			dados.age_id,
 			dados.tra_id,
 		];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
+	async iniciarAtendimento(dados) {
+		const sql = `
+					 UPDATE atendimento set status = ? where id = ?
+		`;
+
+		const values = [dados.ate_status, dados.ate_id];
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 
@@ -35,6 +48,7 @@ export default class AtendimentoRepository {
                a.horarioInicio AS ate_horarioInicio,
                a.horarioFim AS ate_horarioFim,
                a.tipo AS ate_tipo,
+					a.status AS ate_status,
 
                ag.id AS age_id,
                ag.data AS age_data,
@@ -79,6 +93,7 @@ export default class AtendimentoRepository {
                a.horarioInicio AS ate_horarioInicio,
                a.horarioFim AS ate_horarioFim,
                a.tipo AS ate_tipo,
+					a.status AS ate_status,
 
                ag.id AS age_id,
                ag.data AS age_data,
@@ -207,6 +222,7 @@ export default class AtendimentoRepository {
 			ate_horarioInicio: row["ate_horarioInicio"],
 			ate_horarioFim: row["ate_horarioFim"],
 			ate_tipo: row["ate_tipo"],
+			ate_status: row["ate_status"],
 			age_id: {
 				age_id: row["age_id"],
 				age_data: row["age_data"],

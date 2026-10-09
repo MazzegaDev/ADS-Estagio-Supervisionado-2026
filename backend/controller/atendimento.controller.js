@@ -39,6 +39,7 @@ export default class AtendimentoController {
 				ate_horarioInicio,
 				ate_data,
 				ate_observacao,
+				ate_status: "Não iniciado",
 				ate_tipo,
 				age_id,
 				tra_id,
@@ -50,6 +51,7 @@ export default class AtendimentoController {
 				null,
 				atendimentoDto.ate_data,
 				atendimentoDto.ate_observacao,
+				atendimentoDto.ate_status,
 				atendimentoDto.ate_tipo,
 				atendimentoDto.age_id,
 				atendimentoDto.tra_id,
@@ -61,6 +63,55 @@ export default class AtendimentoController {
 			}
 
 			return res.status(201).json({ msg: "Atendimento cadastrado" });
+		} catch (error) {
+			console.log(error);
+
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async mudarStatusAtendimento(req, res) {
+		try {
+			const { id } = req.params;
+
+			const atendimentoEncontrado = await this.#atendimentoRepository.consultarPorId(id);
+			if (!atendimentoEncontrado) {
+				return res.status(404).json({ msg: "Atendimento não encontrado" });
+			}
+
+			if (atendimentoEncontrado.ate_status == "Não iniciado") {
+				const dados = {
+					ate_id: id,
+					ate_status: "Iniciado",
+				};
+
+				const atendimentoIniciado = await this.#atendimentoRepository.iniciarAtendimento(dados);
+				if (!atendimentoIniciado) {
+					return res.status(500).json({ msg: "Não foi possivel iniciar o atendimento" });
+				}
+
+				return res.status(201).json({ msg: "Atendimento iniciado" });
+			}
+
+			if (atendimentoEncontrado.ate_status == "Iniciado") {
+				const dados = {
+					ate_id: id,
+					ate_status: "Concluido",
+				};
+
+				const atendimentoIniciado = await this.#atendimentoRepository.iniciarAtendimento(dados);
+				if (!atendimentoIniciado) {
+					return res.status(500).json({ msg: "Não foi possivel iniciar o atendimento" });
+				}
+
+				return res.status(201).json({ msg: "Atendimento iniciado" });
+			}
 		} catch (error) {
 			console.log(error);
 
@@ -105,6 +156,34 @@ export default class AtendimentoController {
 			}
 
 			return res.status(200).json({ atendimento, tratamentoDoAtendimento });
+		} catch (error) {
+			console.log(error);
+
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async deletar(req, res) {
+		try {
+			const { id } = req.params;
+
+			const atendimentoEncontrado = await this.#atendimentoRepository.consultarPorId(id);
+			if (!atendimentoEncontrado) {
+				return res.status(404).json({ msg: "Atendimento não encontrado" });
+			}
+
+			const deletado = await this.#atendimentoRepository.deletar(id);
+			if (!deletado) {
+				return res.status(500).json({ msg: "Não foi possivel deletar o atendimento" });
+			}
+
+			return res.status(200).json({ msg: "Atendimento deletado" });
 		} catch (error) {
 			console.log(error);
 

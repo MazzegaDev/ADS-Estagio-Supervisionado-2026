@@ -95,7 +95,9 @@ CREATE TABLE agendamento (
     status VARCHAR(50) NOT NULL,
     observacao VARCHAR(555),
     id_profissional INT NOT NULL,
-    FOREIGN KEY (id_profissional) REFERENCES profissional(id) ON DELETE CASCADE
+    id_paciente INT,
+    FOREIGN KEY (id_profissional) REFERENCES profissional(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_paciente) REFERENCES paciente(id)
 );
 
 CREATE TABLE Tratamento (
@@ -143,7 +145,8 @@ CREATE TABLE atendimento (
     horarioInicio DATE NOT NULL,
     horarioFim DATE,
     observacoes VARCHAR(300),
-    tipo VARCHAR(30) NOT NULL, -- CONSULTA, RETORNO
+    tipo enum('Consulta', 'Retorno') NOT NULL,
+    status enum('Concluido', 'Não iniciado', 'Iniciado') NOT NULL,
     id_agendamento INT UNIQUE NOT NULL,
 	id_tratamento INT NOT NULL,
 	FOREIGN KEY (id_tratamento) REFERENCES Tratamento(id) ON DELETE CASCADE,
