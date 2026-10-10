@@ -10,7 +10,9 @@ import {
 	Eye,
 	FilePlus2,
 	Filter,
+	Pencil,
 	Search,
+	Trash2,
 	X,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
@@ -73,6 +75,7 @@ export default function AtendimentosPage() {
 	const [carregando, setCarregando] = useState(true);
 	const [busca, setBusca] = useState("");
 	const [statusFiltro, setStatusFiltro] = useState("");
+	const [excluindoId, setExcluindoId] = useState(null);
 
 	useEffect(() => {
 		async function carregarAtendimentos() {
@@ -132,6 +135,30 @@ export default function AtendimentosPage() {
 	function limparFiltros() {
 		setBusca("");
 		setStatusFiltro("");
+	}
+
+	async function excluirAtendimento(id) {
+		if (!window.confirm("Tem certeza que deseja excluir este atendimento?")) return;
+
+		setExcluindoId(id);
+		try {
+			const response = await apiClient.delete(`/atendimento/${id}`);
+			if (!response) return;
+			if (!response?.msg) {
+				toast.error("Não foi possível excluir o atendimento.");
+				return;
+			}
+
+			setAtendimentos((lista) =>
+				lista.filter((atendimento) => String(atendimento.ate_id) !== String(id)),
+			);
+			toast.success(response.msg);
+		} catch (error) {
+			console.error(`Erro ao excluir atendimento ${id}`, error);
+			toast.error("Não foi possível excluir o atendimento.");
+		} finally {
+			setExcluindoId(null);
+		}
 	}
 
 	return (
@@ -282,7 +309,7 @@ export default function AtendimentosPage() {
 												</span>
 											</td>
 											<td className="px-5 py-4">
-												<div className="flex justify-center">
+												<div className="flex justify-center gap-2">
 													<Link
 														href={`/adm/atendimentos/${atendimento.ate_id}`}
 														aria-label={`Mais detalhes do atendimento ${atendimento.ate_id}`}
@@ -291,6 +318,28 @@ export default function AtendimentosPage() {
 													>
 														<Eye size={17} />
 													</Link>
+													<Link
+														href={`/adm/atendimentos/alterar/${atendimento.ate_id}`}
+														aria-label={`Alterar atendimento ${atendimento.ate_id}`}
+														title="Alterar atendimento"
+														className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] transition hover:border-[#b9827d] hover:bg-[#fcf0ee] hover:text-[#b9827d] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+													>
+														<Pencil size={17} />
+													</Link>
+													<button
+														type="button"
+														onClick={() => excluirAtendimento(atendimento.ate_id)}
+														disabled={excluindoId === atendimento.ate_id}
+														aria-label={`Excluir atendimento ${atendimento.ate_id}`}
+														title="Excluir atendimento"
+														className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b9827d] transition hover:border-[#b9827d] hover:bg-[#fcf0ee] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] disabled:cursor-not-allowed disabled:opacity-50"
+													>
+														{excluindoId === atendimento.ate_id ? (
+															<Activity size={17} className="animate-spin" />
+														) : (
+															<Trash2 size={17} />
+														)}
+													</button>
 												</div>
 											</td>
 										</tr>

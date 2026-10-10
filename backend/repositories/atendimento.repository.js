@@ -18,10 +18,10 @@ export default class AtendimentoRepository {
 		const values = [
 			dados.ate_horarioInicio,
 			dados.ate_data,
-			dados.ate_status,
 			dados.ate_observacoes,
 			dados.ate_tipo,
 			dados.age_id,
+			dados.ate_status,
 			dados.tra_id,
 		];
 
@@ -48,7 +48,9 @@ export default class AtendimentoRepository {
                a.horarioInicio AS ate_horarioInicio,
                a.horarioFim AS ate_horarioFim,
                a.tipo AS ate_tipo,
-					a.status AS ate_status,
+               a.status AS ate_status,
+               a.data AS ate_data,
+               a.observacoes AS ate_observacoes,
 
                ag.id AS age_id,
                ag.data AS age_data,
@@ -93,7 +95,9 @@ export default class AtendimentoRepository {
                a.horarioInicio AS ate_horarioInicio,
                a.horarioFim AS ate_horarioFim,
                a.tipo AS ate_tipo,
-					a.status AS ate_status,
+               a.status AS ate_status,
+               a.data AS ate_data,
+               a.observacoes AS ate_observacoes,
 
                ag.id AS age_id,
                ag.data AS age_data,
@@ -190,10 +194,12 @@ export default class AtendimentoRepository {
 
 	async atualizar(dados) {
 		const sql = `
-               update atendimento set horarioInicio = ?, observacoes = ?, tipo = ?, id_agendamento = ?, id_tratamento = ? where id = ? values (?, ?, ?, ?, ?, ?)
+               UPDATE atendimento
+               SET data = ?, observacoes = ?, tipo = ?, id_agendamento = ?, id_tratamento = ?
+               WHERE id = ?
       `;
 		const values = [
-			dados.ate_horarioInicio,
+			dados.ate_data,
 			dados.ate_observacoes,
 			dados.ate_tipo,
 			dados.age_id,
@@ -201,9 +207,9 @@ export default class AtendimentoRepository {
 			dados.ate_id,
 		];
 
-		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+		await this.#db.ExecutaComandoNonQuery(sql, values);
 
-		return result;
+		return true;
 	}
 
 	async deletar(id) {
@@ -221,6 +227,8 @@ export default class AtendimentoRepository {
 			ate_id: row["ate_id"],
 			ate_horarioInicio: row["ate_horarioInicio"],
 			ate_horarioFim: row["ate_horarioFim"],
+			ate_data: row["ate_data"],
+			ate_observacoes: row["ate_observacoes"],
 			ate_tipo: row["ate_tipo"],
 			ate_status: row["ate_status"],
 			age_id: {

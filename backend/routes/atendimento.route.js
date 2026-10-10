@@ -22,4 +22,12 @@ r.patch("/:id", (req, res) => {
 	c.mudarStatusAtendimento(req, res);
 });
 
+r.delete("/:id", a.validarToken, (req, res) => {
+	c.deletar(req, res);
+});
+
+r.put("/", a.validarToken, (req, res) => {
+	c.alterar(req, res);
+});
+
 export default r;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, LoaderCircle, Pencil, Save } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
@@ -31,8 +31,20 @@ function formatarData(data) {
 const classeCampo =
 	"w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20";
 
-export default function FormAtendimento() {
+function obterId(valor, chave) {
+	return valor && typeof valor === "object" ? valor[chave] : valor;
+}
+
+function formatarDataInput(data) {
+	if (!data) return "";
+	const dataString = String(data);
+	const dataSomente = dataString.match(/^(\d{4}-\d{2}-\d{2})/);
+	return dataSomente ? dataSomente[1] : "";
+}
+
+export default function FormAtendimento({ atendimento = null }) {
 	const router = useRouter();
+	const editando = Boolean(atendimento);
 	const [agendamentos, setAgendamentos] = useState([]);
 	const [tratamentos, setTratamentos] = useState([]);
 	const [agendamentoId, setAgendamentoId] = useState("");
@@ -58,6 +70,19 @@ export default function FormAtendimento() {
 
 				setAgendamentos(agendamentosResponse);
 				setTratamentos(tratamentosResponse);
+				if (atendimento) {
+					setAgendamentoId(
+						String(obterId(atendimento.age_id, "age_id") || ""),
+					);
+					setTratamentoId(
+						String(obterId(atendimento.tra_id, "tra_id") || ""),
+					);
+					setData(formatarDataInput(atendimento.ate_data));
+					setTipo(atendimento.ate_tipo || "");
+					setObservacao(
+						atendimento.ate_observacoes || atendimento.ate_observacao || "",
+					);
+				}
 			} catch (error) {
 				console.error("Erro ao carregar opções do atendimento", error);
 				setErroOpcoes(true);
@@ -68,7 +93,7 @@ export default function FormAtendimento() {
 		}
 
 		carregarOpcoes();
-	}, []);
+	}, [atendimento]);
 
 	const agendamentoSelecionado = agendamentos.find(
 		(agendamento) => String(agendamento.age_id ?? agendamento.id) === agendamentoId,
@@ -134,27 +159,44 @@ export default function FormAtendimento() {
 		return true;
 	}
 
-	async function cadastrarAtendimento(event) {
+	async function salvarAtendimento(event) {
 		event.preventDefault();
 		if (!validarDados()) return;
 
 		setSalvando(true);
 		try {
-			const response = await apiClient.post("/atendimento", {
+			const dados = {
 				ate_data: data,
 				ate_tipo: tipo,
 				ate_observacao: observacao.trim(),
 				age_id: Number(agendamentoId),
 				tra_id: Number(tratamentoId),
-			});
+			};
+			const response = editando
+				? await apiClient.put("/atendimento", {
+						...dados,
+						ate_id: atendimento.ate_id,
+					})
+				: await apiClient.post("/atendimento", dados);
 
-			if (!response?.msg) return;
+			if (!response) return;
+			if (!response?.msg) {
+				toast.error(
+					`Não foi possível ${editando ? "atualizar" : "cadastrar"} o atendimento.`,
+				);
+				return;
+			}
 
-			toast.success(response.msg || "Atendimento cadastrado com sucesso.");
-			router.push("/adm/atendimentos");
+			toast.success(response.msg);
+			router.replace("/adm/atendimentos");
 		} catch (error) {
-			console.error("Erro ao cadastrar atendimento", error);
-			toast.error("Não foi possível cadastrar o atendimento.");
+			console.error(
+				`Erro ao ${editando ? "atualizar" : "cadastrar"} atendimento`,
+				error,
+			);
+			toast.error(
+				`Não foi possível ${editando ? "atualizar" : "cadastrar"} o atendimento.`,
+			);
 		} finally {
 			setSalvando(false);
 		}
@@ -174,7 +216,7 @@ export default function FormAtendimento() {
 					</Link>
 					<div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<h1 className="text-xl font-semibold text-[#514743]">
-							Cadastrar atendimento
+							{editando ? "Alterar atendimento" : "Cadastrar atendimento"}
 						</h1>
 						<button
 							type="submit"
@@ -182,8 +224,20 @@ export default function FormAtendimento() {
 							disabled={salvando || carregandoOpcoes || erroOpcoes}
 							className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
 						>
-							<Save size={18} />
-							{salvando ? "Cadastrando..." : "Cadastrar"}
+							{salvando ? (
+								<LoaderCircle size={18} className="animate-spin" />
+							) : editando ? (
+								<Pencil size={18} />
+							) : (
+								<Save size={18} />
+							)}
+							{salvando
+								? editando
+									? "Salvando alterações..."
+									: "Cadastrando..."
+								: editando
+									? "Salvar alterações"
+									: "Cadastrar"}
 						</button>
 					</div>
 				</div>
@@ -191,7 +245,7 @@ export default function FormAtendimento() {
 				<form
 					id="form-atendimento"
 					className="grid grid-cols-1 gap-5 p-5 sm:p-8 md:grid-cols-2"
-					onSubmit={cadastrarAtendimento}
+					onSubmit={salvarAtendimento}
 				>
 					{carregandoOpcoes ? (
 						<p className="text-sm text-[#8b7b76] md:col-span-2">
