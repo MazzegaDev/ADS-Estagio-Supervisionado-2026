@@ -11,7 +11,7 @@ export default class AgendamentoRepository {
                    a.id_paciente as age_id_paciente,
                    p.nome AS paciente_nome, prof.nome AS profissional_nome
             FROM agendamento a
-            INNER JOIN paciente p ON a.id_paciente = p.id
+            LEFT JOIN paciente p ON a.id_paciente = p.id
             INNER JOIN profissional prof ON a.id_profissional = prof.id
             ORDER BY a.data DESC
         `;

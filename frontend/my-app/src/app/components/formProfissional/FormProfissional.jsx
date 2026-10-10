@@ -9,7 +9,6 @@ import Link from "next/link";
 
 export default function FormProfissional({ profissional }) {
 	const [alterar, setAlterar] = useState(false);
-	const [usuarioProfissional, setUsuarioProfissional] = useState(null);
 	const [comAcesso, setComAcesso] = useState(false);
 	const [vincularUsuario, setVincularUsuario] = useState(false);
 	const [usuarios, setUsuarios] = useState([]);
@@ -43,10 +42,8 @@ export default function FormProfissional({ profissional }) {
 	async function buscarUsuarios() {
 		try {
 			const response = await apiClient.get("/usuario");
-			const usuarioP = await apiClient.get(`/usuario/${profissional.usu_id}`);
-			if (response && usuarioP) {
+			if (Array.isArray(response)) {
 				setUsuarios(response);
-				setUsuarioProfissional(usuarioP);
 			}
 		} catch (error) {
 			console.log("Erro ao buscar Usuários", error);
@@ -334,11 +331,7 @@ export default function FormProfissional({ profissional }) {
 											defaultValue=""
 											className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 										>
-											<option value={profissional.usu_id ? profissional.usu_id : ""}>
-												{usuarioProfissional.usu_nome
-													? usuarioProfissional.usu_nome
-													: "Selecione o perfil..."}
-											</option>
+											<option value="">Selecione o perfil...</option>
 											<option value="ADM">Administrador</option>
 											<option value="RECEPCAO">Recepção</option>
 											<option value="PROFISSIONAL">Profissional</option>

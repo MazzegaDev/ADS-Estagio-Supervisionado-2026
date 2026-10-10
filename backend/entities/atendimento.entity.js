@@ -4,19 +4,58 @@ export default class AtendimentoEntity extends Base {
 	#ate_id;
 	#ate_horarioInicio;
 	#ate_horarioFim;
+	#ate_data;
 	#ate_observacoes;
+	#ate_status;
 	#ate_tipo; //CONSULTA, RETORNO
 
 	#age_id;
-
-	constructor(ate_id, ate_horarioInicio, ate_horarioFim, ate_observacoes, ate_tipo, age_id) {
+	#tra_id;
+	constructor(
+		ate_id,
+		ate_horarioInicio,
+		ate_horarioFim,
+		ate_observacoes,
+		ate_data,
+		ate_tipo,
+		ate_status,
+		age_id,
+		tra_id,
+	) {
 		super();
 		this.#ate_id = ate_id;
 		this.#ate_horarioInicio = ate_horarioInicio;
 		this.#ate_horarioFim = ate_horarioFim;
+		this.#ate_data = ate_data;
+		this.#ate_status = ate_status;
 		this.#ate_observacoes = ate_observacoes;
 		this.#ate_tipo = ate_tipo;
 		this.#age_id = age_id;
+		this.#tra_id = tra_id;
+	}
+
+	get ate_status() {
+		return this.#ate_status;
+	}
+
+	set ate_status(ate_status) {
+		this.#ate_status = ate_status;
+	}
+
+	get ate_data() {
+		return this.#ate_data;
+	}
+
+	set ate_id(ate_data) {
+		this.#ate_data = ate_data;
+	}
+
+	get tra_id() {
+		return this.#tra_id;
+	}
+
+	set tra_id(tra_id) {
+		this.#tra_id = tra_id;
 	}
 
 	get ate_id() {

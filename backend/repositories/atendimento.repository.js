@@ -1,0 +1,253 @@
+import DataBase from "../database/db.js";
+
+export default class AtendimentoRepository {
+	#db;
+
+	set db(db) {
+		this.#db = db;
+	}
+
+	constructor() {
+		this.#db = new DataBase();
+	}
+
+	async cadastrar(dados) {
+		const sql = `
+               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, status ,id_tratamento) values (?, ?, ?, ?, ?, ?, ?)
+      `;
+		const values = [
+			dados.ate_horarioInicio,
+			dados.ate_data,
+			dados.ate_observacoes,
+			dados.ate_tipo,
+			dados.age_id,
+			dados.ate_status,
+			dados.tra_id,
+		];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
+	async iniciarAtendimento(dados) {
+		const sql = `
+					 UPDATE atendimento set status = ? where id = ?
+		`;
+
+		const values = [dados.ate_status, dados.ate_id];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
+	async consultar() {
+		const sql = `SELECT
+               a.id AS ate_id,
+               a.horarioInicio AS ate_horarioInicio,
+               a.horarioFim AS ate_horarioFim,
+               a.tipo AS ate_tipo,
+               a.status AS ate_status,
+               a.data AS ate_data,
+               a.observacoes AS ate_observacoes,
+
+               ag.id AS age_id,
+               ag.data AS age_data,
+               ag.status AS age_status,
+               ag.observacao AS age_observacao,
+
+               t.id AS tra_id,
+               t.nome AS tra_nome,
+               t.quantidadeSessoes AS tra_quantidadeSessoes,
+               t.valorTotal AS tra_valorTotal,
+
+               p.id AS pac_id,
+               p.nome AS pac_nome,
+
+					pro.nome AS profissional_nome
+            FROM atendimento a
+
+            INNER JOIN agendamento ag
+               ON a.id_agendamento = ag.id
+
+            INNER JOIN Tratamento t
+               ON a.id_tratamento = t.id
+
+            INNER JOIN paciente p
+               ON t.id_paciente = p.id
+				INNER JOIN profissional pro
+					ON ag.id_profissional = pro.id`;
+		let atendimento = [];
+
+		const rows = await this.#db.ExecutaComando(sql);
+
+		for (const row of rows) {
+			atendimento.push(this.toMapAtendimentoAgendamentoTratamento(row));
+		}
+
+		return atendimento;
+	}
+
+	async consultarPorId(id) {
+		const sql = `SELECT
+               a.id AS ate_id,
+               a.horarioInicio AS ate_horarioInicio,
+               a.horarioFim AS ate_horarioFim,
+               a.tipo AS ate_tipo,
+               a.status AS ate_status,
+               a.data AS ate_data,
+               a.observacoes AS ate_observacoes,
+
+               ag.id AS age_id,
+               ag.data AS age_data,
+               ag.status AS age_status,
+               ag.observacao AS age_observacao,
+
+               t.id AS tra_id,
+               t.nome AS tra_nome,
+               t.quantidadeSessoes AS tra_quantidadeSessoes,
+               t.valorTotal AS tra_valorTotal,
+
+               p.id AS pac_id,
+               p.nome AS pac_nome,
+
+					pro.nome AS profissional_nome
+            FROM atendimento a
+
+            INNER JOIN agendamento ag
+               ON a.id_agendamento = ag.id
+
+            INNER JOIN Tratamento t
+               ON a.id_tratamento = t.id
+
+            INNER JOIN paciente p
+               ON t.id_paciente = p.id
+				INNER JOIN profissional pro
+					ON ag.id_profissional = pro.id
+            WHERE a.id = ?`;
+		const values = [id];
+
+		const rows = await this.#db.ExecutaComando(sql, values);
+
+		if (rows.length > 0) {
+			const row = rows[0];
+
+			let atendimento = this.toMapAtendimentoAgendamentoTratamento(row);
+
+			return atendimento;
+		}
+
+		return null;
+	}
+
+	async consultarTratamentoSerivosPorIdAtendimento(id) {
+		const sql = `SELECT
+                     t.id AS tra_id,
+                     t.nome AS tra_nome,
+                     t.quantidadeSessoes AS tra_quantidadeSessoes,
+                     t.valorTotal AS tra_valorTotal,
+
+                     s.id AS ser_id,
+                     s.nome AS ser_nome,
+                     s.duracao AS ser_duracao,
+                     ts.valorUnitario AS ser_valorUnitario
+                  FROM atendimento a
+
+                  INNER JOIN tratamento t
+                     ON a.id_tratamento = t.id
+
+                  LEFT JOIN tratamento_servico ts
+                     ON t.id = ts.id_tratamento
+
+                  LEFT JOIN servico s
+                     ON ts.id_servico = s.id
+
+                  WHERE a.id = ?;`;
+		const values = [id];
+
+		const rows = await this.#db.ExecutaComando(sql, values);
+
+		if (rows.length === 0) return null;
+
+		const tratamento = {
+			tra_id: rows[0]["tra_id"],
+			tra_nome: rows[0]["tra_nome"],
+			tra_quantidadeSessoes: rows[0]["tra_quantidadeSessoes"],
+			tra_valorTotal: rows[0]["tra_valorTotal"],
+			servicos: [],
+		};
+
+		for (const row of rows) {
+			if (row["ser_id"] === null) continue;
+
+			tratamento.servicos.push({
+				ser_id: row["ser_id"],
+				ser_nome: row["ser_nome"],
+				ser_duracao: row["ser_duracao"],
+				ser_valorUnitario: row["ser_valorUnitario"],
+			});
+		}
+
+		return tratamento;
+	}
+
+	async atualizar(dados) {
+		const sql = `
+               UPDATE atendimento
+               SET data = ?, observacoes = ?, tipo = ?, id_agendamento = ?, id_tratamento = ?
+               WHERE id = ?
+      `;
+		const values = [
+			dados.ate_data,
+			dados.ate_observacoes,
+			dados.ate_tipo,
+			dados.age_id,
+			dados.tra_id,
+			dados.ate_id,
+		];
+
+		await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return true;
+	}
+
+	async deletar(id) {
+		const sql = `delete from atendimento where id = ?`;
+
+		const values = [id];
+
+		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
+
+		return result;
+	}
+
+	toMapAtendimentoAgendamentoTratamento(row) {
+		return {
+			ate_id: row["ate_id"],
+			ate_horarioInicio: row["ate_horarioInicio"],
+			ate_horarioFim: row["ate_horarioFim"],
+			ate_data: row["ate_data"],
+			ate_observacoes: row["ate_observacoes"],
+			ate_tipo: row["ate_tipo"],
+			ate_status: row["ate_status"],
+			age_id: {
+				age_id: row["age_id"],
+				age_data: row["age_data"],
+				age_status: row["age_status"],
+				age_observacao: row["age_observacao"],
+				profissional_nome: row["profissional_nome"],
+			},
+			tra_id: {
+				tra_id: row["tra_id"],
+				tra_nome: row["tra_nome"],
+				tra_quantidadeSessoes: row["tra_quantidadeSessoes"],
+				tra_valorTotal: row["tra_valorTotal"],
+				pac_id: {
+					pac_id: row["pac_id"],
+					pac_nome: row["pac_nome"],
+				},
+			},
+		};
+	}
+}
