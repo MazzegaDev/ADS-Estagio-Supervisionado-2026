@@ -206,7 +206,7 @@ export default function FormAtendimento({ atendimento = null }) {
 		<div className="w-full">
 			<Toaster position="top-right" reverseOrder={false} />
 			<div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-				<div className="flex flex-col gap-4 bg-[#f3e1de] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+				<div className="flex flex-col gap-4 bg-[#fefae0] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
 					<Link
 						href="/adm/atendimentos"
 						aria-label="Voltar para atendimentos"

@@ -124,7 +124,7 @@ export default function FormAgendamento({ agendamento }) {
             <Toaster position="top-right" />
             <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 
-                <div className="flex flex-col gap-4 bg-[#f3e1de] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+                <div className="flex flex-col gap-4 bg-[#fefae0] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
                     <Link href="/adm/agendamentos" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555]">
                         <ArrowLeft size={20} />
                     </Link>
