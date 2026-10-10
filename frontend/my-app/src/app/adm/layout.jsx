@@ -101,6 +101,11 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/agendamentos",
 					icon: CalendarDays,
 				},
+								{
+					name: "Avaliação",
+					href: "/adm/avaliacao",
+					icon: ClipboardCheck,
+				},
 			],
 		},
 	];

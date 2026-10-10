@@ -17,6 +17,7 @@ import authRouter from "./routes/auth.route.js";
 import agendamentoRouter from "./routes/agendamento.route.js";
 import atendimentoRouter from "./routes/atendimento.route.js";
 
+import avaliacaoRouter from "./routes/avaliacao.route.js"
 
 const app = express();
 app.use(
@@ -30,6 +31,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
+app.use('/avaliacao', avaliacaoRouter);
 app.use("/servico", servicoRouter);
 app.use("/insumo", insumoRouter);
 app.use("/consumo", insumoServicoRouter);
