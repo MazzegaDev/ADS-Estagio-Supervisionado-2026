@@ -65,13 +65,8 @@ function formatarData(data) {
 	return dataFormatada.toLocaleDateString("pt-BR");
 }
 
-function obterId(valor) {
-	return valor && typeof valor === "object" ? valor.age_id : valor;
-}
-
 export default function AtendimentosPage() {
 	const [atendimentos, setAtendimentos] = useState([]);
-	const [agendamentos, setAgendamentos] = useState([]);
 	const [carregando, setCarregando] = useState(true);
 	const [busca, setBusca] = useState("");
 	const [statusFiltro, setStatusFiltro] = useState("");
@@ -80,17 +75,13 @@ export default function AtendimentosPage() {
 	useEffect(() => {
 		async function carregarAtendimentos() {
 			try {
-				const [atendimentosResponse, agendamentosResponse] = await Promise.all([
-					apiClient.get("/atendimento"),
-					apiClient.get("/agendamento"),
-				]);
+				const atendimentosResponse = await apiClient.get("/atendimento");
 
 				if (!Array.isArray(atendimentosResponse)) {
 					throw new Error("A resposta de atendimentos está indisponível.");
 				}
 
 				setAtendimentos(atendimentosResponse);
-				setAgendamentos(Array.isArray(agendamentosResponse) ? agendamentosResponse : []);
 			} catch (error) {
 				console.error("Erro ao carregar atendimentos", error);
 				toast.error("Não foi possível carregar os atendimentos.");
@@ -102,25 +93,16 @@ export default function AtendimentosPage() {
 		carregarAtendimentos();
 	}, []);
 
-	function obterAgendamento(atendimento) {
-		return agendamentos.find(
-			(agendamento) =>
-				String(agendamento.age_id) === String(obterId(atendimento.age_id)),
-		);
-	}
-
 	const atendimentosFiltrados = atendimentos.filter((atendimento) => {
-		const agendamento = obterAgendamento(atendimento);
 		const termoBusca = busca.trim().toLocaleLowerCase("pt-BR");
-		const profissional =
-			agendamento?.profissional_nome ||
-			atendimento.profissional_nome ||
-			atendimento.age_id?.profissional_nome ||
+		const paciente =
+			atendimento.tra_id?.pac_id?.pac_nome ||
+			atendimento.paciente_nome ||
 			"";
 		const camposBusca = [
 			atendimento.ate_id,
 			atendimento.ate_tipo,
-			profissional,
+			paciente,
 		]
 			.map((valor) => String(valor || "").toLocaleLowerCase("pt-BR"))
 			.join(" ");
@@ -183,7 +165,7 @@ export default function AtendimentosPage() {
 								htmlFor="buscar-atendimentos"
 								className="mb-1.5 block text-xs font-semibold text-[#514743]"
 							>
-								Buscar por profissional, tipo ou código
+								Buscar por paciente, tipo ou código
 							</label>
 							<div className="relative">
 								<Search
@@ -269,7 +251,7 @@ export default function AtendimentosPage() {
 							<thead className="bg-[#fcefed]">
 								<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[#514743]">
 									<th className="px-5 py-3.5">Data do atendimento</th>
-									<th className="px-5 py-3.5">Profissional</th>
+									<th className="px-5 py-3.5">Paciente</th>
 									<th className="px-5 py-3.5">Tipo</th>
 									<th className="px-5 py-3.5">Status</th>
 									<th className="px-5 py-3.5 text-center">Ações</th>
@@ -277,7 +259,6 @@ export default function AtendimentosPage() {
 							</thead>
 							<tbody className="divide-y divide-[#eadbd7]">
 								{atendimentosFiltrados.map((atendimento) => {
-									const agendamento = obterAgendamento(atendimento);
 									const status = obterApresentacaoStatus(atendimento.ate_status);
 									const StatusIcone = status.Icone;
 
@@ -292,9 +273,8 @@ export default function AtendimentosPage() {
 												)}
 											</td>
 											<td className="px-5 py-4 text-[#6f615d]">
-												{agendamento?.profissional_nome ||
-													atendimento.profissional_nome ||
-													atendimento.age_id?.profissional_nome ||
+												{atendimento.tra_id?.pac_id?.pac_nome ||
+													atendimento.paciente_nome ||
 													"Não informado"}
 											</td>
 											<td className="px-5 py-4 text-[#6f615d]">

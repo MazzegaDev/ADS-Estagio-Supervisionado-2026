@@ -60,6 +60,8 @@ export default function CadastroPage() {
 
 			if (response) {
 				toast.success(response.msg || "Usuário cadastrado!");
+				sessionStorage.setItem("cadastroEmail", email.trim());
+				sessionStorage.setItem("cadastroSenha", senha);
 				router.replace("/");
 			}
 		} catch (error) {

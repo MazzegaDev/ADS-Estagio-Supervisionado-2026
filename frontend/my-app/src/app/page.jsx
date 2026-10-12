@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole, Mail, UserPlus, Stethoscope } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
@@ -13,6 +13,19 @@ export default function Home() {
 	const [senha, setSenha] = useState("");
 	const [mostrarSenha, setMostrarSenha] = useState(false);
 	const [enviando, setEnviando] = useState(false);
+
+	useEffect(() => {
+		const emailCadastro = sessionStorage.getItem("cadastroEmail");
+		const senhaCadastro = sessionStorage.getItem("cadastroSenha");
+
+		sessionStorage.removeItem("cadastroEmail");
+		sessionStorage.removeItem("cadastroSenha");
+
+		if (emailCadastro !== null && senhaCadastro !== null) {
+			setEmail(emailCadastro);
+			setSenha(senhaCadastro);
+		}
+	}, []);
 
 	async function entrar(event) {
 		event.preventDefault();
