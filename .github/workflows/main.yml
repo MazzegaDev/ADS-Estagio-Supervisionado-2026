@@ -31,11 +31,11 @@ jobs:
           script: |
             set -e
 
-            echo "Publicando backend."
+            echo "Publicando backend..."
             cd /home/ubuntu/sistema/backend
             npm install
 
-            echo "Compilando frontend."
+            echo "Compilando frontend..."
             cd /home/ubuntu/sistema/frontend/my-app
             npm install
             npm run build
