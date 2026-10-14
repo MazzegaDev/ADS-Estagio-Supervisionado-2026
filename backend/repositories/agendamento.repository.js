@@ -9,11 +9,15 @@ export default class AgendamentoRepository {
             SELECT a.id as age_id, a.data as age_data, a.status as age_status, 
                    a.observacao as age_observacao, a.id_profissional as age_id_profissional, 
                    a.id_paciente as age_id_paciente,
-                   p.nome AS paciente_nome, prof.nome AS profissional_nome
+                   p.nome AS paciente_nome, prof.nome AS profissional_nome,
+                   GROUP_CONCAT(DISTINCT s.nome ORDER BY s.nome SEPARATOR ', ') AS servicos_nomes
             FROM agendamento a
             LEFT JOIN paciente p ON a.id_paciente = p.id
             INNER JOIN profissional prof ON a.id_profissional = prof.id
-            ORDER BY a.data DESC
+            LEFT JOIN agendamento_servico ags ON a.id = ags.id_agendamento
+            LEFT JOIN servico s ON ags.id_servico = s.id
+            GROUP BY a.id, a.data, a.status, a.observacao, a.id_profissional, a.id_paciente, p.nome, prof.nome
+            ORDER BY a.data ASC
         `;
         // Retornamos direto as linhas para que o frontend tenha acesso fácil aos nomes via JOIN
         return await this.banco.ExecutaComando(sql);

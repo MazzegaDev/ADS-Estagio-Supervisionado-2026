@@ -83,6 +83,11 @@ export default class AgendamentoController {
             return res.status(200).json({ msg: "Agendamento deletado" });
         } catch (error) {
             console.log(error);
+            if (error.code === "ER_ROW_IS_REFERENCED_2" || error.errno === 1451) {
+                return res.status(400).json({
+                    msg: "Não é possível excluir este agendamento pois ele possui vínculos (como atendimento ou avaliação). Recomendamos alterar o status para 'Cancelado'."
+                });
+            }
             return res.status(500).json({ msg: "Erro interno no servidor" });
         }
     }
