@@ -14,7 +14,6 @@ export default class ProfissionalController {
 
 	async cadastrar(req, res) {
 		let banco = new Database();
-		let transacaoAberta = false;
 		try {
 			const body = req.body;
 			const entidade = new ProfissionalEntity(
@@ -39,24 +38,19 @@ export default class ProfissionalController {
 					return res.status(400).json({ msg: "Informe dados validos ao usuario" });
 				}
 
-				await banco.AbreTransacao();
-				transacaoAberta = true;
+				await banco.ExecutaTransacao(async () => {
+					const usuarioId = await this.#uRepository.gravar(usuarioEntity);
+					if (!usuarioId) {
+						throw new Error("Não foi possivel cadastrar o usuario");
+					}
 
-				const usuarioId = await this.#uRepository.gravar(usuarioEntity);
-				if (!usuarioId) {
-					throw new Error("Não foi possivel cadastrar o usuario");
-				}
+					entidade.usu_id = usuarioId;
 
-
-
-				entidade.usu_id = usuarioId;
-
-				const profissional = await this.#repo.gravar(entidade);
-				if (!profissional) {
-					throw new Error("Não foi possivel cadastrar o profissional");
-				}
-
-				await banco.Commit();
+					const profissional = await this.#repo.gravar(entidade);
+					if (!profissional) {
+						throw new Error("Não foi possivel cadastrar o profissional");
+					}
+				});
 
 				return res
 					.status(201)
@@ -66,9 +60,6 @@ export default class ProfissionalController {
 			await this.#repo.gravar(entidade);
 			return res.status(201).json({ msg: "Profissional cadastrado com sucesso" });
 		} catch (error) {
-			if (transacaoAberta) {
-				await banco.Rollback();
-			}
 			console.log(error);
 			return res
 				.status(error.statusCode || 500)
@@ -77,7 +68,6 @@ export default class ProfissionalController {
 	}
 	async atualizar(req, res) {
 		let banco = new Database();
-		let transacaoAberta = false;
 		try {
 			const body = req.body;
 			const entidade = new ProfissionalEntity(
@@ -115,14 +105,12 @@ export default class ProfissionalController {
 
 				entidade.usu_id = usuarioEncontrado.usu_id;
 
-				await banco.AbreTransacao();
-				transacaoAberta = true;
-
-				const profissionalComUsuario = await this.#repo.atualizar(entidade);
-				if (!profissionalComUsuario) {
-					throw new Error("Não foi possivel definir um usuario ao profissional");
-				}
-				await banco.Commit();
+				await banco.ExecutaTransacao(async () => {
+					const profissionalComUsuario = await this.#repo.atualizar(entidade);
+					if (!profissionalComUsuario) {
+						throw new Error("Não foi possivel definir um usuario ao profissional");
+					}
+				});
 
 				return res.status(200).json({ msg: "Usuario definido ao profissional com sucesso" });
 			}
@@ -133,9 +121,6 @@ export default class ProfissionalController {
 			await this.#repo.atualizar(entidade);
 			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
 		} catch (error) {
-			if (transacaoAberta) {
-				await banco.Rollback();
-			}
 			console.log(error);
 			return res
 				.status(error.statusCode || 500)

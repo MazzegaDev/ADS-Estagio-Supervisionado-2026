@@ -33,33 +33,33 @@ export default class UsuarioController {
 				return res.status(400).json({ msg: "Informe dados validos ao usuario" });
 			}
 
-			await banco.AbreTransacao();
+			const usuario = await banco.ExecutaTransacao(async () => {
+				const usuario = await this.#repo.gravar(usuarioEntity);
 
-			const usuario = await this.#repo.gravar(usuarioEntity);
+				if (!usuario) {
+					throw new Error("Não foi possivel cadastrar o usuario");
+				}
 
-			if (!usuario) {
-				throw new Error("Não foi possivel cadastrar o usuario");
-			}
+				const profissionalEntity = new ProfissionalEntity(
+					0,
+					pro_nome,
+					pro_cpf,
+					pro_telefone,
+					pro_especialidade,
+					usuario,
+				);
+				if (!profissionalEntity.validar()) {
+					throw new Error("Informe dados validos ao profissional");
+				}
 
-			const profissionalEntity = new ProfissionalEntity(
-				0,
-				pro_nome,
-				pro_cpf,
-				pro_telefone,
-				pro_especialidade,
-				usuario,
-			);
-			if (!profissionalEntity.validar()) {
-				throw new Error("Informe dados validos ao profissional");
-			}
+				const profissional = await this.#proRepo.gravar(profissionalEntity);
 
-			const profissional = await this.#proRepo.gravar(profissionalEntity);
+				if (!profissional) {
+					throw new Error("Não foi possivel cadastrar o profissional");
+				}
 
-			if (!profissional) {
-				throw new Error("Não foi possivel cadastrar o profissional");
-			}
-
-			await banco.Commit();
+				return usuario;
+			});
 
 			await this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
@@ -73,7 +73,6 @@ export default class UsuarioController {
 				.status(201)
 				.json({ msg: "Profissional e seu usuario foram cadastrado com sucesso" });
 		} catch (error) {
-			await banco.Rollback();
 			console.log(error);
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({

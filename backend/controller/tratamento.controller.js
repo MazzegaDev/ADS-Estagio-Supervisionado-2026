@@ -60,42 +60,41 @@ export default class TratamentoController {
 				servicosValidados.push(servicoId);
 			}
 
-			await banco.AbreTransacao();
-			// primeiro criar o tratamento
-			let tratamentoEntity = new TratamentoEntity(
-				0,
-				tra_nome,
-				tra_quantidadeSessoes,
-				tra_valorTotal,
-				pacienteEncontrado.pac_id,
-			);
-
-			const tratamentoId = await this.#tRepository.cadastrarTratamento(tratamentoEntity);
-			if (!tratamentoId) {
-				throw new Error("Não foi possivel cadastrar o tratamento");
-			}
-			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
-			for (const servicos of servicosValidados) {
-				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
-
-				const traServ_valorUnitario = servicoEncontrado.serv_valor;
-				console.log(traServ_valorUnitario);
-
-				const tratamentoServicoEntity = new TratamentoServicoEntity(
+			const tratamentoId = await banco.ExecutaTransacao(async () => {
+				const tratamentoEntity = new TratamentoEntity(
 					0,
-					tratamentoId,
-					servicos,
-					traServ_valorUnitario,
+					tra_nome,
+					tra_quantidadeSessoes,
+					tra_valorTotal,
+					pacienteEncontrado.pac_id,
 				);
 
-				const tratamentoServico =
-					await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
-				if (!tratamentoServico) {
-					throw new Error("Não foi possivel vincular os serviços ao tratamento");
+				const tratamentoId = await this.#tRepository.cadastrarTratamento(tratamentoEntity);
+				if (!tratamentoId) {
+					throw new Error("Não foi possivel cadastrar o tratamento");
 				}
-			}
 
-			await banco.Commit();
+				for (const servicos of servicosValidados) {
+					const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
+					const traServ_valorUnitario = servicoEncontrado.serv_valor;
+					console.log(traServ_valorUnitario);
+
+					const tratamentoServicoEntity = new TratamentoServicoEntity(
+						0,
+						tratamentoId,
+						servicos,
+						traServ_valorUnitario,
+					);
+
+					const tratamentoServico =
+						await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
+					if (!tratamentoServico) {
+						throw new Error("Não foi possivel vincular os serviços ao tratamento");
+					}
+				}
+
+				return tratamentoId;
+			});
 
 			this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
@@ -107,7 +106,6 @@ export default class TratamentoController {
 
 			return res.status(201).json({ msg: "Tratamento cadastrado" });
 		} catch (error) {
-			await banco.Rollback();
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
@@ -185,52 +183,46 @@ export default class TratamentoController {
 				servicosValidados.push(servicoId);
 			}
 
-			await banco.AbreTransacao();
-			// primeiro criar o tratamento
-
-			let tratamentoEntity = new TratamentoEntity(
-				tra_id,
-				tra_nome,
-				tra_quantidadeSessoes,
-				tra_valorTotal,
-				pacienteEncontrado.pac_id,
-			);
-
-			const tratamento = await this.#tRepository.atualizarTratamento(tratamentoEntity);
-			if (!tratamento) {
-				throw new Error("Não foi possivel atualizar os dados do tratamento");
-			}
-
-			const deletado = await this.#tRepository.deletarTratamentoServico(tra_id);
-			if (!deletado) {
-				throw new Error("Erro ao deletar servicos antigos");
-			}
-
-			// vincular tratamenmto ao tratamento_servico, entidade que relaciona muitos servicos a muitos tratamentos
-			for (const servicos of servicosValidados) {
-				const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
-
-				const traServ_valorUnitario = servicoEncontrado.serv_valor;
-				console.log(traServ_valorUnitario);
-
-				const tratamentoServicoEntity = new TratamentoServicoEntity(
-					0,
+			await banco.ExecutaTransacao(async () => {
+				const tratamentoEntity = new TratamentoEntity(
 					tra_id,
-					servicos,
-					traServ_valorUnitario,
+					tra_nome,
+					tra_quantidadeSessoes,
+					tra_valorTotal,
+					pacienteEncontrado.pac_id,
 				);
 
-				const tratamentoServico =
-					await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
-				if (!tratamentoServico) {
-					throw new Error("Não foi possivel alterar os serviços desse tratamento");
+				const tratamento = await this.#tRepository.atualizarTratamento(tratamentoEntity);
+				if (!tratamento) {
+					throw new Error("Não foi possivel atualizar os dados do tratamento");
 				}
-			}
 
-			await banco.Commit();
+				const deletado = await this.#tRepository.deletarTratamentoServico(tra_id);
+				if (!deletado) {
+					throw new Error("Erro ao deletar servicos antigos");
+				}
+
+				for (const servicos of servicosValidados) {
+					const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);
+					const traServ_valorUnitario = servicoEncontrado.serv_valor;
+					console.log(traServ_valorUnitario);
+
+					const tratamentoServicoEntity = new TratamentoServicoEntity(
+						0,
+						tra_id,
+						servicos,
+						traServ_valorUnitario,
+					);
+
+					const tratamentoServico =
+						await this.#tRepository.cadastrarTratamentoServico(tratamentoServicoEntity);
+					if (!tratamentoServico) {
+						throw new Error("Não foi possivel alterar os serviços desse tratamento");
+					}
+				}
+			});
 			return res.status(201).json({ msg: "Tratamento alterado" });
 		} catch (error) {
-			await banco.Rollback();
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}

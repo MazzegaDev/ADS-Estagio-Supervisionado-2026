@@ -149,68 +149,61 @@ export default class ReceitaMedicaController {
 				});
 			}
 
-			//Abre a transação depois de verificar se todos os dados estão validos
-			await banco.AbreTransacao();
-
-			//Atribuindo a data de hoje
-			const data = new Date();
-			const dataCriacaoReceita = [
-				data.getFullYear(),
-				String(data.getMonth() + 1).padStart(2, "0"),
-				String(data.getDate()).padStart(2, "0"),
-			].join("-");
-			//Criando receita
-			const dataReceita = {
-				ate_id,
-				pac_id: pacienteEncontrado.pac_id,
-				reme_data: dataCriacaoReceita,
-			};
-
-			const receitaMedicaEntity = new ReceitaMedicaEntity(
-				0,
-				dataReceita.reme_data,
-				dataReceita.ate_id,
-				dataReceita.pac_id,
-			);
-
-			//Persistindo e recuperando o id
-			const idReceita = await this.#receitaRepository.criarReceitaMedica(receitaMedicaEntity);
-
-			if (!idReceita) {
-				throw new Error("Ocorreu um erro ao criar a receita medica.");
-			}
-
-			//Percorre ao array de medicamentos
-			for (let i = 0; i < medicamentosValidos.length; i++) {
-				//Cria um "DTO" que a acada iteração o med_id e sua dosagem mudam
-				const dataItensReceita = {
-					itreme_dosagem: dosagemValidada[i],
-					itreme_observacao: observacaoValidada[i],
-					itreme_tempoConsumo: itreme_tempoConsumo[i],
-					reme_id: idReceita,
-					med_id: medicamentosValidos[i],
+			const idReceita = await banco.ExecutaTransacao(async () => {
+				const data = new Date();
+				const dataCriacaoReceita = [
+					data.getFullYear(),
+					String(data.getMonth() + 1).padStart(2, "0"),
+					String(data.getDate()).padStart(2, "0"),
+				].join("-");
+				const dataReceita = {
+					ate_id,
+					pac_id: pacienteEncontrado.pac_id,
+					reme_data: dataCriacaoReceita,
 				};
 
-				const itensReceita = new ItensReceitaMedicaEntity(
+				const receitaMedicaEntity = new ReceitaMedicaEntity(
 					0,
-					dataItensReceita.itreme_dosagem,
-					dataItensReceita.itreme_observacao,
-					dataItensReceita.itreme_tempoConsumo,
-					dataItensReceita.reme_id,
-					dataItensReceita.med_id,
+					dataReceita.reme_data,
+					dataReceita.ate_id,
+					dataReceita.pac_id,
 				);
-				console.log("ITEM RECEITA:", dataItensReceita);
-				//Cadastra todos os medicamentos, cada um em sua iteração
-				let itensReceitaMedica =
-					await this.#receitaRepository.criarItensDaReceita(itensReceita);
 
-				if (!itensReceitaMedica) {
-					throw new Error("Não foi possível criar os itens da receita médica.");
+				const idReceita =
+					await this.#receitaRepository.criarReceitaMedica(receitaMedicaEntity);
+
+				if (!idReceita) {
+					throw new Error("Ocorreu um erro ao criar a receita medica.");
 				}
-			}
 
-			//Conclui a transação e persiste no banco
-			await banco.Commit();
+				for (let i = 0; i < medicamentosValidos.length; i++) {
+					const dataItensReceita = {
+						itreme_dosagem: dosagemValidada[i],
+						itreme_observacao: observacaoValidada[i],
+						itreme_tempoConsumo: itreme_tempoConsumo[i],
+						reme_id: idReceita,
+						med_id: medicamentosValidos[i],
+					};
+
+					const itensReceita = new ItensReceitaMedicaEntity(
+						0,
+						dataItensReceita.itreme_dosagem,
+						dataItensReceita.itreme_observacao,
+						dataItensReceita.itreme_tempoConsumo,
+						dataItensReceita.reme_id,
+						dataItensReceita.med_id,
+					);
+					console.log("ITEM RECEITA:", dataItensReceita);
+					const itensReceitaMedica =
+						await this.#receitaRepository.criarItensDaReceita(itensReceita);
+
+					if (!itensReceitaMedica) {
+						throw new Error("Não foi possível criar os itens da receita médica.");
+					}
+				}
+
+				return idReceita;
+			});
 
 			this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
@@ -223,7 +216,6 @@ export default class ReceitaMedicaController {
 
 			return res.status(201).json({ msg: "Receita medica criada com sucesso!" });
 		} catch (error) {
-			await banco.Rollback();
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
@@ -323,47 +315,43 @@ export default class ReceitaMedicaController {
 				});
 			}
 
-			await banco.AbreTransacao();
-
-			const itensReceitaMedicaEncontrada =
-				await this.#receitaRepository.obterItensDaReceita(reme_id);
-			for (const itenReceitaMedica of itensReceitaMedicaEncontrada) {
-				const itensDeletado = await this.#receitaRepository.deletarItensReceita(
-					itenReceitaMedica.itreme_id,
-				);
-				if (!itensDeletado) {
-					throw new Error("Não foi possivel deletar os itens antigos");
+			await banco.ExecutaTransacao(async () => {
+				const itensReceitaMedicaEncontrada =
+					await this.#receitaRepository.obterItensDaReceita(reme_id);
+				for (const itenReceitaMedica of itensReceitaMedicaEncontrada) {
+					const itensDeletado = await this.#receitaRepository.deletarItensReceita(
+						itenReceitaMedica.itreme_id,
+					);
+					if (!itensDeletado) {
+						throw new Error("Não foi possivel deletar os itens antigos");
+					}
 				}
-			}
 
-			//Percorre ao array de medicamentos
-			for (let i = 0; i < medicamentosValidos.length; i++) {
-				//Cria um "DTO" que a acada iteração o med_id e sua dosagem mudam
-				const dataItensReceita = {
-					itreme_dosagem: dosagemValidada[i],
-					itreme_observacao: observacaoValidada[i],
-					itreme_tempoConsumo: itreme_tempoConsumo[i],
-					reme_id,
-					med_id: medicamentosValidos[i],
-				};
+				for (let i = 0; i < medicamentosValidos.length; i++) {
+					const dataItensReceita = {
+						itreme_dosagem: dosagemValidada[i],
+						itreme_observacao: observacaoValidada[i],
+						itreme_tempoConsumo: itreme_tempoConsumo[i],
+						reme_id,
+						med_id: medicamentosValidos[i],
+					};
 
-				const itensReceita = new ItensReceitaMedicaEntity(
-					0,
-					dataItensReceita.itreme_dosagem,
-					dataItensReceita.itreme_observacao,
-					dataItensReceita.itreme_tempoConsumo,
-					dataItensReceita.reme_id,
-					dataItensReceita.med_id,
-				);
-				//Cadastra todos os medicamentos, cada um em sua iteração
-				let itensReceitaMedica =
-					await this.#receitaRepository.criarItensDaReceita(itensReceita);
+					const itensReceita = new ItensReceitaMedicaEntity(
+						0,
+						dataItensReceita.itreme_dosagem,
+						dataItensReceita.itreme_observacao,
+						dataItensReceita.itreme_tempoConsumo,
+						dataItensReceita.reme_id,
+						dataItensReceita.med_id,
+					);
+					const itensReceitaMedica =
+						await this.#receitaRepository.criarItensDaReceita(itensReceita);
 
-				if (!itensReceitaMedica) {
-					throw new Error("Não foi possível criar os itens da receita médica.");
+					if (!itensReceitaMedica) {
+						throw new Error("Não foi possível criar os itens da receita médica.");
+					}
 				}
-			}
-			await banco.Commit();
+			});
 
 			this.#log.gerarLog(
 				req.usuarioLogado.usu_id,
@@ -376,7 +364,6 @@ export default class ReceitaMedicaController {
 			return res.status(200).json({ msg: "Itens da receita medica alterados com sucesso!" });
 		} catch (error) {
 			console.log(error);
-			await banco.Rollback();
 			return res.status(500).json({ msg: "Erro interno" });
 		}
 	}
