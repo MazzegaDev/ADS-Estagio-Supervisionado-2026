@@ -2,7 +2,7 @@ import toast from "react-hot-toast";
 
 export class ApiClient {
 	static instance = null;
-	baseUrl = "http://localhost:5000";
+	baseUrl = process.env.NEXT_PUBLIC_API_URL;
 	jwt = "";
 	headers = {
 		"Content-Type": "application/json",

@@ -17,13 +17,14 @@ import authRouter from "./routes/auth.route.js";
 import agendamentoRouter from "./routes/agendamento.route.js";
 import atendimentoRouter from "./routes/atendimento.route.js";
 
-import avaliacaoRouter from "./routes/avaliacao.route.js"
+import avaliacaoRouter from "./routes/avaliacao.route.js";
 
 const app = express();
 app.use(
 	cors({
 		credentials: true,
-		origin: "http://localhost:3000",
+		//Definir o IP da VM
+		origin: process.env.FRONTEND_URL || "http://localhost:3000",
 		exposedHeaders: ["Content-Disposition"],
 	}),
 );
@@ -31,7 +32,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-app.use('/avaliacao', avaliacaoRouter);
+app.use("/avaliacao", avaliacaoRouter);
 app.use("/servico", servicoRouter);
 app.use("/insumo", insumoRouter);
 app.use("/consumo", insumoServicoRouter);
