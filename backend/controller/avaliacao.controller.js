@@ -35,7 +35,14 @@ export default class AvaliacaoController {
 
     async consultar(req, res) {
         try {
-            return res.status(200).json(await this.#repo.listar());
+            const { paciente, dataInicio, dataFim } = req.query;
+            const filtros = {
+                paciente: typeof paciente === "string" ? paciente.trim() : "",
+                dataInicio: typeof dataInicio === "string" ? dataInicio : "",
+                dataFim: typeof dataFim === "string" ? dataFim : ""
+            };
+
+            return res.status(200).json(await this.#repo.listar(filtros));
         } catch (error) {
             console.log(error);
             return res.status(500).json({ msg: "Erro interno no servidor" });

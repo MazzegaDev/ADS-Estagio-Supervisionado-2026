@@ -15,7 +15,9 @@ export default class AgendamentoController {
             
             const entidade = new AgendamentoEntity(
                 0, body.age_data, statusPadrao, body.age_observacao, 
-                body.age_id_profissional, body.age_id_paciente, body.age_servicos
+                body.age_id_profissional, body.age_id_paciente, 
+                body.age_tipo_agendamento, // Novo campo passado aqui
+                body.age_servicos
             );
             
             if (!entidade.validar()) return res.status(400).json({ msg: "Parâmetros obrigatórios incorretos ou faltando." });
@@ -46,6 +48,7 @@ export default class AgendamentoController {
                 age_id: item.age_id,
                 age_data: item.age_data,
                 age_status: item.age_status,
+                age_tipo_agendamento: item.age_tipo_agendamento, // Retornando o novo campo
                 age_observacao: item.age_observacao,
                 age_id_profissional: item.age_id_profissional,
                 age_id_paciente: item.age_id_paciente,
@@ -62,7 +65,9 @@ export default class AgendamentoController {
             const body = req.body;
             const entidade = new AgendamentoEntity(
                 body.age_id, body.age_data, body.age_status, body.age_observacao, 
-                body.age_id_profissional, body.age_id_paciente, body.age_servicos
+                body.age_id_profissional, body.age_id_paciente, 
+                body.age_tipo_agendamento, // Novo campo passado aqui
+                body.age_servicos
             );
 
             if (!body.age_id || !entidade.validar()) return res.status(400).json({ msg: "Dados inválidos para atualização." });
@@ -77,17 +82,13 @@ export default class AgendamentoController {
     }
 
     async deletar(req, res) {
+        //Bloquear exclusão física de agendamentos
         try {
-            const excluido = await this.#repo.excluir(req.params.id);
-            if (!excluido) return res.status(404).json({ msg: "Registro não encontrado" });
-            return res.status(200).json({ msg: "Agendamento deletado" });
+            return res.status(403).json({
+                msg: "Não é permitido apagar. Por favor, edite e mude o status para Cancelado ou Faltou"
+            });
         } catch (error) {
             console.log(error);
-            if (error.code === "ER_ROW_IS_REFERENCED_2" || error.errno === 1451) {
-                return res.status(400).json({
-                    msg: "Não é possível excluir este agendamento pois ele possui vínculos (como atendimento ou avaliação). Recomendamos alterar o status para 'Cancelado'."
-                });
-            }
             return res.status(500).json({ msg: "Erro interno no servidor" });
         }
     }

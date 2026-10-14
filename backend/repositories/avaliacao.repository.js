@@ -4,7 +4,25 @@ import AvaliacaoEntity from "../entities/avaliacao.entity.js";
 export default class AvaliacaoRepository {
     constructor() { this.banco = new Database(); }
 
-    async listar() {
+    async listar({ paciente = "", dataInicio = "", dataFim = "" } = {}) {
+        const filtros = [];
+        const valores = [];
+
+        if (paciente) {
+            filtros.push("p.nome LIKE ?");
+            valores.push(`%${paciente}%`);
+        }
+
+        if (dataInicio) {
+            filtros.push("av.dataAvaliacao >= ?");
+            valores.push(dataInicio);
+        }
+
+        if (dataFim) {
+            filtros.push("av.dataAvaliacao <= ?");
+            valores.push(dataFim);
+        }
+
         let sql = `
             SELECT av.id as ava_id, av.dataAvaliacao as ava_dataAvaliacao, 
                    av.queixa as ava_queixa, av.resultado as ava_resultado, 
@@ -13,9 +31,10 @@ export default class AvaliacaoRepository {
             FROM avaliacao av
             LEFT JOIN agendamento ag ON av.id_agendamento = ag.id
             LEFT JOIN paciente p ON ag.id_paciente = p.id
+            ${filtros.length ? `WHERE ${filtros.join(" AND ")}` : ""}
             ORDER BY av.dataAvaliacao DESC
         `;
-        return await this.banco.ExecutaComando(sql);
+        return await this.banco.ExecutaComando(sql, valores);
     }
 
     async gravar(entidade) {

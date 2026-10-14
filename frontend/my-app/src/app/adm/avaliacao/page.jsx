@@ -1,24 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Pencil, Trash2, ClipboardList, Stethoscope } from "lucide-react";
+import { Pencil, Trash2, ClipboardList, Stethoscope, Search } from "lucide-react";
 
 export default function AvaliacoesPage() {
     const [avaliacoes, setAvaliacoes] = useState([]);
+    const [buscaPaciente, setBuscaPaciente] = useState("");
+    const [dataInicio, setDataInicio] = useState("");
+    const [dataFim, setDataFim] = useState("");
+    const [carregando, setCarregando] = useState(true);
+    const requisicaoAtual = useRef(0);
 
     useEffect(() => {
-        getAvaliacoes();
-    }, []);
+        const timeout = setTimeout(() => {
+            getAvaliacoes();
+        }, 250);
+
+        return () => clearTimeout(timeout);
+    }, [buscaPaciente, dataInicio, dataFim]);
 
     async function getAvaliacoes() {
+        const requisicao = ++requisicaoAtual.current;
+        setCarregando(true);
         try {
-            const response = await apiClient.get("/avaliacao");
-            if (response) setAvaliacoes(response);
+            const params = new URLSearchParams();
+            if (buscaPaciente.trim()) params.set("paciente", buscaPaciente.trim());
+            if (dataInicio) params.set("dataInicio", dataInicio);
+            if (dataFim) params.set("dataFim", dataFim);
+
+            const query = params.toString();
+            const response = await apiClient.get(`/avaliacao${query ? `?${query}` : ""}`);
+            if (requisicao === requisicaoAtual.current && response) {
+                setAvaliacoes(response);
+            }
         } catch (error) {
             console.log("Erro ao buscar avaliações", error);
+        } finally {
+            if (requisicao === requisicaoAtual.current) setCarregando(false);
         }
     }
 
@@ -56,13 +77,64 @@ export default function AvaliacoesPage() {
                     </div>
                 </div>
 
+                <div className="grid grid-cols-1 gap-3 border-b border-[#eadbd7] bg-white p-5 sm:grid-cols-3">
+                    <div>
+                        <label htmlFor="busca-paciente" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">
+                            Paciente
+                        </label>
+                        <div className="relative flex items-center">
+                            <Search size={16} className="absolute left-3 text-[#b89555]" />
+                            <input
+                                id="busca-paciente"
+                                type="search"
+                                value={buscaPaciente}
+                                onChange={(event) => setBuscaPaciente(event.target.value)}
+                                placeholder="Buscar pelo nome..."
+                                className="w-full rounded-lg border border-[#eadbd7] bg-white py-2 pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                            />
+                        </div>
+                    </div>
+                    <div>
+                        <label htmlFor="data-inicio" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">
+                            Data inicial
+                        </label>
+                        <input
+                            id="data-inicio"
+                            type="date"
+                            value={dataInicio}
+                            onChange={(event) => setDataInicio(event.target.value)}
+                            className="w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="data-fim" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">
+                            Data final
+                        </label>
+                        <input
+                            id="data-fim"
+                            type="date"
+                            value={dataFim}
+                            onChange={(event) => setDataFim(event.target.value)}
+                            className="w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                        />
+                    </div>
+                </div>
+
                 <div className="overflow-x-auto">
-                    {!avaliacoes.length ? (
+                    {carregando ? (
+                        <div className="px-5 py-14 text-center text-sm text-[#8b7b76]">
+                            Carregando avaliações...
+                        </div>
+                    ) : !avaliacoes.length ? (
                         <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
                             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3d6d2] text-[#b89555]">
                                 <ClipboardList size={24} strokeWidth={1.8} />
                             </div>
-                            <h2 className="mt-4 text-sm font-semibold text-[#514743]">Nenhuma avaliação registrada</h2>
+                            <h2 className="mt-4 text-sm font-semibold text-[#514743]">
+                                {buscaPaciente || dataInicio || dataFim
+                                    ? "Nenhuma avaliação encontrada para os filtros informados"
+                                    : "Nenhuma avaliação registrada"}
+                            </h2>
                         </div>
                     ) : (
                         <table className="min-w-full divide-y divide-[#eadbd7]">

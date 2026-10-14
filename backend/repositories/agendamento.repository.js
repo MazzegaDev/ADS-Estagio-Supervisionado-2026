@@ -4,9 +4,10 @@ import AgendamentoEntity from "../entities/agendamento.entity.js";
 export default class AgendamentoRepository {
     constructor() { this.banco = new Database(); }
 
-    async listar() {
+async listar() {
         let sql = `
             SELECT a.id as age_id, a.data as age_data, a.status as age_status, 
+                   a.tipo_agendamento as age_tipo_agendamento, /* <-- NOVO CAMPO AQUI */
                    a.observacao as age_observacao, a.id_profissional as age_id_profissional, 
                    a.id_paciente as age_id_paciente,
                    p.nome AS paciente_nome, prof.nome AS profissional_nome,
@@ -16,17 +17,23 @@ export default class AgendamentoRepository {
             INNER JOIN profissional prof ON a.id_profissional = prof.id
             LEFT JOIN agendamento_servico ags ON a.id = ags.id_agendamento
             LEFT JOIN servico s ON ags.id_servico = s.id
-            GROUP BY a.id, a.data, a.status, a.observacao, a.id_profissional, a.id_paciente, p.nome, prof.nome
+            GROUP BY a.id, a.data, a.status, a.tipo_agendamento, a.observacao, a.id_profissional, a.id_paciente, p.nome, prof.nome
             ORDER BY a.data ASC
         `;
-        // Retornamos direto as linhas para que o frontend tenha acesso fácil aos nomes via JOIN
         return await this.banco.ExecutaComando(sql);
     }
 
     async gravar(entidade) {
-        let sql = "INSERT INTO agendamento (data, status, observacao, id_profissional, id_paciente) VALUES (?, ?, ?, ?, ?)";
+        // <-- Adicionado tipo_agendamento no INSERT e mais um "?" nos VALUES
+        let sql = "INSERT INTO agendamento (data, status, observacao, id_profissional, id_paciente, tipo_agendamento) VALUES (?, ?, ?, ?, ?, ?)";
+        
         let idAgendamento = await this.banco.ExecutaComandoLastInserted(sql, [
-            entidade.age_data, entidade.age_status, entidade.age_observacao, entidade.age_id_profissional, entidade.age_id_paciente
+            entidade.age_data, 
+            entidade.age_status, 
+            entidade.age_observacao, 
+            entidade.age_id_profissional, 
+            entidade.age_id_paciente,
+            entidade.age_tipo_agendamento 
         ]);
 
         if (entidade.age_servicos && entidade.age_servicos.length > 0) {
