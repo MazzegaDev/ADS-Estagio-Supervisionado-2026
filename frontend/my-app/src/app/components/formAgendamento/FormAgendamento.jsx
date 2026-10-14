@@ -21,6 +21,7 @@ export default function FormAgendamento({ agendamento }) {
     const dataRef = useRef(null);
     const observacoesRef = useRef(null);
     const statusRef = useRef(null);
+    const tipoAgendamentoRef = useRef(null); // Novo Ref para a demanda do professor
 
     const hoje = new Date().toISOString().split('T')[0]; // n permite datas passadas
 
@@ -35,6 +36,7 @@ export default function FormAgendamento({ agendamento }) {
             observacoesRef.current.value = agendamento.age_observacao || "";
 
             if (statusRef.current) statusRef.current.value = agendamento.age_status || "Agendado";
+            if (tipoAgendamentoRef.current) tipoAgendamentoRef.current.value = agendamento.age_tipo_agendamento || "Execução de Serviço";
 
             if (agendamento.age_data) {
                 dataRef.current.value = agendamento.age_data.split('T')[0];
@@ -78,6 +80,7 @@ export default function FormAgendamento({ agendamento }) {
             age_id_profissional: parseInt(profissionalRef.current.value),
             age_data: dataRef.current.value,
             age_observacao: observacoesRef.current.value.trim(),
+            age_tipo_agendamento: tipoAgendamentoRef.current.value,
             age_status: statusRef.current ? statusRef.current.value : "Agendado",
             age_servicos: servicosSelecionados
         };
@@ -167,10 +170,17 @@ export default function FormAgendamento({ agendamento }) {
                                 <input type="date" ref={dataRef} min={!alterar ? hoje : undefined} className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]" />
                             </div>
 
-                            {/* Checkboxes de Serviços */}
-                            <div className="flex flex-col gap-3 md:col-span-2 lg:col-span-3">
+                            <div className="flex flex-col gap-2 lg:col-span-1">
+                                <label className="text-sm font-semibold text-[#514743]">Objetivo do Agendamento *</label>
+                                <select ref={tipoAgendamentoRef} defaultValue="Execução de Serviço" className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]">
+                                    <option value="Execução de Serviço">Execução de Serviço</option>
+                                    <option value="Avaliação Clínica">Avaliação Clínica</option>
+                                </select>
+                            </div>
+
+                            <div className="flex flex-col gap-3 md:col-span-2 lg:col-span-2">
                                 <label className="text-sm font-semibold text-[#514743]">Serviços (Selecione um ou mais) *</label>
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 rounded-lg border border-[#eadbd7] p-4">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg border border-[#eadbd7] p-4">
                                     {servicos.length === 0 ? (
                                         <p className="text-xs text-[#8b7b76]">Carregando serviços...</p>
                                     ) : (
@@ -189,7 +199,7 @@ export default function FormAgendamento({ agendamento }) {
                                 </div>
                             </div>
 
-                            <div className="flex flex-col gap-2 md:col-span-2 lg:col-span-2">
+                            <div className="flex flex-col gap-2 md:col-span-2 lg:col-span-3">
                                 <label className="text-sm font-semibold text-[#514743]">Observações</label>
                                 <textarea ref={observacoesRef} rows="3" placeholder="Detalhes adicionais do agendamento..." className="w-full resize-none rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"></textarea>
                             </div>
@@ -201,6 +211,7 @@ export default function FormAgendamento({ agendamento }) {
                                         <option value="Agendado">Agendado</option>
                                         <option value="Cancelado">Cancelado</option>
                                         <option value="Finalizado">Finalizado</option>
+                                        <option value="Faltou">Faltou</option>
                                     </select>
                                 </div>
                             )}
