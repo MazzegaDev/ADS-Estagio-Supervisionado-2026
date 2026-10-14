@@ -4,12 +4,31 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Clock3, Pencil, Trash2, SquarePlus, Filter, X } from "lucide-react";
+import { 
+	Clock3, 
+	Pencil, 
+	Trash2, 
+	SquarePlus, 
+	Filter, 
+	X, 
+	AlertTriangle, 
+	CalendarDays, 
+	ArrowRight,
+	Loader2
+} from "lucide-react";
 
 export default function ServicoPage() {
 	const [servicos, setServicos] = useState([]);
 	const [filtro, setFiltro] = useState("");
 	const [fServicos, setFServicos] = useState([]);
+
+	// Estados para o modal de bloqueio / aviso de agendamentos
+	const [modalAvisoAberto, setModalAvisoAberto] = useState(false);
+	const [modalConfirmarAberto, setModalConfirmarAberto] = useState(false);
+	const [servicoSelecionado, setServicoSelecionado] = useState(null);
+	const [agendamentosVinculados, setAgendamentosVinculados] = useState([]);
+	const [verificandoId, setVerificandoId] = useState(null);
+	const [excluindo, setExcluindo] = useState(false);
 
 	useEffect(() => {
 		getServicos();
@@ -28,17 +47,61 @@ export default function ServicoPage() {
 		}
 	}
 
-	async function deletarServico(id) {
+	// Inicia a tentativa de exclusão verificando vínculos com agendamentos
+	async function tentarExcluirServico(servico) {
+		setServicoSelecionado(servico);
+		setVerificandoId(servico.serv_id);
+
 		try {
-			const response = await apiClient.delete(`/servico/${id}`);
+			const agendamentos = await apiClient.get(`/servico/${servico.serv_id}/agendamentos`);
+			setVerificandoId(null);
+
+			if (agendamentos && agendamentos.length > 0) {
+				// Se possui agendamentos vinculados, exibe o aviso com a listagem e bloqueia
+				setAgendamentosVinculados(agendamentos);
+				setModalAvisoAberto(true);
+			} else {
+				// Se não possui agendamentos, abre modal para confirmação segura
+				setModalConfirmarAberto(true);
+			}
+		} catch (error) {
+			setVerificandoId(null);
+			console.log("Erro ao verificar agendamentos do serviço", error);
+		}
+	}
+
+	async function confirmarExclusao() {
+		if (!servicoSelecionado) return;
+		setExcluindo(true);
+
+		try {
+			const response = await apiClient.delete(`/servico/${servicoSelecionado.serv_id}`);
+			setExcluindo(false);
 
 			if (response?.msg) {
+				setModalConfirmarAberto(false);
+				setServicoSelecionado(null);
 				await getServicos();
 				toast.success(response.msg);
 			}
 		} catch (error) {
+			setExcluindo(false);
 			console.log("Erro ao deletar o serviço", error);
 		}
+	}
+
+	function fecharModais() {
+		setModalAvisoAberto(false);
+		setModalConfirmarAberto(false);
+		setServicoSelecionado(null);
+		setAgendamentosVinculados([]);
+	}
+
+	function formatarData(dataISO) {
+		if (!dataISO) return "-";
+		const data = new Date(dataISO);
+		data.setMinutes(data.getMinutes() + data.getTimezoneOffset());
+		return data.toLocaleDateString("pt-BR");
 	}
 
 	function aplicarFiltro(valor) {
@@ -88,14 +151,16 @@ export default function ServicoPage() {
 		if (!duracao) return 0;
 
 		const partes = duracao.split(":");
-
 		const horas = Number(partes[0]);
 		const minutos = Number(partes[1]);
 
 		return horas * 60 + minutos;
 	}
+
 	return (
 		<div className="w-full">
+			<Toaster position="top-right" reverseOrder={false} />
+
 			<div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 				{/* CABEÇALHO */}
 				<div className="bg-[#f3e1de] px-5 py-4">
@@ -104,6 +169,9 @@ export default function ServicoPage() {
 							<h1 className="mt-1 text-lg font-semibold text-[#514743]">
 								Gerenciar Serviços
 							</h1>
+							<p className="text-xs text-[#8b7b76]">
+								Catálogo de procedimentos e regras de desativação
+							</p>
 						</div>
 
 						<Link
@@ -130,13 +198,9 @@ export default function ServicoPage() {
 								className="rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
 							>
 								<option value="">Selecione um filtro</option>
-
 								<option value="maiorValor">Maior valor</option>
-
 								<option value="menorValor">Menor valor</option>
-
 								<option value="maiorDuracao">Maior duração</option>
-
 								<option value="menorDuracao">Menor duração</option>
 							</select>
 						</div>
@@ -157,8 +221,6 @@ export default function ServicoPage() {
 
 				{/* CONTEÚDO */}
 				<div className="overflow-x-auto">
-					<Toaster position="top-right" reverseOrder={false} />
-
 					{/* NENHUM SERVIÇO CADASTRADO */}
 					{!servicos.length ? (
 						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
@@ -193,19 +255,15 @@ export default function ServicoPage() {
 									<th scope="col" className="whitespace-nowrap px-5 py-3.5">
 										ID
 									</th>
-
 									<th scope="col" className="px-5 py-3.5">
 										Nome
 									</th>
-
 									<th scope="col" className="px-5 py-3.5">
 										Duração
 									</th>
-
 									<th scope="col" className="px-5 py-3.5">
 										Valor
 									</th>
-
 									<th scope="col" className="px-5 py-3.5 text-center">
 										Ações
 									</th>
@@ -230,7 +288,6 @@ export default function ServicoPage() {
 										<td className="px-5 py-4">
 											<span className="inline-flex items-center gap-1.5 rounded-md bg-[#f3d6d2] px-2.5 py-1 text-xs font-semibold text-[#8b5f5b]">
 												<Clock3 size={14} />
-
 												{obj.serv_duracao}
 											</span>
 										</td>
@@ -253,15 +310,20 @@ export default function ServicoPage() {
 													<Pencil size={17} />
 												</Link>
 
-												{/* EXCLUIR */}
+												{/* EXCLUIR COM VERIFICAÇÃO */}
 												<button
 													type="button"
 													aria-label={`Excluir serviço ${obj.serv_nome}`}
 													title="Excluir serviço"
-													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] bg-white text-[#b89555] shadow-sm transition hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58] focus:outline-none focus:ring-2 focus:ring-[#e5b8b0]"
-													onClick={() => deletarServico(obj.serv_id)}
+													disabled={verificandoId === obj.serv_id}
+													className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] bg-white text-[#b89555] shadow-sm transition hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58] focus:outline-none focus:ring-2 focus:ring-[#e5b8b0] disabled:opacity-50"
+													onClick={() => tentarExcluirServico(obj)}
 												>
-													<Trash2 size={17} />
+													{verificandoId === obj.serv_id ? (
+														<Loader2 size={17} className="animate-spin text-[#b9827d]" />
+													) : (
+														<Trash2 size={17} />
+													)}
 												</button>
 											</div>
 										</td>
@@ -272,6 +334,162 @@ export default function ServicoPage() {
 					)}
 				</div>
 			</div>
+
+			{/* MODAL 1: BLOQUEIO / AVISO COM AGENDAMENTOS VINCULADOS */}
+			{modalAvisoAberto && servicoSelecionado && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
+					<div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#eadbd7] bg-white shadow-2xl animate-in fade-in zoom-in duration-200">
+						{/* TOPO DO MODAL */}
+						<div className="border-b border-[#eadbd7] bg-[#fbf0ee] p-5">
+							<div className="flex items-start gap-4">
+								<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+									<AlertTriangle size={24} />
+								</div>
+								<div className="flex-1">
+									<div className="flex items-center justify-between">
+										<span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+											Ação Não Permitida
+										</span>
+										<button
+											onClick={fecharModais}
+											className="rounded-lg p-1 text-[#8b7b76] hover:bg-[#f3e1de] hover:text-[#514743]"
+										>
+											<X size={18} />
+										</button>
+									</div>
+									<h2 className="mt-1 text-lg font-bold text-[#514743]">
+										Não é possível desativar ou excluir este serviço
+									</h2>
+									<p className="mt-1 text-sm text-[#8b7b76]">
+										O serviço <strong className="text-[#514743] font-semibold">"{servicoSelecionado.serv_nome}"</strong> possui{" "}
+										<strong className="text-red-600 font-semibold">{agendamentosVinculados.length}</strong> agendamento(s) vinculado(s).
+										Para manter a integridade dos atendimentos da clínica, não é permitido desativar serviços com agendamentos ativos.
+									</p>
+								</div>
+							</div>
+						</div>
+
+						{/* LISTAGEM DOS AGENDAMENTOS COM ESSE SERVIÇO */}
+						<div className="max-h-72 overflow-y-auto p-5">
+							<h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#8b7b76]">
+								Agendamentos vinculados a este serviço:
+							</h3>
+
+							<div className="overflow-hidden rounded-xl border border-[#eadbd7]">
+								<table className="min-w-full divide-y divide-[#eadbd7] text-left text-xs">
+									<thead className="bg-[#fcefed] font-semibold text-[#514743]">
+										<tr>
+											<th className="px-4 py-2.5">Data</th>
+											<th className="px-4 py-2.5">Paciente</th>
+											<th className="px-4 py-2.5">Profissional</th>
+											<th className="px-4 py-2.5">Status</th>
+										</tr>
+									</thead>
+									<tbody className="divide-y divide-[#eadbd7] bg-white text-[#514743]">
+										{agendamentosVinculados.map((item) => (
+											<tr key={item.age_id} className="hover:bg-[#fcf0ee]/50">
+												<td className="px-4 py-2.5 font-medium">
+													{formatarData(item.age_data)}
+												</td>
+												<td className="px-4 py-2.5 text-[#8b7b76]">
+													{item.paciente_nome}
+												</td>
+												<td className="px-4 py-2.5 text-[#8b7b76]">
+													{item.profissional_nome}
+												</td>
+												<td className="px-4 py-2.5">
+													<span
+														className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+															item.age_status === "Agendado"
+																? "bg-blue-100 text-blue-700"
+																: item.age_status === "Cancelado"
+																	? "bg-red-100 text-red-700"
+																	: "bg-green-100 text-green-700"
+														}`}
+													>
+														{item.age_status}
+													</span>
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</div>
+
+						{/* RODAPÉ DO MODAL */}
+						<div className="flex flex-col-reverse gap-2 border-t border-[#eadbd7] bg-[#fcf0ee]/30 p-4 sm:flex-row sm:justify-end sm:gap-3">
+							<button
+								type="button"
+								onClick={fecharModais}
+								className="rounded-lg border border-[#eadbd7] bg-white px-4 py-2 text-sm font-semibold text-[#514743] transition hover:bg-[#f3e1de]"
+							>
+								Entendi e Fechar
+							</button>
+
+							<Link
+								href="/adm/agendamentos"
+								onClick={fecharModais}
+								className="flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#a66f6b]"
+							>
+								<CalendarDays size={16} />
+								Gerenciar Agendamentos
+								<ArrowRight size={14} />
+							</Link>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* MODAL 2: CONFIRMAÇÃO DE EXCLUSÃO (QUANDO NÃO HÁ VÍNCULOS) */}
+			{modalConfirmarAberto && servicoSelecionado && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
+					<div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#eadbd7] bg-white shadow-2xl animate-in fade-in zoom-in duration-200">
+						<div className="p-6 text-center">
+							<div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f3d6d2] text-[#b05f58]">
+								<Trash2 size={26} />
+							</div>
+
+							<h3 className="mt-4 text-lg font-bold text-[#514743]">
+								Excluir Serviço?
+							</h3>
+
+							<p className="mt-2 text-sm text-[#8b7b76]">
+								Tem certeza que deseja excluir o serviço{" "}
+								<strong className="text-[#514743]">"{servicoSelecionado.serv_nome}"</strong>?
+								Esta ação removerá o serviço permanentemente.
+							</p>
+
+							<div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center sm:gap-3">
+								<button
+									type="button"
+									disabled={excluindo}
+									onClick={fecharModais}
+									className="rounded-lg border border-[#eadbd7] bg-white px-4 py-2.5 text-sm font-semibold text-[#514743] transition hover:bg-[#fcf0ee]"
+								>
+									Cancelar
+								</button>
+
+								<button
+									type="button"
+									disabled={excluindo}
+									onClick={confirmarExclusao}
+									className="flex items-center justify-center gap-2 rounded-lg bg-[#b05f58] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#9a4f49] disabled:opacity-50"
+								>
+									{excluindo ? (
+										<>
+											<Loader2 size={16} className="animate-spin" />
+											Excluindo...
+										</>
+									) : (
+										"Sim, Excluir"
+									)}
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

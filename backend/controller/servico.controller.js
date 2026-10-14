@@ -143,6 +143,30 @@ export default class ServicoController {
 			return res.status(500).json({ msg: "Erro interno no servidor" });
 		}
 	}
+	async consultarAgendamentos(req, res) {
+		try {
+			const { id } = req.params;
+
+			const servico = await this.#serv_repo.consultarPorId(id);
+			if (!servico) {
+				throw new AppError("Serviço não encontrado", 404);
+			}
+
+			const agendamentos = await this.#serv_repo.consultarAgendamentos(id);
+			return res.status(200).json(agendamentos);
+		} catch (error) {
+			console.log(error);
+
+			if (error.statusCode) {
+				return res.status(error.statusCode).json({
+					msg: error.message,
+				});
+			}
+
+			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
 	async deletar(req, res) {
 		try {
 			const { id } = req.params;
@@ -152,7 +176,24 @@ export default class ServicoController {
 				throw new AppError("Serviço não encontrado", 404);
 			}
 
-			await this.#serv_repo.deletar(id);
+			const agendamentos = await this.#serv_repo.consultarAgendamentos(id);
+			if (agendamentos && agendamentos.length > 0) {
+				return res.status(400).json({
+					msg: "Não é possível desativar/excluir este serviço porque existem agendamentos vinculados a ele.",
+					agendamentos: agendamentos,
+				});
+			}
+
+			try {
+				await this.#serv_repo.deletar(id);
+			} catch (dbError) {
+				if (dbError.code === "ER_ROW_IS_REFERENCED_2" || dbError.errno === 1451) {
+					return res.status(400).json({
+						msg: "Não é possível excluir este serviço pois ele está vinculado a outros registros no sistema (como tratamentos ou insumos).",
+					});
+				}
+				throw dbError;
+			}
 
 			return res.status(200).json({ msg: "Serviço deletado" });
 		} catch (error) {

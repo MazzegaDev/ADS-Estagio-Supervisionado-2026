@@ -23,6 +23,10 @@ router.get("/:id", auth.validarToken, (req, res) => {
 	ctrl.consultarPorId(req, res);
 });
 
+router.get("/:id/agendamentos", auth.validarToken, (req, res) => {
+	ctrl.consultarAgendamentos(req, res);
+});
+
 router.put("/", auth.validarToken, (req, res) => {
 	ctrl.atualizar(req, res);
 });

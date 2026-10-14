@@ -102,6 +102,21 @@ export default class ServicoRepository {
 		return result;
 	}
 
+	async consultarAgendamentos(idServico) {
+		const sql = `
+			SELECT a.id as age_id, a.data as age_data, a.status as age_status, 
+			       p.nome AS paciente_nome, prof.nome AS profissional_nome
+			FROM agendamento_servico as_serv
+			INNER JOIN agendamento a ON as_serv.id_agendamento = a.id
+			INNER JOIN paciente p ON a.id_paciente = p.id
+			INNER JOIN profissional prof ON a.id_profissional = prof.id
+			WHERE as_serv.id_servico = ?
+			ORDER BY a.data ASC
+		`;
+
+		return await this.#db.ExecutaComando(sql, [idServico]);
+	}
+
 	toMap(row) {
 		// Estrutura o dado que veio do banco em um objeto do tipo ServicoEntity
 		let servico = new ServicoEntity();
