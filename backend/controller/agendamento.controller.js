@@ -32,7 +32,8 @@ export default class AgendamentoController {
 
     async consultar(req, res) {
         try {
-            return res.status(200).json(await this.#repo.listar());
+            const status = typeof req.query.status === "string" ? req.query.status : "";
+            return res.status(200).json(await this.#repo.listar(status));
         } catch (error) {
             console.log(error);
             return res.status(500).json({ msg: "Erro interno no servidor" });

@@ -21,6 +21,7 @@ import {
 	X,
 	Stethoscope,
 	Activity,
+	BarChart3,
 } from "lucide-react";
 
 function AdminLayoutContent({ children }) {
@@ -101,10 +102,20 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/agendamentos",
 					icon: CalendarDays,
 				},
-								{
+				{
 					name: "Avaliação",
 					href: "/adm/avaliacao",
 					icon: ClipboardCheck,
+				},
+			],
+		},
+		{
+			name: "Relatórios",
+			items: [
+				{
+					name: "Agendamentos",
+					href: "/adm/relatorios/agendamentos",
+					icon: BarChart3,
 				},
 			],
 		},
