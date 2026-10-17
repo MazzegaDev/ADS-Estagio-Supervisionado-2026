@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
 import { 
@@ -19,6 +19,7 @@ export default function AgendamentosPage() {
     const [agendamentos, setAgendamentos] = useState([]);
     const [profissionais, setProfissionais] = useState([]);
     const [carregando, setCarregando] = useState(true);
+    const requisicaoAgendamentos = useRef(0);
 
     const [filtroPeriodo, setFiltroPeriodo] = useState("proximos5Dias");
     const [filtroStatus, setFiltroStatus] = useState("");
@@ -33,6 +34,7 @@ export default function AgendamentosPage() {
     }, []);
 
     async function carregarDados() {
+        const requisicao = ++requisicaoAgendamentos.current;
         setCarregando(true);
         try {
             const [resAgendamentos, resProfissionais] = await Promise.all([
@@ -40,12 +42,33 @@ export default function AgendamentosPage() {
                 apiClient.get("/profissional")
             ]);
 
-            if (resAgendamentos) setAgendamentos(resAgendamentos);
+            if (requisicao === requisicaoAgendamentos.current && resAgendamentos) {
+                setAgendamentos(resAgendamentos);
+            }
             if (resProfissionais) setProfissionais(resProfissionais);
         } catch (error) {
             console.log("Erro ao buscar dados iniciais", error);
         } finally {
-            setCarregando(false);
+            if (requisicao === requisicaoAgendamentos.current) setCarregando(false);
+        }
+    }
+
+    async function filtrarPorStatus(status) {
+        const requisicao = ++requisicaoAgendamentos.current;
+        setFiltroStatus(status);
+        if (status) setFiltroPeriodo("todos");
+
+        setCarregando(true);
+        try {
+            const query = status ? `?status=${encodeURIComponent(status)}` : "";
+            const resAgendamentos = await apiClient.get(`/agendamento${query}`);
+            if (requisicao === requisicaoAgendamentos.current && resAgendamentos) {
+                setAgendamentos(resAgendamentos);
+            }
+        } catch (error) {
+            console.log("Erro ao filtrar agendamentos por status", error);
+        } finally {
+            if (requisicao === requisicaoAgendamentos.current) setCarregando(false);
         }
     }
 
@@ -96,6 +119,7 @@ export default function AgendamentosPage() {
             agendado: "agendado",
             cancelado: "cancelado",
             concluido: "concluido",
+            pendente: "pendente",
             faltou: "faltou",
             finalizado: "concluido"
         };
@@ -155,10 +179,13 @@ export default function AgendamentosPage() {
                     if (!nomePaciente.includes(termo)) return false;
                 }
 
-                if (
-                    filtroStatus &&
-                    normalizarStatus(item.age_status) !== normalizarStatus(filtroStatus)
-                ) {
+                const correspondeStatus =
+                    normalizarStatus(item.age_status) === normalizarStatus(filtroStatus);
+                const correspondePendente =
+                    normalizarStatus(filtroStatus) === "pendente" &&
+                    verificarAtraso(item.age_data, item.age_status);
+
+                if (filtroStatus && !correspondeStatus && !correspondePendente) {
                     return false;
                 }
 
@@ -277,18 +304,15 @@ export default function AgendamentosPage() {
                             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">Status</label>
                             <select
                                 value={filtroStatus}
-                                onChange={(e) => {
-                                    const status = e.target.value;
-                                    setFiltroStatus(status);
-                                    if (status) setFiltroPeriodo("todos");
-                                }}
+                                onChange={(e) => filtrarPorStatus(e.target.value)}
                                 className="w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
                             >
                                 <option value="">Todos os status</option>
-                                <option value="agendado">Agendado</option>
-                                <option value="concluido">Concluído</option>
-                                <option value="cancelado">Cancelado</option>
-                                <option value="faltou">Faltou</option>
+                                <option value="Agendado">Agendado</option>
+                                <option value="Finalizado">Concluído</option>
+                                <option value="Cancelado">Cancelado</option>
+                                <option value="Pendente">Pendente</option>
+                                <option value="Faltou">Faltou</option>
                             </select>
                         </div>
 
@@ -414,7 +438,7 @@ export default function AgendamentosPage() {
                                                 </div>
                                                 {isAtrasado && (
                                                     <span className="mt-1 block text-[10px] font-bold text-[#d32f2f]">
-                                                        ⚠️ Pendente de Atualização
+                                                        Pendente de Atualização
                                                     </span>
                                                 )}
                                             </td>
@@ -450,11 +474,13 @@ export default function AgendamentosPage() {
 
                                             <td className="px-5 py-4">
                                                 <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+                                                    isAtrasado ? "bg-orange-100 text-orange-800" :
+                                                    obj.age_status === "Pendente" ? "bg-orange-100 text-orange-800" :
                                                     obj.age_status === "Agendado" ? "bg-blue-100 text-blue-700" :
                                                     obj.age_status === "Cancelado" || obj.age_status === "Faltou" ? "bg-red-100 text-red-700" :
                                                     "bg-green-100 text-green-700"
                                                 }`}>
-                                                    {obj.age_status}
+                                                    {isAtrasado ? "Pendente" : obj.age_status}
                                                 </span>
                                             </td>
 

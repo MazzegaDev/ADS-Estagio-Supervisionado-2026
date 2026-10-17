@@ -4,7 +4,26 @@ import AgendamentoEntity from "../entities/agendamento.entity.js";
 export default class AgendamentoRepository {
     constructor() { this.banco = new Database(); }
 
-async listar() {
+async listar(status = "") {
+        const filtros = [];
+        const valores = [];
+
+        const statusNormalizado = status.trim()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLocaleLowerCase("pt-BR");
+
+        if (statusNormalizado === "pendente") {
+            filtros.push("a.status = ? AND a.data < CURDATE()");
+            valores.push("Agendado");
+        } else if (statusNormalizado === "concluido" || statusNormalizado === "finalizado") {
+            filtros.push("a.status IN (?, ?, ?)");
+            valores.push("Concluído", "Concluido", "Finalizado");
+        } else if (status) {
+            filtros.push("a.status = ?");
+            valores.push(status);
+        }
+
         let sql = `
             SELECT a.id as age_id, a.data as age_data, a.status as age_status, 
                    a.tipo_agendamento as age_tipo_agendamento, /* <-- NOVO CAMPO AQUI */
@@ -17,10 +36,11 @@ async listar() {
             INNER JOIN profissional prof ON a.id_profissional = prof.id
             LEFT JOIN agendamento_servico ags ON a.id = ags.id_agendamento
             LEFT JOIN servico s ON ags.id_servico = s.id
+            ${filtros.length ? `WHERE ${filtros.join(" AND ")}` : ""}
             GROUP BY a.id, a.data, a.status, a.tipo_agendamento, a.observacao, a.id_profissional, a.id_paciente, p.nome, prof.nome
             ORDER BY a.data ASC
         `;
-        return await this.banco.ExecutaComando(sql);
+        return await this.banco.ExecutaComando(sql, valores);
     }
 
     async gravar(entidade) {
