@@ -123,7 +123,7 @@ export default function FormUsuario({ usuario }) {
 									type="email"
 									ref={emailRef}
 									placeholder="Digite o e-mail"
-									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#f3e1de] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
 								/>
 							</div>
 							<div className="flex flex-col gap-2">
@@ -135,7 +135,7 @@ export default function FormUsuario({ usuario }) {
 									type="password"
 									ref={senhaRef}
 									placeholder="Digite a senha"
-									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#f3e1de] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
 								/>
 							</div>
 							<div className="flex flex-col gap-2">
@@ -145,7 +145,7 @@ export default function FormUsuario({ usuario }) {
 								<select
 									id="perfil"
 									ref={perfilRef}
-									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#f3e1de] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
 								>
 									<option value="">Selecione...</option>
 									<option value="ADM">Administrador</option>

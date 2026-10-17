@@ -28,8 +28,9 @@ export default function FormProfissional({ profissional }) {
 		buscarUsuarios();
 		if (profissional) {
 			if (nomeRef.current) nomeRef.current.value = profissional.pro_nome ?? "";
-			if (cpfRef.current) cpfRef.current.value = profissional.pro_cpf ?? "";
-			if (telefoneRef.current) telefoneRef.current.value = profissional.pro_telefone ?? "";
+			if (cpfRef.current) cpfRef.current.value = formatarCPF(profissional.pro_cpf ?? "");
+			if (telefoneRef.current)
+				telefoneRef.current.value = formatarTelefone(profissional.pro_telefone ?? "");
 			if (especialidadeRef.current)
 				especialidadeRef.current.value = profissional.pro_especialidade ?? "";
 			if (usuarioIdRef.current) usuarioIdRef.current.value = profissional.usu_id ?? "";
@@ -53,7 +54,7 @@ export default function FormProfissional({ profissional }) {
 	function obterDados() {
 		const dados = {
 			pro_nome: nomeRef.current.value.trim(),
-			pro_cpf: cpfRef.current.value.trim(),
+			pro_cpf: cpfRef.current.value.replace(/\D/g, ""),
 			pro_telefone: telefoneRef.current.value.trim(),
 			pro_especialidade: especialidadeRef.current.value.trim(),
 			flag: comAcesso,
@@ -70,6 +71,29 @@ export default function FormProfissional({ profissional }) {
 		}
 
 		return dados;
+	}
+
+	function formatarCPF(valor) {
+		return valor
+			.replace(/\D/g, "")
+			.replace(/(\d{3})(\d)/, "$1.$2")
+			.replace(/(\d{3})(\d)/, "$1.$2")
+			.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+	}
+
+	function mascaraCPF(event) {
+		event.target.value = formatarCPF(event.target.value);
+	}
+
+	function formatarTelefone(valor) {
+		return valor
+			.replace(/\D/g, "")
+			.replace(/(\d{2})(\d)/, "($1) $2")
+			.replace(/(\d{4,5})(\d{4})$/, "$1-$2");
+	}
+
+	function mascaraTelefone(event) {
+		event.target.value = formatarTelefone(event.target.value);
 	}
 
 	function validarDados(dados) {
@@ -202,7 +226,9 @@ export default function FormProfissional({ profissional }) {
 								<input
 									type="text"
 									ref={cpfRef}
+									onChange={mascaraCPF}
 									placeholder="000.000.000-00"
+									maxLength="14"
 									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 								/>
 							</div>
@@ -211,7 +237,9 @@ export default function FormProfissional({ profissional }) {
 								<input
 									type="text"
 									ref={telefoneRef}
+									onChange={mascaraTelefone}
 									placeholder="(00) 00000-0000"
+									maxLength="15"
 									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]"
 								/>
 							</div>
