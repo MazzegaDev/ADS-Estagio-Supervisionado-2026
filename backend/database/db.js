@@ -6,14 +6,25 @@ const conexao = mysql.createPool({
 	database: process.env.DB_DATABASE,
 	user: process.env.DB_USER,
 	password: process.env.DB_PASSWORD,
-	port: process.env.DB_PORT || 3306,
+	port: Number(process.env.DB_PORT) || 3306,
 
 	// Limita o número de conexões mantidas pelo pool.
 	connectionLimit: 10,
 
-	// Evita ficar aguardando indefinidamente por uma conexão livre.
+	// Enfileira requisições com limite para evitar retenção indefinida de conexões
 	waitForConnections: true,
-	queueLimit: 0,
+	queueLimit: 100,
+
+	// Mantém a conexão TCP ativa e evita que o firewall da Oracle Cloud (OCI) a derrube silenciosamente
+	enableKeepAlive: true,
+	keepAliveInitialDelay: 10000,
+
+	// Fecha conexões ociosas no pool após 60 segundos
+	idleTimeout: 60000,
+	maxIdle: 5,
+
+	// Timeout de tentativa de conexão para não travar o processo
+	connectTimeout: 10000,
 });
 
 const transacaoAtual = new AsyncLocalStorage();
@@ -27,6 +38,15 @@ export default class Database {
 		// Mantém compatibilidade com o setter existente.
 		// O pool compartilhado não deve ser substituído.
 		throw new Error("Não é permitido substituir o pool compartilhado.");
+	}
+
+	static fecharPool() {
+		return new Promise((resolve, reject) => {
+			conexao.end((error) => {
+				if (error) reject(error);
+				else resolve();
+			});
+		});
 	}
 
 	constructor() {
