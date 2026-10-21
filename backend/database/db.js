@@ -50,7 +50,7 @@ export default class Database {
 	}
 
 	constructor() {
-		// Todas as instâncias reutilizam o mesmo pool.
+		// Todas as instâncias reutilizam o mesmo pool
 	}
 
 	async ExecutaTransacao(operacao) {
