@@ -15,8 +15,8 @@ export default class AgendamentoController {
             
             const entidade = new AgendamentoEntity(
                 0, body.age_data, statusPadrao, body.age_observacao, 
-                body.age_id_profissional, body.age_id_paciente, 
-                body.age_tipo_agendamento, // Novo campo passado aqui
+                body.age_id_profissional, body.age_id_paciente,
+                body.age_tipo_agendamento,
                 body.age_servicos
             );
             
