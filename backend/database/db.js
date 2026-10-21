@@ -35,8 +35,8 @@ export default class Database {
 	}
 
 	set conexao(novaConexao) {
-		// Mantém compatibilidade com o setter existente.
-		// O pool compartilhado não deve ser substituído.
+		// Mantém compatibilidade com o setter existente
+		// O pool compartilhado não deve ser substituído
 		throw new Error("Não é permitido substituir o pool compartilhado.");
 	}
 
