@@ -252,9 +252,7 @@ export default function AgendamentosPage() {
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="mt-1 text-lg font-semibold text-[#514743]">Gerenciar Agendamentos</h1>
-                            <p className="text-xs text-[#8b7b76]">
-                                Controle de consultas, procedimentos e disponibilidade
-                            </p>
+                           
                         </div>
                         <Link 
                             href="/adm/agendamentos/cadastrar" 
