@@ -1,71 +1,70 @@
-name: Publicação automática
+
+name: Deploy Oracle Cloud
 
 on:
-   push:
-      branches: ["main"]
+  push:
+    branches:
+      - main
 
 jobs:
-   deploy:
-      name: Publicar na Oracle Cloud
-      runs-on: ubuntu-latest
+  deploy:
+    name: Publicar na Oracle Cloud
+    runs-on: ubuntu-latest
 
-      steps:
-         - name: Sincronizando com o GitHub
-           uses: actions/checkout@v4
+    steps:
+      - name: Sincronizando com o GitHub
+        uses: actions/checkout@v4
 
-         - name: Transferindo arquivos para a VM
-           uses: SamKirkland/web-deploy@v1
-           with:
-              target-server: ${{ secrets.host }}
-              remote-user: ubuntu
-              private-ssh-key: ${{ secrets.key }}
-              destination-path: /home/ubuntu/sistema/
-           exclude: |
-              .env
-              .env.*
-              **/.env
-              **/.env.*
-              **/node_modules/**
-              **/.next/**
-              **/.git/**
 
-         - name: Instalando e publicando aplicações
-           uses: appleboy/ssh-action@v1.2.0
-           with:
-              host: ${{ secrets.host }}
-              username: ubuntu
-              key: ${{ secrets.key }}
-              port: 22
-              script: |
-                 set -e
+      - name: Transferindo arquivos para a VM
+        uses: easingthemes/ssh-deploy@v5.1.0
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.key }}
+          ARGS: "-rlptzvc -i"
+          SOURCE: "./"
+          REMOTE_HOST: ${{ secrets.host }}
+          REMOTE_USER: ubuntu
+          TARGET: "/home/ubuntu/sistema/"
+          EXCLUDE: "/.git/, /.env, /.env.*, **/.env, **/.env.*, /backend/node_modules/, /frontend/my-app/node_modules/, /frontend/my-app/.next/"
 
-                 echo "Instalando backend..."
-                 cd /home/ubuntu/sistema/backend
-                 npm ci --omit=dev
+          
+      - name: Instalando e publicando aplicações
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.host }}
+          username: ubuntu
+          key: ${{ secrets.key }}
+          port: 22
+          script: |
+            set -e
 
-                 echo "Instalando frontend..."
-                 cd /home/ubuntu/sistema/frontend/my-app
-                 npm ci
+            echo "Instalando backend..."
+            cd /home/ubuntu/sistema/backend
+            npm ci --omit=dev
 
-                 echo "Compilando frontend..."
-                 npm run build
+            echo "Instalando frontend..."
+            cd /home/ubuntu/sistema/frontend/my-app
+            npm ci
 
-                 echo "Iniciando ou reiniciando backend..."
-                 if pm2 describe app >/dev/null 2>&1; then
-                   pm2 restart app
-                 else
-                   cd /home/ubuntu/sistema/backend
-                   pm2 start npm --name app -- start
-                 fi
+            echo "Compilando frontend..."
+            npm run build
 
-                 echo "Iniciando ou reiniciando frontend..."
-                 if pm2 describe frontend >/dev/null 2>&1; then
-                   pm2 restart frontend
-                 else
-                   cd /home/ubuntu/sistema/frontend/my-app
-                   pm2 start npm --name frontend -- start
-                 fi
+            echo "Iniciando ou reiniciando backend..."
+            if pm2 describe app >/dev/null 2>&1; then
+              pm2 restart app
+            else
+              cd /home/ubuntu/sistema/backend
+              pm2 start npm --name app -- start
+            fi
 
-                 pm2 save
+            echo "Iniciando ou reiniciando frontend..."
+            if pm2 describe frontend >/dev/null 2>&1; then
+              pm2 restart frontend
+            else
+              cd /home/ubuntu/sistema/frontend/my-app
+              pm2 start npm --name frontend -- start
+            fi
 
-                 echo "Publicação concluída com sucesso!"
+            pm2 save
+
+            echo "Publicação concluída com sucesso!"
