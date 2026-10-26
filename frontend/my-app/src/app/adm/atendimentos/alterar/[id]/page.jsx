@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../../../utils/apiClient";
@@ -61,5 +61,9 @@ export default function AlterarAtendimentoPage({ params }) {
 		);
 	}
 
-	return <FormAtendimento atendimento={atendimento} />;
+	return (
+		<Suspense fallback={<p className="py-10 text-center text-sm text-[#8b7b76]">Carregando formulário...</p>}>
+			<FormAtendimento atendimento={atendimento} />
+		</Suspense>
+	);
 }

@@ -14,6 +14,8 @@ import {
 	RefreshCw,
 	Stethoscope,
 	UserRound,
+	ClipboardCheck,
+	DollarSign,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../../utils/apiClient";
@@ -300,11 +302,27 @@ export default function AtendimentoDetalhesPage({ params }) {
 			</div>
 
 			<div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
-				<div className="bg-[#f3e1de] px-5 py-5 sm:px-8">
+				<div className="flex flex-col gap-4 bg-[#f3e1de] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
 					<h1 className="flex items-center gap-2 text-2xl font-semibold text-[#514743]">
 						<Activity size={23} className="text-[#b89555]" />
-						Detalhes do atendimento
+						Detalhes do atendimento #{atendimento.ate_id}
 					</h1>
+					<div className="flex flex-wrap items-center gap-2.5">
+						<Link
+							href={`/adm/receitas-medicas/cadastrar?atendimentoId=${atendimento.ate_id}`}
+							className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+						>
+							<ClipboardCheck size={18} />
+							Lançar receita médica
+						</Link>
+						<Link
+							href={`/adm/financeiro/cadastrar?atendimentoId=${atendimento.ate_id}`}
+							className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#b9827d] bg-white px-4 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fcf0ee] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+						>
+							<DollarSign size={18} />
+							Lançar receita financeira
+						</Link>
+					</div>
 				</div>
 
 				<div className="space-y-5 px-5 py-6 sm:px-8 sm:py-8">
@@ -489,6 +507,27 @@ export default function AtendimentoDetalhesPage({ params }) {
 							)}
 						</div>
 					</section>
+
+					{atendimento.ava_id && (
+						<section className="space-y-4 rounded-xl border border-[#eadbd7] bg-[#fffaf8] p-4">
+							<h2 className="flex items-center gap-2 font-semibold text-[#b9827d]">
+								<ClipboardCheck size={18} />
+								Avaliação Clínica Vinculada
+							</h2>
+							<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+								<CampoDetalhe rotulo="ID da Avaliação" valor={`#${atendimento.ava_id.ava_id}`} />
+								<CampoDetalhe
+									rotulo="Data da Avaliação"
+									valor={formatarData(atendimento.ava_id.ava_dataAvaliacao)}
+								/>
+								<CampoDetalhe rotulo="Queixa Principal" valor={atendimento.ava_id.ava_queixa} />
+								<CampoDetalhe
+									rotulo="Diagnóstico / Parecer"
+									valor={atendimento.ava_id.ava_resultado}
+								/>
+							</div>
+						</section>
+					)}
 				</div>
 			</div>
 		</div>

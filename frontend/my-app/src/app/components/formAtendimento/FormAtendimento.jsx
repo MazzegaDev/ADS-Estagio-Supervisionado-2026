@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, LoaderCircle, Pencil, Save } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AlertCircle, ArrowLeft, CheckCircle2, ClipboardPlus, LoaderCircle, Pencil, Save } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
@@ -44,11 +44,20 @@ function formatarDataInput(data) {
 
 export default function FormAtendimento({ atendimento = null }) {
 	const router = useRouter();
+	const searchParams = useSearchParams();
+	const agendamentoIdParam = searchParams ? searchParams.get("agendamentoId") : null;
+	const origemAgendamento = Boolean(agendamentoIdParam);
+
 	const editando = Boolean(atendimento);
 	const [agendamentos, setAgendamentos] = useState([]);
 	const [tratamentos, setTratamentos] = useState([]);
 	const [agendamentoId, setAgendamentoId] = useState("");
 	const [tratamentoId, setTratamentoId] = useState("");
+	const [avaliacaoId, setAvaliacaoId] = useState("");
+	const [avaliacoesDoPaciente, setAvaliacoesDoPaciente] = useState([]);
+	const [carregandoAvaliacoes, setCarregandoAvaliacoes] = useState(false);
+	const [erroAvaliacoes, setErroAvaliacoes] = useState(false);
+
 	const [data, setData] = useState(dataLocalAtual);
 	const [tipo, setTipo] = useState("");
 	const [observacao, setObservacao] = useState("");
@@ -70,6 +79,7 @@ export default function FormAtendimento({ atendimento = null }) {
 
 				setAgendamentos(agendamentosResponse);
 				setTratamentos(tratamentosResponse);
+
 				if (atendimento) {
 					setAgendamentoId(
 						String(obterId(atendimento.age_id, "age_id") || ""),
@@ -77,11 +87,26 @@ export default function FormAtendimento({ atendimento = null }) {
 					setTratamentoId(
 						String(obterId(atendimento.tra_id, "tra_id") || ""),
 					);
+					const idAva = obterId(atendimento.ava_id, "ava_id") || atendimento.id_avaliacao;
+					if (idAva) {
+						setAvaliacaoId(String(idAva));
+					}
 					setData(formatarDataInput(atendimento.ate_data));
 					setTipo(atendimento.ate_tipo || "");
 					setObservacao(
 						atendimento.ate_observacoes || atendimento.ate_observacao || "",
 					);
+				} else if (agendamentoIdParam) {
+					setAgendamentoId(String(agendamentoIdParam));
+					const agendamentoOrigem = agendamentosResponse.find(
+						(a) => String(a.age_id ?? a.id) === String(agendamentoIdParam)
+					);
+					if (agendamentoOrigem?.age_data) {
+						setData(formatarDataInput(agendamentoOrigem.age_data));
+					}
+					if (agendamentoOrigem?.age_id_tratamento) {
+						setTratamentoId(String(agendamentoOrigem.age_id_tratamento));
+					}
 				}
 			} catch (error) {
 				console.error("Erro ao carregar opções do atendimento", error);
@@ -93,31 +118,76 @@ export default function FormAtendimento({ atendimento = null }) {
 		}
 
 		carregarOpcoes();
-	}, [atendimento]);
+	}, [atendimento, agendamentoIdParam]);
 
 	const agendamentoSelecionado = agendamentos.find(
 		(agendamento) => String(agendamento.age_id ?? agendamento.id) === agendamentoId,
 	);
 
-	const tratamentosDisponiveis = useMemo(() => {
-		const pacienteAgendamento =
-			agendamentoSelecionado?.age_id_paciente ??
-			agendamentoSelecionado?.pac_id?.pac_id ??
-			agendamentoSelecionado?.pac_id;
+	// Identificar o paciente do atendimento
+	const pacienteId =
+		agendamentoSelecionado?.age_id_paciente ??
+		agendamentoSelecionado?.pac_id?.pac_id ??
+		agendamentoSelecionado?.pac_id ??
+		(atendimento?.tra_id?.pac_id?.pac_id ?? atendimento?.tra_id?.pac_id);
 
-		if (pacienteAgendamento == null) return tratamentos;
+	// Carregar avaliações do paciente selecionado
+	useEffect(() => {
+		if (!pacienteId) {
+			setAvaliacoesDoPaciente([]);
+			setAvaliacaoId("");
+			return;
+		}
+
+		let cancelado = false;
+		async function buscarAvaliacoes() {
+			setCarregandoAvaliacoes(true);
+			setErroAvaliacoes(false);
+			try {
+				const res = await apiClient.get(`/avaliacao?pacienteId=${encodeURIComponent(pacienteId)}`);
+				if (cancelado) return;
+				const lista = Array.isArray(res) ? res : [];
+				setAvaliacoesDoPaciente(lista);
+
+				setAvaliacaoId((idAtual) => {
+					if (idAtual && lista.some((av) => String(av.ava_id ?? av.id) === String(idAtual))) {
+						return idAtual;
+					}
+					if (!editando && lista.length === 1) {
+						return String(lista[0].ava_id ?? lista[0].id);
+					}
+					return "";
+				});
+			} catch (error) {
+				if (cancelado) return;
+				console.error("Erro ao carregar avaliações do paciente", error);
+				setErroAvaliacoes(true);
+				toast.error("Não foi possível carregar as avaliações. Tente novamente.");
+			} finally {
+				if (!cancelado) setCarregandoAvaliacoes(false);
+			}
+		}
+
+		buscarAvaliacoes();
+		return () => {
+			cancelado = true;
+		};
+	}, [pacienteId, editando]);
+
+	const tratamentosDisponiveis = useMemo(() => {
+		if (pacienteId == null) return tratamentos;
 
 		const tratamentosDoPaciente = tratamentos.filter((tratamento) => {
 			const pacienteTratamento =
 				tratamento.pac_id?.pac_id ?? tratamento.pac_id ?? tratamento.id_paciente;
 			return (
 				pacienteTratamento != null &&
-				String(pacienteTratamento) === String(pacienteAgendamento)
+				String(pacienteTratamento) === String(pacienteId)
 			);
 		});
 
 		return tratamentosDoPaciente;
-	}, [agendamentoSelecionado, tratamentos]);
+	}, [pacienteId, tratamentos]);
 
 	useEffect(() => {
 		if (
@@ -130,9 +200,32 @@ export default function FormAtendimento({ atendimento = null }) {
 		}
 	}, [tratamentoId, tratamentosDisponiveis]);
 
+	useEffect(() => {
+		if (!editando && agendamentoSelecionado?.age_id_tratamento) {
+			setTratamentoId(String(agendamentoSelecionado.age_id_tratamento));
+		}
+	}, [agendamentoSelecionado, editando]);
+
 	function validarDados() {
 		if (!agendamentoId || !tratamentoId || !data || !tipo) {
 			toast.error("Preencha a data, o tipo, o agendamento e o tratamento.");
+			return false;
+		}
+
+		if (!avaliacaoId) {
+			if (avaliacoesDoPaciente.length === 0) {
+				toast.error("Crie uma avaliação para este paciente antes de iniciar o atendimento.");
+			} else {
+				toast.error("Selecione uma avaliação clínica para o atendimento.");
+			}
+			return false;
+		}
+
+		const avaliacaoPertenceAoPaciente = avaliacoesDoPaciente.some(
+			(item) => String(item.ava_id ?? item.id) === String(avaliacaoId),
+		);
+		if (!avaliacaoPertenceAoPaciente) {
+			toast.error("A avaliação selecionada não pertence ao paciente informado.");
 			return false;
 		}
 
@@ -171,6 +264,7 @@ export default function FormAtendimento({ atendimento = null }) {
 				ate_observacao: observacao.trim(),
 				age_id: Number(agendamentoId),
 				tra_id: Number(tratamentoId),
+				ava_id: Number(avaliacaoId),
 			};
 			const response = editando
 				? await apiClient.put("/atendimento", {
@@ -194,9 +288,10 @@ export default function FormAtendimento({ atendimento = null }) {
 				`Erro ao ${editando ? "atualizar" : "cadastrar"} atendimento`,
 				error,
 			);
-			toast.error(
-				`Não foi possível ${editando ? "atualizar" : "cadastrar"} o atendimento.`,
-			);
+			const msgErro =
+				error?.response?.data?.msg ||
+				`Não foi possível ${editando ? "atualizar" : "cadastrar"} o atendimento.`;
+			toast.error(msgErro);
 		} finally {
 			setSalvando(false);
 		}
@@ -208,8 +303,8 @@ export default function FormAtendimento({ atendimento = null }) {
 			<div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 				<div className="flex flex-col gap-4 bg-[#fefae0] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
 					<Link
-						href="/adm/atendimentos"
-						aria-label="Voltar para atendimentos"
+						href={origemAgendamento ? "/adm/agendamentos" : "/adm/atendimentos"}
+						aria-label={origemAgendamento ? "Voltar para agendamentos" : "Voltar para atendimentos"}
 						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555] focus:outline-none focus:ring-2 focus:ring-[#c9a45c]"
 					>
 						<ArrowLeft size={20} />
@@ -221,7 +316,7 @@ export default function FormAtendimento({ atendimento = null }) {
 						<button
 							type="submit"
 							form="form-atendimento"
-							disabled={salvando || carregandoOpcoes || erroOpcoes}
+							disabled={salvando || carregandoOpcoes || erroOpcoes || carregandoAvaliacoes || (Boolean(pacienteId) && avaliacoesDoPaciente.length === 0)}
 							className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
 						>
 							{salvando ? (
@@ -301,41 +396,144 @@ export default function FormAtendimento({ atendimento = null }) {
 
 							<div className="flex flex-col gap-2">
 								<label htmlFor="atendimento-agendamento" className="text-sm font-semibold text-[#514743]">
-									Agendamento *
+									{origemAgendamento ? "Agendamento de Origem *" : "Agendamento *"}
 								</label>
-								<select
-									id="atendimento-agendamento"
-									required
-									value={agendamentoId}
-									onChange={(event) => setAgendamentoId(event.target.value)}
-									className={classeCampo}
-								>
-									<option value="" disabled>
-										Selecione um agendamento...
-									</option>
-									{agendamentos.map((agendamento) => {
-										const id = agendamento.age_id ?? agendamento.id;
-										const paciente =
-											agendamento.paciente_nome ||
-											agendamento.pac_nome ||
-											"Paciente não informado";
-										const profissional =
-											agendamento.profissional_nome ||
-											agendamento.pro_nome ||
-											"Profissional não informado";
-										const status = agendamento.age_status || agendamento.status;
+								{origemAgendamento && agendamentoSelecionado ? (
+									<div className="flex flex-col gap-1.5 rounded-lg border border-[#b9827d]/40 bg-[#fcf0ee] p-3 text-sm text-[#514743]">
+										<div className="flex items-center justify-between gap-2">
+											<span className="font-semibold text-[#514743]">
+												#{agendamentoSelecionado.age_id ?? agendamentoSelecionado.id} · {agendamentoSelecionado.paciente_nome || agendamentoSelecionado.pac_nome}
+											</span>
+											<span className="inline-flex items-center gap-1 rounded-full bg-[#f3d6d2] px-2 py-0.5 text-[10px] font-semibold text-[#8b5f5b]">
+												<CheckCircle2 size={11} /> Origem
+											</span>
+										</div>
+										<p className="text-xs text-[#8b7b76]">
+											Data: {formatarData(agendamentoSelecionado.age_data ?? agendamentoSelecionado.data)} {agendamentoSelecionado.profissional_nome ? `· Profissional: ${agendamentoSelecionado.profissional_nome}` : ""}
+										</p>
+										<input type="hidden" value={agendamentoId} />
+									</div>
+								) : (
+									<select
+										id="atendimento-agendamento"
+										required
+										value={agendamentoId}
+										onChange={(event) => setAgendamentoId(event.target.value)}
+										className={classeCampo}
+									>
+										<option value="" disabled>
+											Selecione um agendamento...
+										</option>
+										{agendamentos.map((agendamento) => {
+											const id = agendamento.age_id ?? agendamento.id;
+											const paciente =
+												agendamento.paciente_nome ||
+												agendamento.pac_nome ||
+												"Paciente não informado";
+											const profissional =
+												agendamento.profissional_nome ||
+												agendamento.pro_nome ||
+												"Profissional não informado";
+											const status = agendamento.age_status || agendamento.status;
 
-										return (
-											<option key={id} value={id}>
-												{`#${id} · ${formatarData(agendamento.age_data ?? agendamento.data)} · ${paciente} · ${profissional}${status ? ` · ${status}` : ""}`}
-											</option>
-										);
-									})}
-								</select>
+											return (
+												<option key={id} value={id}>
+													{`#${id} · ${formatarData(agendamento.age_data ?? agendamento.data)} · ${paciente} · ${profissional}${status ? ` · ${status}` : ""}`}
+												</option>
+											);
+										})}
+									</select>
+								)}
 								{!agendamentos.length && (
 									<p className="text-xs text-[#8b5f5b]">
 										Nenhum agendamento cadastrado.
 									</p>
+								)}
+							</div>
+
+							<div className="flex flex-col gap-2">
+								<label htmlFor="atendimento-avaliacao" className="text-sm font-semibold text-[#514743]">
+									Avaliação Clínica *
+								</label>
+								{carregandoAvaliacoes ? (
+									<div className="flex items-center gap-2 rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#8b7b76]">
+										<LoaderCircle size={16} className="animate-spin text-[#b9827d]" />
+										<span>Consultando avaliações do paciente...</span>
+									</div>
+								) : erroAvaliacoes ? (
+									<div className="flex flex-col gap-2 rounded-lg border border-[#eed6a5] bg-[#fff5df] p-3 text-xs text-[#91651c]">
+										<p>Não foi possível carregar as avaliações do paciente.</p>
+										<button
+											type="button"
+											onClick={() => {
+												if (pacienteId) {
+													setCarregandoAvaliacoes(true);
+													apiClient
+														.get(`/avaliacao?pacienteId=${encodeURIComponent(pacienteId)}`)
+														.then((res) => {
+															setAvaliacoesDoPaciente(Array.isArray(res) ? res : []);
+															setErroAvaliacoes(false);
+														})
+														.catch(() => setErroAvaliacoes(true))
+														.finally(() => setCarregandoAvaliacoes(false));
+												}
+											}}
+											className="w-fit font-semibold text-[#b9827d] hover:underline"
+										>
+											Tentar novamente
+										</button>
+									</div>
+								) : !pacienteId ? (
+									<select disabled className={`${classeCampo} cursor-not-allowed opacity-60`}>
+										<option>Selecione um agendamento para carregar as avaliações...</option>
+									</select>
+								) : avaliacoesDoPaciente.length === 0 ? (
+									<div className="flex flex-col gap-2 rounded-lg border border-[#eed6a5] bg-[#fff5df] p-3 text-xs text-[#91651c]">
+										<div className="flex items-center gap-1.5 font-semibold text-[#8b5f5b]">
+											<AlertCircle size={15} className="shrink-0 text-[#b9827d]" />
+											<span>Não há avaliações cadastradas para este paciente.</span>
+										</div>
+										<p className="text-[#6f615d]">
+											Crie uma avaliação para este paciente antes de iniciar o atendimento.
+										</p>
+										{agendamentoId && (
+											<Link
+												href={`/adm/avaliacao/cadastrar?agendamentoId=${agendamentoId}`}
+												className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#b9827d] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#a66f6b]"
+											>
+												<ClipboardPlus size={14} />
+												Criar avaliação para este paciente &rarr;
+											</Link>
+										)}
+									</div>
+								) : (
+									<>
+										<select
+											id="atendimento-avaliacao"
+											required
+											value={avaliacaoId}
+											onChange={(event) => setAvaliacaoId(event.target.value)}
+											className={classeCampo}
+										>
+											<option value="" disabled>
+												Selecione a avaliação clínica...
+											</option>
+											{avaliacoesDoPaciente.map((ava) => {
+												const id = ava.ava_id ?? ava.id;
+												const queixa = ava.ava_queixa
+													? ` · Queixa: ${ava.ava_queixa.length > 40 ? ava.ava_queixa.slice(0, 40) + "..." : ava.ava_queixa}`
+													: "";
+												return (
+													<option key={id} value={id}>
+														{`#${id} · ${formatarData(ava.ava_dataAvaliacao || ava.dataAvaliacao)}${queixa}`}
+													</option>
+												);
+											})}
+										</select>
+										<span className="text-xs text-[#8b7b76]">
+											Exibindo apenas avaliações deste paciente ({avaliacoesDoPaciente.length} disponível{avaliacoesDoPaciente.length > 1 ? "is" : ""}).
+										</span>
+									</>
 								)}
 							</div>
 

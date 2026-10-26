@@ -2,31 +2,66 @@ import AtendimentoEntity from "../entities/atendimento.entity.js";
 import AgendamentoRepository from "../repositories/agendamento.repository.js";
 import TratamentoRepository from "../repositories/tratamento.repository.js";
 import AtendimentoRepository from "../repositories/atendimento.repository.js";
+import AvaliacaoRepository from "../repositories/avaliacao.repository.js";
 
 export default class AtendimentoController {
 	#agendamentoRepository;
 	#tratamentoRepository;
 	#atendimentoRepository;
+	#avaliacaoRepository;
 
 	constructor() {
 		this.#agendamentoRepository = new AgendamentoRepository();
 		this.#tratamentoRepository = new TratamentoRepository();
 		this.#atendimentoRepository = new AtendimentoRepository();
+		this.#avaliacaoRepository = new AvaliacaoRepository();
 	}
 
 	async cadastrar(req, res) {
 		try {
-			const { ate_observacao, ate_data, ate_tipo, age_id, tra_id } = req.body;
+			const { ate_observacao, ate_data, ate_tipo, age_id, tra_id, ava_id, id_avaliacao } = req.body;
+			const avaliacaoId = ava_id || id_avaliacao;
+
+			if (!avaliacaoId) {
+				return res.status(400).json({ msg: "Crie uma avaliação para este paciente antes de iniciar o atendimento." });
+			}
 
 			const agendamentoEncontrado = await this.#agendamentoRepository.obter(age_id);
 			if (!agendamentoEncontrado) {
 				return res.status(404).json({ msg: "Agendamento não encontrado" });
 			}
 
+			// Se o agendamento já possuir tratamento vinculado e nenhum foi enviado, utiliza o do agendamento
+			if (!tra_id && agendamentoEncontrado.age_id_tratamento) {
+				tra_id = agendamentoEncontrado.age_id_tratamento;
+			} else if (tra_id && agendamentoEncontrado.age_id_tratamento && String(tra_id) !== String(agendamentoEncontrado.age_id_tratamento)) {
+				return res.status(400).json({ msg: "O tratamento selecionado não corresponde ao tratamento vinculado ao agendamento." });
+			}
+
 			const tratamentoEncontrado =
 				await this.#tratamentoRepository.consultarTratamentoPorId(tra_id);
 			if (!tratamentoEncontrado) {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
+			}
+
+			const avaliacaoEncontrada = await this.#avaliacaoRepository.obter(avaliacaoId);
+			if (!avaliacaoEncontrada) {
+				return res.status(404).json({ msg: "Avaliação não encontrada" });
+			}
+
+			const agendamentoAvaliacao = await this.#agendamentoRepository.obter(avaliacaoEncontrada.ava_id_agendamento);
+			const pacienteAvaliacao = agendamentoAvaliacao
+				? (agendamentoAvaliacao.age_id_paciente || agendamentoAvaliacao.id_paciente)
+				: null;
+			const pacienteAgendamento = agendamentoEncontrado.age_id_paciente || agendamentoEncontrado.id_paciente;
+			const pacienteTratamento = tratamentoEncontrado.id_paciente || (tratamentoEncontrado.pac_id?.pac_id ?? tratamentoEncontrado.pac_id);
+
+			if (pacienteAvaliacao && pacienteAgendamento && String(pacienteAvaliacao) !== String(pacienteAgendamento)) {
+				return res.status(400).json({ msg: "A avaliação selecionada não pertence ao paciente informado." });
+			}
+
+			if (pacienteAgendamento && pacienteTratamento && String(pacienteAgendamento) !== String(pacienteTratamento)) {
+				return res.status(400).json({ msg: "O paciente do agendamento deve ser o mesmo do tratamento." });
 			}
 
 			if (!ate_data) {
@@ -44,6 +79,7 @@ export default class AtendimentoController {
 				ate_tipo,
 				age_id,
 				tra_id,
+				ava_id: avaliacaoId,
 			};
 
 			const atendimentoEntity = new AtendimentoEntity(
@@ -56,6 +92,7 @@ export default class AtendimentoController {
 				atendimentoDto.ate_status,
 				atendimentoDto.age_id,
 				atendimentoDto.tra_id,
+				atendimentoDto.ava_id,
 			);
 
 			const atendimento = await this.#atendimentoRepository.cadastrar(atendimentoEntity);
@@ -135,10 +172,17 @@ export default class AtendimentoController {
 				age_id,
 				tra_id,
 				ate_id,
+				ava_id,
+				id_avaliacao,
 			} = req.body;
+			const avaliacaoId = ava_id || id_avaliacao;
 
 			if (!ate_id || !ate_data || !ate_tipo || !age_id || !tra_id) {
 				return res.status(400).json({ msg: "Informe os dados obrigatórios do atendimento" });
+			}
+
+			if (!avaliacaoId) {
+				return res.status(400).json({ msg: "Informe a avaliação vinculada ao atendimento" });
 			}
 
 			const atendimentoEncontrado = await this.#atendimentoRepository.consultarPorId(ate_id);
@@ -157,6 +201,26 @@ export default class AtendimentoController {
 				return res.status(404).json({ msg: "Tratamento não encontrado" });
 			}
 
+			const avaliacaoEncontrada = await this.#avaliacaoRepository.obter(avaliacaoId);
+			if (!avaliacaoEncontrada) {
+				return res.status(404).json({ msg: "Avaliação não encontrada" });
+			}
+
+			const agendamentoAvaliacao = await this.#agendamentoRepository.obter(avaliacaoEncontrada.ava_id_agendamento);
+			const pacienteAvaliacao = agendamentoAvaliacao
+				? (agendamentoAvaliacao.age_id_paciente || agendamentoAvaliacao.id_paciente)
+				: null;
+			const pacienteAgendamento = agendamentoEncontrado.age_id_paciente || agendamentoEncontrado.id_paciente;
+			const pacienteTratamento = tratamentoEncontrado.id_paciente || (tratamentoEncontrado.pac_id?.pac_id ?? tratamentoEncontrado.pac_id);
+
+			if (pacienteAvaliacao && pacienteAgendamento && String(pacienteAvaliacao) !== String(pacienteAgendamento)) {
+				return res.status(400).json({ msg: "A avaliação selecionada não pertence ao paciente informado." });
+			}
+
+			if (pacienteAgendamento && pacienteTratamento && String(pacienteAgendamento) !== String(pacienteTratamento)) {
+				return res.status(400).json({ msg: "O paciente do agendamento deve ser o mesmo do tratamento." });
+			}
+
 			const atendimentoAtualizado = await this.#atendimentoRepository.atualizar({
 				ate_id,
 				ate_data,
@@ -164,6 +228,7 @@ export default class AtendimentoController {
 				ate_tipo,
 				age_id,
 				tra_id,
+				ava_id: avaliacaoId,
 			});
 
 			if (!atendimentoAtualizado) {

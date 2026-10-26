@@ -4,11 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Pencil, Trash2, SquarePlus, Users } from "lucide-react";
+import { Filter, Pencil, Search, SquarePlus, Trash2, Users, X } from "lucide-react";
+import ModalConfirmacao from "../../components/modal/ModalConfirmacao";
 
 export default function UsuarioPage() {
 	const [usuarios, setUsuarios] = useState([]);
 	const [usuarioAutenticado, setUsuarioAutenticado] = useState(null);
+	const [carregando, setCarregando] = useState(true);
+	const [buscaEmail, setBuscaEmail] = useState("");
+	const [perfilFiltro, setPerfilFiltro] = useState("");
+	const [usuarioParaExcluir, setUsuarioParaExcluir] = useState(null);
+	const [excluindo, setExcluindo] = useState(false);
 
 	useEffect(() => {
 		async function carregarUsuarioAtual() {
@@ -27,24 +33,63 @@ export default function UsuarioPage() {
 	}, []);
 
 	async function getUsuarios() {
+		setCarregando(true);
 		try {
 			const response = await apiClient.get("/usuario");
-			if (response) setUsuarios(response);
+			if (response && Array.isArray(response)) {
+				setUsuarios(response);
+			} else if (response) {
+				setUsuarios(response);
+			}
 		} catch (error) {
 			console.log("Erro ao buscar usuários", error);
+			setUsuarios([]);
+		} finally {
+			setCarregando(false);
 		}
 	}
 
-	async function deletarUsuario(id) {
+	async function confirmarExclusaoUsuario() {
+		if (!usuarioParaExcluir) return;
+		setExcluindo(true);
+
 		try {
-			const response = await apiClient.delete(`/usuario/${id}`);
+			const response = await apiClient.delete(`/usuario/${usuarioParaExcluir.usu_id}`);
 			if (response?.msg) {
 				await getUsuarios();
-				toast.success(response.msg);
+				toast.success(response.msg || "Usuário excluído com sucesso!");
 			}
+			setUsuarioParaExcluir(null);
 		} catch (error) {
 			console.log("Erro ao deletar o usuário", error);
+		} finally {
+			setExcluindo(false);
 		}
+	}
+
+	const perfisDisponiveis = [
+		...new Set(usuarios.map((u) => u.usu_perfil).filter(Boolean)),
+	].sort();
+
+	const usuariosFiltrados = usuarios.filter((obj) => {
+		const matchEmail =
+			!buscaEmail.trim() ||
+			String(obj.usu_email || "")
+				.toLowerCase()
+				.includes(buscaEmail.trim().toLowerCase());
+
+		const matchPerfil =
+			!perfilFiltro ||
+			String(obj.usu_perfil || "").toLowerCase() === perfilFiltro.toLowerCase();
+
+		return matchEmail && matchPerfil;
+	});
+
+	const temFiltroAtivo = Boolean(buscaEmail || perfilFiltro);
+
+	function limparFiltros() {
+		setBuscaEmail("");
+		setPerfilFiltro("");
 	}
 
 	return (
@@ -63,8 +108,88 @@ export default function UsuarioPage() {
 					</div>
 				</div>
 
+				{/* Barra de Filtros */}
+				<div className="border-b border-[#eadbd7] bg-white px-5 py-4">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
+						<div>
+							<label
+								htmlFor="filtro-email-usuario"
+								className="mb-1.5 block text-xs font-semibold text-[#514743]"
+							>
+								E-mail do Usuário
+							</label>
+							<div className="relative">
+								<Search
+									size={16}
+									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8b7b76]"
+								/>
+								<input
+									id="filtro-email-usuario"
+									type="search"
+									value={buscaEmail}
+									onChange={(e) => setBuscaEmail(e.target.value)}
+									placeholder="Buscar por e-mail..."
+									className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition placeholder:text-[#a89a95] focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								/>
+							</div>
+						</div>
+
+						<div>
+							<label
+								htmlFor="filtro-perfil-usuario"
+								className="mb-1.5 block text-xs font-semibold text-[#514743]"
+							>
+								Perfil
+							</label>
+							<div className="relative">
+								<Filter
+									size={16}
+									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b89555]"
+								/>
+								<select
+									id="filtro-perfil-usuario"
+									value={perfilFiltro}
+									onChange={(e) => setPerfilFiltro(e.target.value)}
+									className="h-10 w-full appearance-none rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								>
+									<option value="">Todos os perfis</option>
+									{perfisDisponiveis.map((p) => (
+										<option key={p} value={p}>
+											{p}
+										</option>
+									))}
+								</select>
+							</div>
+						</div>
+
+						{temFiltroAtivo && (
+							<div className="flex items-end">
+								<button
+									type="button"
+									onClick={limparFiltros}
+									className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#eadbd7] bg-white px-3 text-sm font-medium text-[#514743] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
+								>
+									<X size={16} />
+									Limpar filtros
+								</button>
+							</div>
+						)}
+					</div>
+
+					{temFiltroAtivo && (
+						<div className="mt-3 text-xs text-[#8b7b76]">
+							Exibindo <strong>{usuariosFiltrados.length}</strong> de{" "}
+							<strong>{usuarios.length}</strong> usuários
+						</div>
+					)}
+				</div>
+
 				<div className="overflow-x-auto">
-					{!usuarios.length ? (
+					{carregando ? (
+						<div className="px-5 py-14 text-center text-sm text-[#8b7b76]">
+							Carregando usuários...
+						</div>
+					) : !usuarios.length ? (
 						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
 							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3d6d2] text-[#b89555]">
 								<Users size={24} strokeWidth={1.8} />
@@ -72,6 +197,18 @@ export default function UsuarioPage() {
 							<h2 className="mt-4 text-sm font-semibold text-[#514743]">
 								Nenhum usuário cadastrado
 							</h2>
+						</div>
+					) : !usuariosFiltrados.length ? (
+						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
+							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fcf0ee] text-[#8b7b76]">
+								<Filter size={22} strokeWidth={1.8} />
+							</div>
+							<h2 className="mt-4 text-sm font-semibold text-[#514743]">
+								Nenhum usuário corresponde aos filtros
+							</h2>
+							<p className="mt-1 text-sm text-[#8b7b76]">
+								Tente alterar os termos ou limpar os filtros.
+							</p>
 						</div>
 					) : (
 						<table className="min-w-full divide-y divide-[#eadbd7]">
@@ -84,7 +221,7 @@ export default function UsuarioPage() {
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-[#eadbd7]">
-								{usuarios.map((obj) => (
+								{usuariosFiltrados.map((obj) => (
 									<tr
 										className="bg-white text-sm transition-colors hover:bg-[#fcf0ee]"
 										key={obj.usu_id}
@@ -112,20 +249,29 @@ export default function UsuarioPage() {
 														Number(obj.usu_id) === usuarioAtualId;
 
 													if (!usuarioAutenticado || ehMesmoUsuario) {
-														return null;
+														return (
+															<span
+																title="Você está conectado com esta conta de usuário"
+																className="inline-flex items-center rounded-md bg-[#f3e1de] px-2.5 py-1 text-xs font-semibold text-[#8b5f5b]"
+															>
+																Sua conta (Ativo)
+															</span>
+														);
 													}
 
 													return (
 														<>
 															<Link
 																href={`/adm/usuarios/alterar/${obj.usu_id}`}
+																title="Alterar usuário"
 																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
 															>
 																<Pencil size={17} />
 															</Link>
 															<button
 																type="button"
-																onClick={() => deletarUsuario(obj.usu_id)}
+																title="Excluir usuário"
+																onClick={() => setUsuarioParaExcluir(obj)}
 																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
 															>
 																<Trash2 size={17} />
@@ -142,6 +288,21 @@ export default function UsuarioPage() {
 					)}
 				</div>
 			</div>
+
+			<ModalConfirmacao
+				aberto={Boolean(usuarioParaExcluir)}
+				titulo="Excluir Usuário"
+				descricao={
+					usuarioParaExcluir
+						? `Tem certeza que deseja excluir o usuário "${usuarioParaExcluir.usu_email}"? Esta ação não pode ser desfeita.`
+						: ""
+				}
+				textoConfirmar="Excluir Usuário"
+				textoCancelar="Cancelar"
+				carregando={excluindo}
+				onConfirmar={confirmarExclusaoUsuario}
+				onCancelar={() => setUsuarioParaExcluir(null)}
+			/>
 		</div>
 	);
 }

@@ -134,4 +134,16 @@ export default class AuthController {
 			});
 		}
 	}
+
+	async logout(req, res) {
+		try {
+			res.clearCookie("token", {
+				httpOnly: true,
+			});
+			return res.status(200).json({ msg: "Sessão encerrada com sucesso." });
+		} catch (error) {
+			console.log("Erro ao efetuar logout:", error);
+			return res.status(500).json({ msg: "Não foi possível encerrar a sessão." });
+		}
+	}
 }

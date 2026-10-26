@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
 	Activity,
 	AlertCircle,
+	Calendar,
 	CheckCircle2,
 	Clock3,
 	Eye,
@@ -12,11 +13,13 @@ import {
 	Filter,
 	Pencil,
 	Search,
+	Stethoscope,
 	Trash2,
 	X,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
+import ModalConfirmacao from "../../components/modal/ModalConfirmacao";
 
 function obterApresentacaoStatus(status) {
 	const statusNormalizado = String(status || "")
@@ -52,6 +55,13 @@ function obterApresentacaoStatus(status) {
 	);
 }
 
+function extrairDataStr(data) {
+	if (!data) return "";
+	const dataString = String(data);
+	const match = dataString.match(/^(\d{4}-\d{2}-\d{2})/);
+	return match ? match[1] : "";
+}
+
 function formatarData(data) {
 	if (!data) return "Não informada";
 
@@ -70,6 +80,8 @@ export default function AtendimentosPage() {
 	const [carregando, setCarregando] = useState(true);
 	const [busca, setBusca] = useState("");
 	const [statusFiltro, setStatusFiltro] = useState("");
+	const [profissionalFiltro, setProfissionalFiltro] = useState("");
+	const [dataFiltro, setDataFiltro] = useState("");
 	const [excluindoId, setExcluindoId] = useState(null);
 
 	useEffect(() => {
@@ -84,7 +96,6 @@ export default function AtendimentosPage() {
 				setAtendimentos(atendimentosResponse);
 			} catch (error) {
 				console.error("Erro ao carregar atendimentos", error);
-				toast.error("Não foi possível carregar os atendimentos.");
 			} finally {
 				setCarregando(false);
 			}
@@ -93,53 +104,84 @@ export default function AtendimentosPage() {
 		carregarAtendimentos();
 	}, []);
 
+	// Lista de profissionais únicos para o select
+	const profissionaisDisponiveis = [
+		...new Set(
+			atendimentos
+				.map(
+					(atendimento) =>
+						atendimento.age_id?.profissional_nome || atendimento.profissional_nome,
+				)
+				.filter(Boolean),
+		),
+	].sort();
+
 	const atendimentosFiltrados = atendimentos.filter((atendimento) => {
 		const termoBusca = busca.trim().toLocaleLowerCase("pt-BR");
 		const paciente =
 			atendimento.tra_id?.pac_id?.pac_nome ||
 			atendimento.paciente_nome ||
 			"";
+		const profissional =
+			atendimento.age_id?.profissional_nome ||
+			atendimento.profissional_nome ||
+			"";
+		const dataAtendimento = extrairDataStr(
+			atendimento.ate_data || atendimento.age_id?.age_data,
+		);
+
 		const camposBusca = [
 			atendimento.ate_id,
 			atendimento.ate_tipo,
 			paciente,
+			profissional,
 		]
 			.map((valor) => String(valor || "").toLocaleLowerCase("pt-BR"))
 			.join(" ");
+
 		const statusAtual = obterApresentacaoStatus(atendimento.ate_status).label;
 
-		return (
-			(!termoBusca || camposBusca.includes(termoBusca)) &&
-			(!statusFiltro || statusAtual === statusFiltro)
-		);
+		const bateBusca = !termoBusca || camposBusca.includes(termoBusca);
+		const bateStatus = !statusFiltro || statusAtual === statusFiltro;
+		const bateProfissional =
+			!profissionalFiltro ||
+			profissional.toLocaleLowerCase("pt-BR") ===
+				profissionalFiltro.toLocaleLowerCase("pt-BR");
+		const bateData = !dataFiltro || dataAtendimento === dataFiltro;
+
+		return bateBusca && bateStatus && bateProfissional && bateData;
 	});
+
+	const temFiltroAtivo = Boolean(busca || statusFiltro || profissionalFiltro || dataFiltro);
 
 	function limparFiltros() {
 		setBusca("");
 		setStatusFiltro("");
+		setProfissionalFiltro("");
+		setDataFiltro("");
 	}
 
-	async function excluirAtendimento(id) {
-		if (!window.confirm("Tem certeza que deseja excluir este atendimento?")) return;
+	const [atendimentoParaExcluir, setAtendimentoParaExcluir] = useState(null);
+	const [excluindoAtendimento, setExcluindoAtendimento] = useState(false);
 
-		setExcluindoId(id);
+	async function confirmarExclusaoAtendimento() {
+		if (!atendimentoParaExcluir) return;
+		const id = atendimentoParaExcluir.ate_id;
+		setExcluindoAtendimento(true);
+
 		try {
 			const response = await apiClient.delete(`/atendimento/${id}`);
 			if (!response) return;
-			if (!response?.msg) {
-				toast.error("Não foi possível excluir o atendimento.");
-				return;
-			}
 
 			setAtendimentos((lista) =>
 				lista.filter((atendimento) => String(atendimento.ate_id) !== String(id)),
 			);
-			toast.success(response.msg);
+			toast.success(response.msg || "Atendimento excluído com sucesso!");
+			setAtendimentoParaExcluir(null);
 		} catch (error) {
 			console.error(`Erro ao excluir atendimento ${id}`, error);
-			toast.error("Não foi possível excluir o atendimento.");
 		} finally {
-			setExcluindoId(null);
+			setExcluindoAtendimento(false);
 		}
 	}
 
@@ -158,14 +200,16 @@ export default function AtendimentosPage() {
 					</Link>
 				</div>
 
+				{/* Barra de Filtros */}
 				<div className="border-b border-[#eadbd7] bg-white px-5 py-4">
-					<div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-						<div className="flex-1">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+						{/* Busca por paciente, código ou tipo */}
+						<div className="lg:col-span-2">
 							<label
 								htmlFor="buscar-atendimentos"
 								className="mb-1.5 block text-xs font-semibold text-[#514743]"
 							>
-								Buscar por paciente, tipo ou código
+								Paciente, tipo ou código
 							</label>
 							<div className="relative">
 								<Search
@@ -177,12 +221,66 @@ export default function AtendimentosPage() {
 									type="search"
 									value={busca}
 									onChange={(event) => setBusca(event.target.value)}
-									placeholder="Digite para buscar..."
+									placeholder="Buscar por paciente, tipo ou código..."
 									className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition placeholder:text-[#a89a95] focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
 								/>
 							</div>
 						</div>
-						<div className="lg:w-64">
+
+						{/* Filtro por Profissional */}
+						<div>
+							<label
+								htmlFor="filtrar-profissional-atendimento"
+								className="mb-1.5 block text-xs font-semibold text-[#514743]"
+							>
+								Profissional
+							</label>
+							<div className="relative">
+								<Stethoscope
+									size={16}
+									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b89555]"
+								/>
+								<select
+									id="filtrar-profissional-atendimento"
+									value={profissionalFiltro}
+									onChange={(event) => setProfissionalFiltro(event.target.value)}
+									className="h-10 w-full appearance-none rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								>
+									<option value="">Todos os profissionais</option>
+									{profissionaisDisponiveis.map((prof) => (
+										<option key={prof} value={prof}>
+											{prof}
+										</option>
+									))}
+								</select>
+							</div>
+						</div>
+
+						{/* Filtro por Data */}
+						<div>
+							<label
+								htmlFor="filtrar-data-atendimento"
+								className="mb-1.5 block text-xs font-semibold text-[#514743]"
+							>
+								Data do atendimento
+							</label>
+							<div className="relative">
+								<Calendar
+									size={16}
+									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b89555]"
+								/>
+								<input
+									id="filtrar-data-atendimento"
+									type="date"
+									value={dataFiltro}
+									onChange={(event) => setDataFiltro(event.target.value)}
+									className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								/>
+							</div>
+						</div>
+
+						{/* Filtro por Status */}
+						<div>
 							<label
 								htmlFor="filtrar-status-atendimento"
 								className="mb-1.5 block text-xs font-semibold text-[#514743]"
@@ -207,17 +305,24 @@ export default function AtendimentosPage() {
 								</select>
 							</div>
 						</div>
-						{(busca || statusFiltro) && (
+					</div>
+
+					{temFiltroAtivo && (
+						<div className="mt-3 flex items-center justify-between border-t border-[#eadbd7]/60 pt-3">
+							<span className="text-xs text-[#8b7b76]">
+								Exibindo <strong>{atendimentosFiltrados.length}</strong> de{" "}
+								<strong>{atendimentos.length}</strong> atendimentos
+							</span>
 							<button
 								type="button"
 								onClick={limparFiltros}
-								className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#eadbd7] bg-white px-3 text-sm font-medium text-[#514743] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b] lg:mb-0"
+								className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#eadbd7] bg-white px-3 text-xs font-medium text-[#514743] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
 							>
-								<X size={16} />
+								<X size={14} />
 								Limpar filtros
 							</button>
-						)}
-					</div>
+						</div>
+					)}
 				</div>
 
 				<div className="overflow-x-auto">
@@ -250,8 +355,9 @@ export default function AtendimentosPage() {
 						<table className="min-w-full divide-y divide-[#eadbd7]">
 							<thead className="bg-[#fcefed]">
 								<tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[#514743]">
-									<th className="px-5 py-3.5">Data do atendimento</th>
+									<th className="px-5 py-3.5">Data</th>
 									<th className="px-5 py-3.5">Paciente</th>
+									<th className="px-5 py-3.5">Profissional</th>
 									<th className="px-5 py-3.5">Tipo</th>
 									<th className="px-5 py-3.5">Status</th>
 									<th className="px-5 py-3.5 text-center">Ações</th>
@@ -278,6 +384,11 @@ export default function AtendimentosPage() {
 													"Não informado"}
 											</td>
 											<td className="px-5 py-4 text-[#6f615d]">
+												{atendimento.age_id?.profissional_nome ||
+													atendimento.profissional_nome ||
+													"Não informado"}
+											</td>
+											<td className="px-5 py-4 text-[#6f615d]">
 												{atendimento.ate_tipo || "Não informado"}
 											</td>
 											<td className="px-5 py-4">
@@ -289,7 +400,8 @@ export default function AtendimentosPage() {
 												</span>
 											</td>
 											<td className="px-5 py-4">
-												<div className="flex justify-center gap-2">
+												<div className="flex items-center justify-center gap-2">
+													{/* Ver detalhes */}
 													<Link
 														href={`/adm/atendimentos/${atendimento.ate_id}`}
 														aria-label={`Mais detalhes do atendimento ${atendimento.ate_id}`}
@@ -298,6 +410,8 @@ export default function AtendimentosPage() {
 													>
 														<Eye size={17} />
 													</Link>
+
+													{/* Alterar */}
 													<Link
 														href={`/adm/atendimentos/alterar/${atendimento.ate_id}`}
 														aria-label={`Alterar atendimento ${atendimento.ate_id}`}
@@ -306,19 +420,16 @@ export default function AtendimentosPage() {
 													>
 														<Pencil size={17} />
 													</Link>
+
+													{/* Excluir */}
 													<button
 														type="button"
-														onClick={() => excluirAtendimento(atendimento.ate_id)}
-														disabled={excluindoId === atendimento.ate_id}
+														onClick={() => setAtendimentoParaExcluir(atendimento)}
 														aria-label={`Excluir atendimento ${atendimento.ate_id}`}
 														title="Excluir atendimento"
-														className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b9827d] transition hover:border-[#b9827d] hover:bg-[#fcf0ee] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] disabled:cursor-not-allowed disabled:opacity-50"
+														className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b9827d] transition hover:border-[#b9827d] hover:bg-[#fcf0ee] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
 													>
-														{excluindoId === atendimento.ate_id ? (
-															<Activity size={17} className="animate-spin" />
-														) : (
-															<Trash2 size={17} />
-														)}
+														<Trash2 size={17} />
 													</button>
 												</div>
 											</td>
@@ -330,6 +441,21 @@ export default function AtendimentosPage() {
 					)}
 				</div>
 			</div>
+
+			<ModalConfirmacao
+				aberto={Boolean(atendimentoParaExcluir)}
+				titulo="Excluir Atendimento"
+				descricao={
+					atendimentoParaExcluir
+						? `Tem certeza que deseja excluir o atendimento #${atendimentoParaExcluir.ate_id}? Esta ação não pode ser desfeita.`
+						: ""
+				}
+				textoConfirmar="Excluir Atendimento"
+				textoCancelar="Cancelar"
+				carregando={excluindoAtendimento}
+				onConfirmar={confirmarExclusaoAtendimento}
+				onCancelar={() => setAtendimentoParaExcluir(null)}
+			/>
 		</div>
 	);
 }

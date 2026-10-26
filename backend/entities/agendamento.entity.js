@@ -8,9 +8,13 @@ export default class AgendamentoEntity extends Base {
     #age_id_profissional;
     #age_id_paciente;
     #age_tipo_agendamento; // Novo campo
+    #age_id_tratamento; // Vinculo com Tratamento
     #age_servicos; // Array com os IDs dos serviços
+    #tratamento_nome;
+    #tratamento_valor_total;
+    #tratamento_quantidade_sessoes;
 
-    constructor(age_id, age_data, age_status, age_observacao, age_id_profissional, age_id_paciente, age_tipo_agendamento, age_servicos = []) {
+    constructor(age_id, age_data, age_status, age_observacao, age_id_profissional, age_id_paciente, age_tipo_agendamento, age_servicos = [], age_id_tratamento = null) {
         super();
         this.#age_id = age_id;
         this.#age_data = age_data;
@@ -20,6 +24,7 @@ export default class AgendamentoEntity extends Base {
         this.#age_id_paciente = age_id_paciente;
         this.#age_tipo_agendamento = age_tipo_agendamento;
         this.#age_servicos = age_servicos;
+        this.#age_id_tratamento = age_id_tratamento;
     }
 
     get age_id() { return this.#age_id; }
@@ -43,19 +48,37 @@ export default class AgendamentoEntity extends Base {
     get age_tipo_agendamento() { return this.#age_tipo_agendamento; }
     set age_tipo_agendamento(age_tipo_agendamento) { this.#age_tipo_agendamento = age_tipo_agendamento; }
 
+    get age_id_tratamento() { return this.#age_id_tratamento; }
+    set age_id_tratamento(age_id_tratamento) { this.#age_id_tratamento = age_id_tratamento; }
+
     get age_servicos() { return this.#age_servicos; }
     set age_servicos(age_servicos) { this.#age_servicos = age_servicos; }
 
+    get tratamento_nome() { return this.#tratamento_nome; }
+    set tratamento_nome(tratamento_nome) { this.#tratamento_nome = tratamento_nome; }
+
+    get tratamento_valor_total() { return this.#tratamento_valor_total; }
+    set tratamento_valor_total(tratamento_valor_total) { this.#tratamento_valor_total = tratamento_valor_total; }
+
+    get tratamento_quantidade_sessoes() { return this.#tratamento_quantidade_sessoes; }
+    set tratamento_quantidade_sessoes(tratamento_quantidade_sessoes) { this.#tratamento_quantidade_sessoes = tratamento_quantidade_sessoes; }
+
     static toMap(row) {
-        return new AgendamentoEntity(
+        const entidade = new AgendamentoEntity(
             row["id"], 
             row["data"], 
             row["status"], 
             row["observacao"], 
             row["id_profissional"], 
             row["id_paciente"],
-            row["tipo_agendamento"] 
+            row["tipo_agendamento"],
+            [],
+            row["id_tratamento"] ?? null
         );
+        if (row["tratamento_nome"]) entidade.tratamento_nome = row["tratamento_nome"];
+        if (row["tratamento_valor_total"] != null) entidade.tratamento_valor_total = row["tratamento_valor_total"];
+        if (row["tratamento_quantidade_sessoes"] != null) entidade.tratamento_quantidade_sessoes = row["tratamento_quantidade_sessoes"];
+        return entidade;
     }
 
     validar() {

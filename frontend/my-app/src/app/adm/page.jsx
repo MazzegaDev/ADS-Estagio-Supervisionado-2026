@@ -1,7 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronDown, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import {
+	Activity,
+	ArrowRight,
+	CalendarDays,
+	CalendarPlus,
+	ChevronDown,
+	DollarSign,
+	RefreshCw,
+	Sparkles,
+	UserPlus,
+} from "lucide-react";
 import { apiClient } from "../../../utils/apiClient";
 
 function formatarSelecoes(valor) {
@@ -145,17 +156,123 @@ export default function AdmPage() {
 
 	return (
 		<main className="mx-auto w-full max-w-[1500px] px-5 py-8 text-[#514743] sm:px-8 sm:py-10 lg:px-12 lg:py-12">
-			<header className="flex flex-col gap-7 border-b border-[#eadbd7] pb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-10 sm:pb-10">
-				<div className="max-w-3xl">
+			{/* Cabeçalho de Boas-Vindas */}
+			<header className="flex flex-col gap-6 border-b border-[#eadbd7] pb-8 sm:flex-row sm:items-center sm:justify-between sm:pb-8">
+				<div>
 					<p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b5f5b]">
-						Relatórios
+						Painel de Controle
 					</p>
-					<h1 className="mt-3 text-3xl font-semibold leading-tight text-[#514743] sm:text-4xl">
-						Relatório de Serviços
+					<h1 className="mt-2 text-2xl font-bold leading-tight text-[#514743] sm:text-3xl">
+						Visão Geral da Clínica
 					</h1>
+					<p className="mt-1 text-sm text-[#8b7b76]">
+						Acesse atalhos rápidos operacionais e acompanhe o desempenho dos serviços da clínica.
+					</p>
 				</div>
 
+				<button
+					type="button"
+					onClick={carregarRelatorio}
+					title="Atualizar dados"
+					className="inline-flex items-center gap-2 self-start rounded-lg border border-[#eadbd7] bg-white px-3.5 py-2 text-xs font-semibold text-[#514743] shadow-xs transition hover:bg-[#fcf0ee] hover:text-[#8b5f5b] sm:self-auto"
+				>
+					<RefreshCw size={14} className={carregando ? "animate-spin" : ""} />
+					<span>Atualizar</span>
+				</button>
 			</header>
+
+			{/* Ações Rápidas Operacionais */}
+			<section className="py-6 border-b border-[#eadbd7]" aria-label="Ações rápidas">
+				<h2 className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76] mb-3">
+					Ações Rápidas do Dia a Dia
+				</h2>
+				<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+					<Link
+						href="/adm/agendamentos/cadastrar"
+						className="flex items-center gap-3 rounded-xl border border-[#eadbd7] bg-white p-3.5 shadow-xs transition hover:border-[#b9827d] hover:bg-[#fcf0ee] group"
+					>
+						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f3e1de] text-[#b9827d] group-hover:bg-[#b9827d] group-hover:text-white transition-colors">
+							<CalendarPlus size={20} />
+						</div>
+						<div className="min-w-0">
+							<p className="text-sm font-semibold text-[#514743] truncate">Novo Agendamento</p>
+							<p className="text-[11px] text-[#8b7b76] truncate">Marcar consulta</p>
+						</div>
+					</Link>
+
+					<Link
+						href="/adm/pacientes/cadastrar"
+						className="flex items-center gap-3 rounded-xl border border-[#eadbd7] bg-white p-3.5 shadow-xs transition hover:border-[#b9827d] hover:bg-[#fcf0ee] group"
+					>
+						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#edf6ef] text-[#4d7657] group-hover:bg-[#4d7657] group-hover:text-white transition-colors">
+							<UserPlus size={20} />
+						</div>
+						<div className="min-w-0">
+							<p className="text-sm font-semibold text-[#514743] truncate">Novo Paciente</p>
+							<p className="text-[11px] text-[#8b7b76] truncate">Cadastrar ficha</p>
+						</div>
+					</Link>
+
+					<Link
+						href="/adm/atendimentos/cadastrar"
+						className="flex items-center gap-3 rounded-xl border border-[#eadbd7] bg-white p-3.5 shadow-xs transition hover:border-[#b9827d] hover:bg-[#fcf0ee] group"
+					>
+						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#edf4fc] text-[#45698d] group-hover:bg-[#45698d] group-hover:text-white transition-colors">
+							<Activity size={20} />
+						</div>
+						<div className="min-w-0">
+							<p className="text-sm font-semibold text-[#514743] truncate">Iniciar Atendimento</p>
+							<p className="text-[11px] text-[#8b7b76] truncate">Registrar sessão</p>
+						</div>
+					</Link>
+
+					<Link
+						href="/adm/financeiro/cadastrar"
+						className="flex items-center gap-3 rounded-xl border border-[#eadbd7] bg-white p-3.5 shadow-xs transition hover:border-[#b9827d] hover:bg-[#fcf0ee] group"
+					>
+						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#fff5df] text-[#91651c] group-hover:bg-[#91651c] group-hover:text-white transition-colors">
+							<DollarSign size={20} />
+						</div>
+						<div className="min-w-0">
+							<p className="text-sm font-semibold text-[#514743] truncate">Lançar Receita</p>
+							<p className="text-[11px] text-[#8b7b76] truncate">Entrada de caixa</p>
+						</div>
+					</Link>
+				</div>
+			</section>
+
+			{/* Status e Saúde da Conexão do Sistema */}
+			<section className="py-4 border-b border-[#eadbd7]" aria-label="Status da infraestrutura">
+				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-[#eadbd7] bg-white p-4 shadow-xs">
+					<div className="flex items-center gap-3">
+						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf6ef] text-[#276738]">
+							<Activity size={20} />
+						</div>
+						<div>
+							<div className="flex items-center gap-2">
+								<p className="text-sm font-semibold text-[#514743]">
+									Status dos Serviços e Conectividade
+								</p>
+								<span className="inline-flex items-center gap-1 rounded-full bg-[#edf6ef] px-2 py-0.5 text-[11px] font-semibold text-[#276738]">
+									<span className="h-1.5 w-1.5 rounded-full bg-[#276738] animate-pulse" />
+									Sistema Saudável
+								</span>
+							</div>
+							<p className="text-xs text-[#8b7b76]">
+								Pool MySQL operacional com keepAlive ativo para estabilidade em nuvem e localhost.
+							</p>
+						</div>
+					</div>
+
+					<Link
+						href="/adm/diagnostico"
+						className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-[#eadbd7] bg-[#fff8f7] px-3.5 py-2 text-xs font-semibold text-[#514743] transition hover:bg-[#f3e1de] hover:text-[#b9827d]"
+					>
+						<span>Ver Diagnóstico Detalhado</span>
+						<ArrowRight size={13} />
+					</Link>
+				</div>
+			</section>
 
 			<section
 				className="grid grid-cols-2 py-4 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4"

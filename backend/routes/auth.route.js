@@ -18,4 +18,8 @@ router.post("/cadastro", (req, res) => {
    ctrl.cadastrar(req, res);
 })
 
+router.post("/logout", (req, res) => {
+   ctrl.logout(req, res);
+})
+
 export default router;

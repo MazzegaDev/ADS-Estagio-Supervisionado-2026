@@ -14,11 +14,13 @@ import {
 	AlertTriangle, 
 	CalendarDays, 
 	ArrowRight,
-	Loader2
+	Loader2,
+	Search
 } from "lucide-react";
 
 export default function ServicoPage() {
 	const [servicos, setServicos] = useState([]);
+	const [buscaNome, setBuscaNome] = useState("");
 	const [filtro, setFiltro] = useState("");
 	const [fServicos, setFServicos] = useState([]);
 
@@ -104,47 +106,45 @@ export default function ServicoPage() {
 		return data.toLocaleDateString("pt-BR");
 	}
 
-	function aplicarFiltro(valor) {
-		setFiltro(valor);
+	useEffect(() => {
+		let lista = [...servicos];
 
-		if (!valor) {
-			setFServicos(servicos);
-			return;
+		if (buscaNome.trim()) {
+			const termo = buscaNome.trim().toLowerCase();
+			lista = lista.filter((s) =>
+				String(s.serv_nome || "").toLowerCase().includes(termo),
+			);
 		}
 
-		const lista = [...servicos];
-
-		switch (valor) {
-			case "maiorValor":
-				lista.sort((a, b) => Number(b.serv_valor) - Number(a.serv_valor));
-				break;
-
-			case "menorValor":
-				lista.sort((a, b) => Number(a.serv_valor) - Number(b.serv_valor));
-				break;
-
-			case "maiorDuracao":
-				lista.sort(
-					(a, b) => converterDuracao(b.serv_duracao) - converterDuracao(a.serv_duracao),
-				);
-				break;
-
-			case "menorDuracao":
-				lista.sort(
-					(a, b) => converterDuracao(a.serv_duracao) - converterDuracao(b.serv_duracao),
-				);
-				break;
-
-			default:
-				break;
+		if (filtro) {
+			switch (filtro) {
+				case "maiorValor":
+					lista.sort((a, b) => Number(b.serv_valor) - Number(a.serv_valor));
+					break;
+				case "menorValor":
+					lista.sort((a, b) => Number(a.serv_valor) - Number(b.serv_valor));
+					break;
+				case "maiorDuracao":
+					lista.sort(
+						(a, b) => converterDuracao(b.serv_duracao) - converterDuracao(a.serv_duracao),
+					);
+					break;
+				case "menorDuracao":
+					lista.sort(
+						(a, b) => converterDuracao(a.serv_duracao) - converterDuracao(b.serv_duracao),
+					);
+					break;
+				default:
+					break;
+			}
 		}
 
 		setFServicos(lista);
-	}
+	}, [servicos, buscaNome, filtro]);
 
-	function limparFiltro() {
+	function limparFiltros() {
+		setBuscaNome("");
 		setFiltro("");
-		setFServicos(servicos);
 	}
 
 	function converterDuracao(duracao) {
@@ -156,6 +156,8 @@ export default function ServicoPage() {
 
 		return horas * 60 + minutos;
 	}
+
+	const temFiltroAtivo = Boolean(buscaNome || filtro);
 
 	return (
 		<div className="w-full">
@@ -186,37 +188,64 @@ export default function ServicoPage() {
 
 				{/* FILTROS */}
 				<div className="border-b border-[#eadbd7] bg-white px-5 py-4">
-					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-						<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-							<div className="flex items-center gap-2">
-								<Filter size={18} className="text-[#b89555]" />
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
+						<div>
+							<label htmlFor="filtro-nome-servico" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+								Nome do Serviço
+							</label>
+							<div className="relative">
+								<Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8b7b76]" />
+								<input
+									id="filtro-nome-servico"
+									type="search"
+									value={buscaNome}
+									onChange={(e) => setBuscaNome(e.target.value)}
+									placeholder="Buscar pelo nome..."
+									className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition placeholder:text-[#a89a95] focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								/>
 							</div>
-
-							<select
-								value={filtro}
-								onChange={(e) => aplicarFiltro(e.target.value)}
-								className="rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
-							>
-								<option value="">Selecione um filtro</option>
-								<option value="maiorValor">Maior valor</option>
-								<option value="menorValor">Menor valor</option>
-								<option value="maiorDuracao">Maior duração</option>
-								<option value="menorDuracao">Menor duração</option>
-							</select>
 						</div>
 
-						{/* BOTÃO LIMPAR */}
-						{filtro && (
-							<button
-								type="button"
-								onClick={limparFiltro}
-								className="flex items-center justify-center gap-2 rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm font-medium text-[#514743] shadow-sm transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
-							>
-								<X size={16} />
-								Limpar filtro
-							</button>
+						<div>
+							<label htmlFor="filtro-ordenacao-servico" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+								Classificar por
+							</label>
+							<div className="relative">
+								<Filter size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b89555]" />
+								<select
+									id="filtro-ordenacao-servico"
+									value={filtro}
+									onChange={(e) => setFiltro(e.target.value)}
+									className="h-10 w-full appearance-none rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								>
+									<option value="">Ordenação padrão</option>
+									<option value="maiorValor">Maior valor</option>
+									<option value="menorValor">Menor valor</option>
+									<option value="maiorDuracao">Maior duração</option>
+									<option value="menorDuracao">Menor duração</option>
+								</select>
+							</div>
+						</div>
+
+						{temFiltroAtivo && (
+							<div className="flex items-end">
+								<button
+									type="button"
+									onClick={limparFiltros}
+									className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#eadbd7] bg-white px-3 text-sm font-medium text-[#514743] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
+								>
+									<X size={16} />
+									Limpar filtros
+								</button>
+							</div>
 						)}
 					</div>
+
+					{temFiltroAtivo && (
+						<div className="mt-3 text-xs text-[#8b7b76]">
+							Exibindo <strong>{fServicos.length}</strong> de <strong>{servicos.length}</strong> serviços
+						</div>
+					)}
 				</div>
 
 				{/* CONTEÚDO */}

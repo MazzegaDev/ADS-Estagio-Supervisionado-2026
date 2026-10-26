@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useState, useContext } from "react";
+import { usePathname } from "next/navigation";
+import toast from "react-hot-toast";
 import appContexto, { ContextProvider } from "../context/appContext";
+import StatusConexaoHeader from "../components/statusConexao/StatusConexaoHeader";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
 import {
 	LayoutDashboard,
 	Users,
 	Package,
-	ClipboardCheck,
+	FileText,
 	BriefcaseMedical,
 	RotateCcw,
 	CalendarDays,
@@ -22,11 +25,31 @@ import {
 	Stethoscope,
 	Activity,
 	BarChart3,
+	LogOut,
+	ClipboardCheck,
 } from "lucide-react";
 
 function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
-	const { user } = useContext(appContexto);
+	const { user, logout } = useContext(appContexto);
+	const pathname = usePathname();
+
+	function isActive(href) {
+		if (!pathname) return false;
+		if (href === "/adm") return pathname === "/adm";
+		return pathname.startsWith(href);
+	}
+
+	async function lidarComLogout() {
+		try {
+			toast.loading("Saindo do sistema...", { id: "logout-toast" });
+			await logout();
+			toast.success("Sessão encerrada com sucesso!", { id: "logout-toast" });
+		} catch (error) {
+			console.error("Erro ao efetuar logout", error);
+			toast.error("Erro ao encerrar a sessão", { id: "logout-toast" });
+		}
+	}
 	/*
 	  Responsavel por gerar os icones e seus atributos no menu lateral
 
@@ -78,9 +101,9 @@ function AdminLayoutContent({ children }) {
 			name: "Operacional",
 			items: [
 				{
-					name: "Receita médica",
+					name: "Receitas médicas",
 					href: "/adm/receitas-medicas",
-					icon: ClipboardCheck,
+					icon: FileText,
 				},
 				{
 					name: "Tratamentos",
@@ -98,12 +121,12 @@ function AdminLayoutContent({ children }) {
 					icon: DollarSign,
 				},
 				{
-					name: "Agendamento",
+					name: "Agendamentos",
 					href: "/adm/agendamentos",
 					icon: CalendarDays,
 				},
 				{
-					name: "Avaliação",
+					name: "Avaliações",
 					href: "/adm/avaliacao",
 					icon: ClipboardCheck,
 				},
@@ -116,6 +139,16 @@ function AdminLayoutContent({ children }) {
 					name: "Agendamentos",
 					href: "/adm/relatorios/agendamentos",
 					icon: BarChart3,
+				},
+			],
+		},
+		{
+			name: "Sistema",
+			items: [
+				{
+					name: "Saúde e Conexão",
+					href: "/adm/diagnostico",
+					icon: Activity,
 				},
 			],
 		},
@@ -179,37 +212,40 @@ function AdminLayoutContent({ children }) {
 				{/* Menu */}
 				<nav className="flex-1 overflow-y-auto px-3 py-5">
 					<div className="space-y-6">
-						<Link
-							href="/adm"
-							onClick={() => setSidebarOpen(false)}
-							className="
-                                        group
-                                        flex
-                                        h-[46px]
-                                        items-center
-                                        rounded-xl
-                                        px-4
-                                        text-[15px]
-                                        font-medium
-										text-[#b9827d]
-                                        transition-all
-                                        duration-200
-										hover:bg-[#f3e1de]
-										hover:text-[#514743]
-                                    "
-						>
-							<LayoutDashboard
-								size={21}
-								strokeWidth={1.8}
-								className="
-                                            mr-4
-											text-[#b9827d]
-                                            transition-colors
-											group-hover:text-[#eb6666]
-                                        "
-							/>
-							<span>Início</span>
-						</Link>
+						{(() => {
+							const ativoInicio = isActive("/adm");
+							return (
+								<Link
+									href="/adm"
+									onClick={() => setSidebarOpen(false)}
+									className={`
+										group
+										flex
+										h-[46px]
+										items-center
+										rounded-xl
+										px-4
+										text-[15px]
+										transition-all
+										duration-200
+										${
+											ativoInicio
+												? "bg-[#f3e1de] font-semibold text-[#514743] shadow-xs border-l-4 border-[#b9827d]"
+												: "font-medium text-[#b9827d] hover:bg-[#f3e1de]/60 hover:text-[#514743]"
+										}
+									`}
+								>
+									<LayoutDashboard
+										size={21}
+										strokeWidth={1.8}
+										className={`mr-4 transition-colors ${
+											ativoInicio ? "text-[#b9827d]" : "text-[#b9827d] group-hover:text-[#eb6666]"
+										}`}
+									/>
+									<span>Início</span>
+								</Link>
+							);
+						})()}
 
 						{menuGroups.map((group) => (
 							<div key={group.name}>
@@ -219,13 +255,14 @@ function AdminLayoutContent({ children }) {
 								<div className="space-y-1">
 									{group.items.map((item) => {
 										const Icon = item.icon;
+										const itemAtivo = isActive(item.href);
 
 										return (
 											<Link
 												key={item.href}
 												href={item.href}
 												onClick={() => setSidebarOpen(false)}
-												className="
+												className={`
 													group
 													flex
 													h-[46px]
@@ -233,23 +270,23 @@ function AdminLayoutContent({ children }) {
 													rounded-xl
 													px-4
 													text-[15px]
-													font-medium
-													text-[#b9827d]
 													transition-all
 													duration-200
-													hover:bg-[#f3e1de]
-													hover:text-[#514743]
-												"
+													${
+														itemAtivo
+															? "bg-[#f3e1de] font-semibold text-[#514743] shadow-xs border-l-4 border-[#b9827d]"
+															: "font-medium text-[#b9827d] hover:bg-[#f3e1de]/60 hover:text-[#514743]"
+													}
+												`}
 											>
 												<Icon
 													size={21}
 													strokeWidth={1.8}
-													className="
-														mr-4
-														text-[#b9827d]
-														transition-colors
-														group-hover:text-[#eb6666]
-													"
+													className={`mr-4 transition-colors ${
+														itemAtivo
+															? "text-[#b9827d]"
+															: "text-[#b9827d] group-hover:text-[#eb6666]"
+													}`}
 												/>
 												<span>{item.name}</span>
 											</Link>
@@ -269,7 +306,7 @@ function AdminLayoutContent({ children }) {
 				{/* =================================================
                     HEADER
                 ================================================== */}
-				<header className="sticky top-0 z-30 h-[62px] bg-[#fefae0] border-[#eadbd7]">
+				<header className="sticky top-0 z-30 h-[62px] bg-[#fefae0] border-b border-[#eadbd7]">
 					<div className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-8">
 						{/* Menu mobile */}
 						<button
@@ -286,29 +323,77 @@ function AdminLayoutContent({ children }) {
 							<Menu size={24} />
 						</button>
 
-						{/* Área direita */}
-						<div className="ml-auto flex items-center gap-4">
-							{/* Nome do profissional autenticado */}
-							<span className="hidden text-[13px] font-medium text-[#b9827d] sm:block">
-								{user?.pro_nome || "Usuário"}
-							</span>
+						{/* Área direita com status, usuário e botão de logout */}
+						<div className="ml-auto flex items-center gap-3 sm:gap-4">
+							{/* Status de Conexão em Tempo Real */}
+							<StatusConexaoHeader />
 
-							{/* Avatar */}
-							<div
-								className="
-                                    flex
-                                    h-10
-                                    w-10
-                                    items-center
-                                    justify-center
-                                    rounded-full
-									bg-[#fff8f7]
-									text-[#514743]
-                                    shadow-sm
-                                "
-							>
-								<UserCircle size={25} strokeWidth={1.7} />
+							{/* Divisor */}
+							<div className="h-6 w-px bg-[#eadbd7]" />
+
+							{/* Dados do usuário */}
+							<div className="flex items-center gap-2.5">
+								<div
+									className="
+										flex
+										h-9
+										w-9
+										items-center
+										justify-center
+										rounded-full
+										bg-[#fff8f7]
+										border
+										border-[#eadbd7]
+										text-[#514743]
+										shadow-xs
+									"
+								>
+									<UserCircle size={22} strokeWidth={1.7} />
+								</div>
+								<div className="hidden flex-col sm:flex text-left">
+									<span className="text-[13px] font-semibold leading-tight text-[#514743]">
+										{user?.pro_nome || "Usuário"}
+									</span>
+									<span className="text-[11px] font-medium text-[#8b7b76]">
+										{user?.usu_perfil ? `Perfil: ${user.usu_perfil}` : "Clínica Pro"}
+									</span>
+								</div>
 							</div>
+
+							{/* Divisor */}
+							<div className="h-6 w-px bg-[#eadbd7]" />
+
+							{/* Botão Sair / Logout */}
+							<button
+								type="button"
+								onClick={lidarComLogout}
+								title="Sair do sistema com segurança"
+								aria-label="Sair do sistema"
+								className="
+									inline-flex
+									items-center
+									gap-1.5
+									rounded-lg
+									border
+									border-[#eadbd7]
+									bg-white
+									px-3
+									py-1.5
+									text-xs
+									font-semibold
+									text-[#8b5f5b]
+									transition
+									hover:border-[#d8a6a1]
+									hover:bg-[#fcf0ee]
+									hover:text-[#b05f58]
+									focus:outline-none
+									focus:ring-2
+									focus:ring-[#d8a6a1]
+								"
+							>
+								<LogOut size={14} />
+								<span className="hidden sm:inline">Sair</span>
+							</button>
 						</div>
 					</div>
 				</header>

@@ -104,7 +104,7 @@ export default class TratamentoController {
 				`Foi criado um novo tratamento para o paciente de nome e CPF: ${pacienteEncontrado.pac_nome}:${pacienteEncontrado.pac_cpf}`,
 			);
 
-			return res.status(201).json({ msg: "Tratamento cadastrado" });
+			return res.status(201).json({ msg: "Tratamento cadastrado", id: tratamentoId, tra_id: tratamentoId });
 		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
@@ -114,7 +114,8 @@ export default class TratamentoController {
 	//Exibe o dado bruto do tratamento, sem seus relacionamentos N-N(tratamento_servico)
 	async consultarTratamentos(req, res) {
 		try {
-			const tratamento = await this.#tRepository.consultarTratamento();
+			const pacienteId = req.query.pacienteId || req.query.id_paciente || null;
+			const tratamento = await this.#tRepository.consultarTratamento(pacienteId);
 
 			return res.status(200).json(tratamento);
 		} catch (error) {

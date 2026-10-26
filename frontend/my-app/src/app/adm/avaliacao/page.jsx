@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Pencil, Trash2, ClipboardList, Stethoscope, Search } from "lucide-react";
+import { Pencil, Trash2, ClipboardList, Stethoscope, Search, Filter, X } from "lucide-react";
+import ModalConfirmacao from "../../components/modal/ModalConfirmacao";
 
 export default function AvaliacoesPage() {
     const [avaliacoes, setAvaliacoes] = useState([]);
@@ -12,6 +13,8 @@ export default function AvaliacoesPage() {
     const [dataInicio, setDataInicio] = useState("");
     const [dataFim, setDataFim] = useState("");
     const [carregando, setCarregando] = useState(true);
+    const [avaliacaoParaExcluir, setAvaliacaoParaExcluir] = useState(null);
+    const [excluindo, setExcluindo] = useState(false);
     const requisicaoAtual = useRef(0);
 
     useEffect(() => {
@@ -43,16 +46,20 @@ export default function AvaliacoesPage() {
         }
     }
 
-    async function deletarAvaliacao(id) {
-        if (!window.confirm("Atenção: Tem certeza que deseja excluir esta avaliação clínica?")) return;
+    async function confirmarExclusaoAvaliacao() {
+        if (!avaliacaoParaExcluir) return;
+        setExcluindo(true);
         try {
-            const response = await apiClient.delete(`/avaliacao/${id}`);
+            const response = await apiClient.delete(`/avaliacao/${avaliacaoParaExcluir.ava_id}`);
             if (response?.msg) {
                 await getAvaliacoes();
                 toast.success(response.msg);
             }
+            setAvaliacaoParaExcluir(null);
         } catch (error) {
             console.log("Erro ao deletar avaliação", error);
+        } finally {
+            setExcluindo(false);
         }
     }
 
@@ -63,62 +70,88 @@ export default function AvaliacoesPage() {
         return data.toLocaleDateString("pt-BR");
     }
 
-    return (
-        <div className="w-full">
-            <Toaster position="top-right" />
-            <div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
+                const temFiltroAtivo = Boolean(buscaPaciente || dataInicio || dataFim);
 
-                <div className="bg-[#f3e1de] px-5 py-4">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <h1 className="mt-1 text-lg font-semibold text-[#514743]">Análises e Avaliações Clínicas</h1>
-                        <Link href="/adm/avaliacao/cadastrar" className="flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b]">
-                            <Stethoscope size={19} /> Registrar Avaliação
-                        </Link>
-                    </div>
-                </div>
+                function limparFiltros() {
+                    setBuscaPaciente("");
+                    setDataInicio("");
+                    setDataFim("");
+                }
 
-                <div className="grid grid-cols-1 gap-3 border-b border-[#eadbd7] bg-white p-5 sm:grid-cols-3">
-                    <div>
-                        <label htmlFor="busca-paciente" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">
-                            Paciente
-                        </label>
-                        <div className="relative flex items-center">
-                            <Search size={16} className="absolute left-3 text-[#b89555]" />
-                            <input
-                                id="busca-paciente"
-                                type="search"
-                                value={buscaPaciente}
-                                onChange={(event) => setBuscaPaciente(event.target.value)}
-                                placeholder="Buscar pelo nome..."
-                                className="w-full rounded-lg border border-[#eadbd7] bg-white py-2 pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
-                            />
-                        </div>
-                    </div>
-                    <div>
-                        <label htmlFor="data-inicio" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">
-                            Data inicial
-                        </label>
-                        <input
-                            id="data-inicio"
-                            type="date"
-                            value={dataInicio}
-                            onChange={(event) => setDataInicio(event.target.value)}
-                            className="w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
-                        />
-                    </div>
-                    <div>
-                        <label htmlFor="data-fim" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8b7b76]">
-                            Data final
-                        </label>
-                        <input
-                            id="data-fim"
-                            type="date"
-                            value={dataFim}
-                            onChange={(event) => setDataFim(event.target.value)}
-                            className="w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
-                        />
-                    </div>
-                </div>
+                return (
+                    <div className="w-full">
+                        <Toaster position="top-right" />
+                        <div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
+
+                            <div className="bg-[#f3e1de] px-5 py-4">
+                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <h1 className="mt-1 text-lg font-semibold text-[#514743]">Análises e Avaliações Clínicas</h1>
+                                    <Link href="/adm/avaliacao/cadastrar" className="flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b]">
+                                        <Stethoscope size={19} /> Registrar Avaliação
+                                    </Link>
+                                </div>
+                            </div>
+
+                            <div className="border-b border-[#eadbd7] bg-white p-5">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                                    <div className="lg:col-span-2">
+                                        <label htmlFor="busca-paciente" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+                                            Paciente
+                                        </label>
+                                        <div className="relative flex items-center">
+                                            <Search size={16} className="absolute left-3 text-[#b89555]" />
+                                            <input
+                                                id="busca-paciente"
+                                                type="search"
+                                                value={buscaPaciente}
+                                                onChange={(event) => setBuscaPaciente(event.target.value)}
+                                                placeholder="Buscar pelo nome do paciente..."
+                                                className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white py-2 pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label htmlFor="data-inicio" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+                                            Data inicial
+                                        </label>
+                                        <input
+                                            id="data-inicio"
+                                            type="date"
+                                            value={dataInicio}
+                                            onChange={(event) => setDataInicio(event.target.value)}
+                                            className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="data-fim" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+                                            Data final
+                                        </label>
+                                        <input
+                                            id="data-fim"
+                                            type="date"
+                                            value={dataFim}
+                                            onChange={(event) => setDataFim(event.target.value)}
+                                            className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+                                        />
+                                    </div>
+                                </div>
+
+                                {temFiltroAtivo && (
+                                    <div className="mt-3 flex items-center justify-between border-t border-[#eadbd7]/60 pt-3">
+                                        <span className="text-xs text-[#8b7b76]">
+                                            Exibindo <strong>{avaliacoes.length}</strong> avaliação(ões)
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={limparFiltros}
+                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#eadbd7] bg-white px-3 text-xs font-medium text-[#514743] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
+                                        >
+                                            <X size={14} />
+                                            Limpar filtros
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
 
                 <div className="overflow-x-auto">
                     {carregando ? (
@@ -156,10 +189,10 @@ export default function AvaliacoesPage() {
                                         </td>
                                         <td className="px-5 py-4">
                                             <div className="flex justify-center gap-3">
-                                                <Link href={`/adm/avaliacao/alterar/${obj.ava_id}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]">
+                                                <Link href={`/adm/avaliacao/alterar/${obj.ava_id}`} title="Alterar avaliação" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]">
                                                     <Pencil size={17} />
                                                 </Link>
-                                                <button type="button" onClick={() => deletarAvaliacao(obj.ava_id)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]">
+                                                <button type="button" title="Excluir avaliação" onClick={() => setAvaliacaoParaExcluir(obj)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]">
                                                     <Trash2 size={17} />
                                                 </button>
                                             </div>
@@ -171,6 +204,21 @@ export default function AvaliacoesPage() {
                     )}
                 </div>
             </div>
+
+            <ModalConfirmacao
+                aberto={Boolean(avaliacaoParaExcluir)}
+                titulo="Excluir Avaliação Clínica"
+                descricao={
+                    avaliacaoParaExcluir
+                        ? `Tem certeza que deseja excluir a avaliação clínica do paciente ${avaliacaoParaExcluir.paciente_nome || ""}? Esta ação não pode ser desfeita.`
+                        : ""
+                }
+                textoConfirmar="Excluir Avaliação"
+                textoCancelar="Cancelar"
+                carregando={excluindo}
+                onConfirmar={confirmarExclusaoAvaliacao}
+                onCancelar={() => setAvaliacaoParaExcluir(null)}
+            />
         </div>
     );
 }
