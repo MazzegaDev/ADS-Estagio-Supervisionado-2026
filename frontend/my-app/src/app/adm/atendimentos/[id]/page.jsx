@@ -78,6 +78,17 @@ function formatarData(data) {
 	return dataFormatada.toLocaleDateString("pt-BR");
 }
 
+function formatarHorario(valor) {
+	if (!valor) return "Não informado";
+	const valorStr = String(valor).trim();
+	if (/^\d{2}:\d{2}(:\d{2})?$/.test(valorStr)) {
+		return valorStr.slice(0, 5);
+	}
+	const data = new Date(valor);
+	if (Number.isNaN(data.getTime())) return valorStr;
+	return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
 function formatarMoeda(valor) {
 	if (valor === null || valor === undefined || valor === "") return "Não informado";
 	return `R$ ${Number(valor).toFixed(2).replace(".", ",")}`;
@@ -384,11 +395,11 @@ export default function AtendimentoDetalhesPage({ params }) {
 								/>
 								<CampoDetalhe
 									rotulo="Horário de início"
-									valor={atendimento.ate_horarioInicio}
+									valor={formatarHorario(atendimento.ate_horarioInicio)}
 								/>
 								<CampoDetalhe
 									rotulo="Horário de término"
-									valor={atendimento.ate_horarioFim}
+									valor={formatarHorario(atendimento.ate_horarioFim)}
 								/>
 								<CampoDetalhe
 									rotulo="Observações"
