@@ -32,11 +32,16 @@ export default class AtendimentoRepository {
 	}
 
 	async iniciarAtendimento(dados) {
-		const sql = `
-					 UPDATE atendimento set status = ? where id = ?
-		`;
+		let sql = `UPDATE atendimento SET status = ? WHERE id = ?`;
+		let values = [dados.ate_status, dados.ate_id];
 
-		const values = [dados.ate_status, dados.ate_id];
+		if (dados.ate_status === "Iniciado" && dados.ate_horarioInicio) {
+			sql = `UPDATE atendimento SET status = ?, horarioInicio = ? WHERE id = ?`;
+			values = [dados.ate_status, dados.ate_horarioInicio, dados.ate_id];
+		} else if (dados.ate_status === "Concluido" && dados.ate_horarioFim) {
+			sql = `UPDATE atendimento SET status = ?, horarioFim = ? WHERE id = ?`;
+			values = [dados.ate_status, dados.ate_horarioFim, dados.ate_id];
+		}
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 

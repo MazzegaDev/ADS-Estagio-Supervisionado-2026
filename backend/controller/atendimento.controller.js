@@ -69,7 +69,22 @@ export default class AtendimentoController {
 			}
 
 			const agora = new Date();
-			const ate_horarioInicio = agora.getHours();
+			const horaFormatada = [
+				String(agora.getHours()).padStart(2, "0"),
+				String(agora.getMinutes()).padStart(2, "0"),
+				String(agora.getSeconds()).padStart(2, "0"),
+			].join(":");
+
+			let dataBase = String(ate_data || "").split("T")[0];
+			if (!/^\d{4}-\d{2}-\d{2}$/.test(dataBase)) {
+				dataBase = [
+					agora.getFullYear(),
+					String(agora.getMonth() + 1).padStart(2, "0"),
+					String(agora.getDate()).padStart(2, "0"),
+				].join("-");
+			}
+
+			const ate_horarioInicio = `${dataBase} ${horaFormatada}`;
 
 			const atendimentoDto = {
 				ate_horarioInicio,
@@ -123,10 +138,24 @@ export default class AtendimentoController {
 				return res.status(404).json({ msg: "Atendimento não encontrado" });
 			}
 
+			const agora = new Date();
+			const horaFormatada = [
+				String(agora.getHours()).padStart(2, "0"),
+				String(agora.getMinutes()).padStart(2, "0"),
+				String(agora.getSeconds()).padStart(2, "0"),
+			].join(":");
+			const dataBase = [
+				agora.getFullYear(),
+				String(agora.getMonth() + 1).padStart(2, "0"),
+				String(agora.getDate()).padStart(2, "0"),
+			].join("-");
+			const timestampAtual = `${dataBase} ${horaFormatada}`;
+
 			if (atendimentoEncontrado.ate_status == "Não iniciado") {
 				const dados = {
 					ate_id: id,
 					ate_status: "Iniciado",
+					ate_horarioInicio: timestampAtual,
 				};
 
 				const atendimentoIniciado = await this.#atendimentoRepository.iniciarAtendimento(dados);
@@ -134,21 +163,22 @@ export default class AtendimentoController {
 					return res.status(500).json({ msg: "Não foi possivel iniciar o atendimento" });
 				}
 
-				return res.status(201).json({ msg: "Atendimento iniciado" });
+				return res.status(200).json({ msg: "Atendimento iniciado" });
 			}
 
 			if (atendimentoEncontrado.ate_status == "Iniciado") {
 				const dados = {
 					ate_id: id,
 					ate_status: "Concluido",
+					ate_horarioFim: timestampAtual,
 				};
 
 				const atendimentoIniciado = await this.#atendimentoRepository.iniciarAtendimento(dados);
 				if (!atendimentoIniciado) {
-					return res.status(500).json({ msg: "Não foi possivel iniciar o atendimento" });
+					return res.status(500).json({ msg: "Não foi possivel concluir o atendimento" });
 				}
 
-				return res.status(201).json({ msg: "Atendimento iniciado" });
+				return res.status(200).json({ msg: "Atendimento concluído" });
 			}
 		} catch (error) {
 			console.log(error);
