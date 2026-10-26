@@ -31,8 +31,8 @@ export default class TratamentoRepository {
 		return result;
 	}
 
-	async consultarTratamento() {
-		const sql = `
+	async consultarTratamento(pacienteId = null) {
+		let sql = `
     			SELECT 
 					Tratamento.id AS tra_id,
 					Tratamento.nome AS tra_nome,
@@ -46,9 +46,14 @@ export default class TratamentoRepository {
 
     			INNER JOIN paciente 
         			ON Tratamento.id_paciente = paciente.id`;
+		const values = [];
+		if (pacienteId) {
+			sql += " WHERE Tratamento.id_paciente = ?";
+			values.push(pacienteId);
+		}
 		let tratamentos = [];
 
-		const rows = await this.#db.ExecutaComando(sql);
+		const rows = await this.#db.ExecutaComando(sql, values);
 
 		for (const row of rows) {
 			tratamentos.push(this.toMapTratamento(row));

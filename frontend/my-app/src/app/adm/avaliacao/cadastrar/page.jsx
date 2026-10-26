@@ -1,6 +1,12 @@
-"use client"
+"use client";
+
+import { Suspense } from "react";
 import FormAvaliacao from "../../../components/formAvaliacao/FormAvaliacao";
 
 export default function CadastrarAvaliacaoPage() {
-    return <FormAvaliacao />;
+	return (
+		<Suspense fallback={<div className="p-6 text-sm text-[#8b7b76]">Carregando formulário de avaliação...</div>}>
+			<FormAvaliacao />
+		</Suspense>
+	);
 }

@@ -1,27 +1,20 @@
 "use client";
 
-import { Pencil, SquarePlus, Stethoscope, Trash2 } from "lucide-react";
+import { Filter, Pencil, Search, SquarePlus, Stethoscope, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
+import ModalConfirmacao from "../../components/modal/ModalConfirmacao";
 
 export default function ProfissionalPage() {
 	const [profissionais, setProfissionais] = useState([]);
 	const [usuarioAutenticado, setUsuarioAutenticado] = useState(null);
-
-	const getUsuarioAutenticadoId = () => {
-		if (!usuarioAutenticado) return null;
-		if (Number.isFinite(Number(usuarioAutenticado.pro_id)))
-			return Number(usuarioAutenticado.pro_id);
-		if (usuarioAutenticado.usu_id) {
-			const usuarioId = usuarioAutenticado.usu_id.usu_id ?? usuarioAutenticado.usu_id;
-			if (Number.isFinite(Number(usuarioId))) return Number(usuarioId);
-		}
-		if (Number.isFinite(Number(usuarioAutenticado.idProfissional)))
-			return Number(usuarioAutenticado.idProfissional);
-		return null;
-	};
+	const [carregando, setCarregando] = useState(true);
+	const [buscaNome, setBuscaNome] = useState("");
+	const [especialidadeFiltro, setEspecialidadeFiltro] = useState("");
+	const [profParaExcluir, setProfParaExcluir] = useState(null);
+	const [excluindo, setExcluindo] = useState(false);
 
 	useEffect(() => {
 		async function carregarUsuarioAtual() {
@@ -40,26 +33,61 @@ export default function ProfissionalPage() {
 	}, []);
 
 	async function getProfissionais() {
+		setCarregando(true);
 		try {
 			const response = await apiClient.get("/profissional");
-			if (response) {
+			if (response && Array.isArray(response)) {
+				setProfissionais(response);
+			} else if (response) {
 				setProfissionais(response);
 			}
 		} catch (erro) {
 			console.log("Erro ao buscar profissionais", erro);
+		} finally {
+			setCarregando(false);
 		}
 	}
 
-	async function deletarProfissional(id) {
+	async function confirmarExclusaoProfissional() {
+		if (!profParaExcluir) return;
+		setExcluindo(true);
+
 		try {
-			const response = await apiClient.delete(`/profissional/${id}`);
+			const response = await apiClient.delete(`/profissional/${profParaExcluir.pro_id}`);
 			if (response?.msg) {
 				await getProfissionais();
-				toast.success(response.msg);
+				toast.success(response.msg || "Profissional excluído com sucesso!");
 			}
+			setProfParaExcluir(null);
 		} catch (error) {
 			console.log("Erro ao deletar", error);
+		} finally {
+			setExcluindo(false);
 		}
+	}
+
+	// Lista de especialidades únicas
+	const especialidadesDisponiveis = [
+		...new Set(profissionais.map((p) => p.pro_especialidade).filter(Boolean)),
+	].sort();
+
+	const profissionaisFiltrados = profissionais.filter((prof) => {
+		const matchNome =
+			!buscaNome.trim() ||
+			String(prof.pro_nome || "").toLowerCase().includes(buscaNome.trim().toLowerCase());
+
+		const matchEspecialidade =
+			!especialidadeFiltro ||
+			String(prof.pro_especialidade || "").toLowerCase() === especialidadeFiltro.toLowerCase();
+
+		return matchNome && matchEspecialidade;
+	});
+
+	const temFiltroAtivo = Boolean(buscaNome || especialidadeFiltro);
+
+	function limparFiltros() {
+		setBuscaNome("");
+		setEspecialidadeFiltro("");
 	}
 
 	return (
@@ -80,8 +108,75 @@ export default function ProfissionalPage() {
 					</div>
 				</div>
 
+				{/* Filtros */}
+				<div className="border-b border-[#eadbd7] bg-white px-5 py-4">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
+						<div>
+							<label htmlFor="filtro-nome-profissional" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+								Nome do Profissional
+							</label>
+							<div className="relative">
+								<Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8b7b76]" />
+								<input
+									id="filtro-nome-profissional"
+									type="search"
+									value={buscaNome}
+									onChange={(e) => setBuscaNome(e.target.value)}
+									placeholder="Buscar pelo nome..."
+									className="h-10 w-full rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition placeholder:text-[#a89a95] focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								/>
+							</div>
+						</div>
+
+						<div>
+							<label htmlFor="filtro-especialidade-profissional" className="mb-1.5 block text-xs font-semibold text-[#514743]">
+								Especialidade
+							</label>
+							<div className="relative">
+								<Filter size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b89555]" />
+								<select
+									id="filtro-especialidade-profissional"
+									value={especialidadeFiltro}
+									onChange={(e) => setEspecialidadeFiltro(e.target.value)}
+									className="h-10 w-full appearance-none rounded-lg border border-[#eadbd7] bg-white pl-9 pr-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+								>
+									<option value="">Todas as especialidades</option>
+									{especialidadesDisponiveis.map((esp) => (
+										<option key={esp} value={esp}>
+											{esp}
+										</option>
+									))}
+								</select>
+							</div>
+						</div>
+
+						{temFiltroAtivo && (
+							<div className="flex items-end">
+								<button
+									type="button"
+									onClick={limparFiltros}
+									className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#eadbd7] bg-white px-3 text-sm font-medium text-[#514743] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
+								>
+									<X size={16} />
+									Limpar filtros
+								</button>
+							</div>
+						)}
+					</div>
+
+					{temFiltroAtivo && (
+						<div className="mt-3 text-xs text-[#8b7b76]">
+							Exibindo <strong>{profissionaisFiltrados.length}</strong> de <strong>{profissionais.length}</strong> profissionais
+						</div>
+					)}
+				</div>
+
 				<div className="overflow-x-auto">
-					{!profissionais.length ? (
+					{carregando ? (
+						<div className="px-5 py-14 text-center text-sm text-[#8b7b76]">
+							Carregando profissionais...
+						</div>
+					) : !profissionais.length ? (
 						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
 							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3d6d2] text-[#b89555]">
 								<Stethoscope size={24} strokeWidth={1.8} />
@@ -89,6 +184,18 @@ export default function ProfissionalPage() {
 							<h2 className="mt-4 text-sm font-semibold text-[#514743]">
 								Nenhum profissional cadastrado
 							</h2>
+						</div>
+					) : !profissionaisFiltrados.length ? (
+						<div className="flex flex-col items-center justify-center px-5 py-14 text-center">
+							<div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fcf0ee] text-[#8b7b76]">
+								<Filter size={22} strokeWidth={1.8} />
+							</div>
+							<h2 className="mt-4 text-sm font-semibold text-[#514743]">
+								Nenhum profissional corresponde aos filtros
+							</h2>
+							<p className="mt-1 text-sm text-[#8b7b76]">
+								Tente alterar os termos ou limpar os filtros.
+							</p>
 						</div>
 					) : (
 						<table className="min-w-full divide-y divide-[#eadbd7]">
@@ -102,7 +209,7 @@ export default function ProfissionalPage() {
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-[#eadbd7]">
-								{profissionais.map((obj) => (
+								{profissionaisFiltrados.map((obj) => (
 									<tr
 										className="bg-white text-sm transition-colors hover:bg-[#fcf0ee]"
 										key={obj.pro_id}
@@ -133,20 +240,29 @@ export default function ProfissionalPage() {
 															Number(obj.usu_id) === usuarioAutenticadoId);
 
 													if (!usuarioAutenticado || ehMesmoProfissional) {
-														return null;
+														return (
+															<span
+																title="Você está conectado com esta conta de profissional"
+																className="inline-flex items-center rounded-md bg-[#f3e1de] px-2.5 py-1 text-xs font-semibold text-[#8b5f5b]"
+															>
+																Sua conta (Ativo)
+															</span>
+														);
 													}
 
 													return (
 														<>
 															<Link
 																href={`/adm/profissionais/alterar/${obj.pro_id}`}
+																title="Alterar profissional"
 																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
 															>
 																<Pencil size={17} />
 															</Link>
 															<button
 																type="button"
-																onClick={() => deletarProfissional(obj.pro_id)}
+																title="Excluir profissional"
+																onClick={() => setProfParaExcluir(obj)}
 																className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]"
 															>
 																<Trash2 size={17} />
@@ -163,6 +279,21 @@ export default function ProfissionalPage() {
 					)}
 				</div>
 			</div>
+
+			<ModalConfirmacao
+				aberto={Boolean(profParaExcluir)}
+				titulo="Excluir Profissional"
+				descricao={
+					profParaExcluir
+						? `Tem certeza que deseja excluir o profissional "${profParaExcluir.pro_nome}"? Esta ação não pode ser desfeita.`
+						: ""
+				}
+				textoConfirmar="Excluir Profissional"
+				textoCancelar="Cancelar"
+				carregando={excluindo}
+				onConfirmar={confirmarExclusaoProfissional}
+				onCancelar={() => setProfParaExcluir(null)}
+			/>
 		</div>
 	);
 }

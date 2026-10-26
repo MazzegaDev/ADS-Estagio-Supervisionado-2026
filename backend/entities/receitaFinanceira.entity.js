@@ -6,14 +6,18 @@ export default class ReceitaFinanceira extends Base {
 	#rece_valor;
 	#rece_pagamento;
 	#ate_id;
+	#paciente_nome;
+	#procedimento_nome;
 
-	constructor(rece_id, rece_data, rece_valor, rece_pagamento, ate_id) {
+	constructor(rece_id, rece_data, rece_valor, rece_pagamento, ate_id, paciente_nome = "", procedimento_nome = "") {
 		super();
 		this.#rece_id = rece_id;
 		this.#rece_data = rece_data;
 		this.#rece_valor = rece_valor;
 		this.#rece_pagamento = rece_pagamento;
 		this.#ate_id = ate_id;
+		this.#paciente_nome = paciente_nome;
+		this.#procedimento_nome = procedimento_nome;
 	}
 
 	get rece_id() {
@@ -55,8 +59,33 @@ export default class ReceitaFinanceira extends Base {
 	set ate_id(ate_id) {
 		this.#ate_id = ate_id;
 	}
+
+	get paciente_nome() {
+		return this.#paciente_nome;
+	}
+
+	set paciente_nome(paciente_nome) {
+		this.#paciente_nome = paciente_nome;
+	}
+
+	get procedimento_nome() {
+		return this.#procedimento_nome;
+	}
+
+	set procedimento_nome(procedimento_nome) {
+		this.#procedimento_nome = procedimento_nome;
+	}
+
 	static toMap(row) {
-		return new ReceitaFinanceira(row["id"], row["data"], row["valor"], row["pagamento"], row["id_atendimento"]);
+		return new ReceitaFinanceira(
+			row["id"],
+			row["data"],
+			row["valor"],
+			row["pagamento"],
+			row["id_atendimento"],
+			row["paciente_nome"] || "",
+			row["procedimento_nome"] || ""
+		);
 	}
 
 	validar() {

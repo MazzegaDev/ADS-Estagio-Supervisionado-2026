@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, Save } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Toaster, toast } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
 export default function FormReceitaMedica({ receitaId = null }) {
 	const router = useRouter();
+	const searchParams = useSearchParams();
+	const atendimentoParam = searchParams ? searchParams.get("atendimentoId") : null;
+	const origemAtendimento = Boolean(atendimentoParam);
+
 	const modoEdicao = Boolean(receitaId);
 	const [medicamentos, setMedicamentos] = useState([]);
 	const [pacientes, setPacientes] = useState([]);
 	const [medicamentosSelecionados, setMedicamentosSelecionados] = useState([]);
-	const [atendimentoId, setAtendimentoId] = useState("");
+	const [atendimentoId, setAtendimentoId] = useState(atendimentoParam || "");
 	const [pacienteId, setPacienteId] = useState("");
 	const [quantidade, setQuantidade] = useState("");
 	const [dosagens, setDosagens] = useState({});
@@ -33,15 +37,17 @@ export default function FormReceitaMedica({ receitaId = null }) {
 						apiClient.get(`/receita-medica/consultarReceitaCompleta/${receitaId}`),
 					);
 					requisicoes.push(apiClient.get("/receita-medica/consultarReceitas"));
+				} else if (atendimentoParam) {
+					requisicoes.push(apiClient.get(`/atendimento/${atendimentoParam}`));
 				}
 
-				const [medicamentosResponse, pacientesResponse, receitaResponse, receitasResponse] =
+				const [medicamentosResponse, pacientesResponse, terceiroResponse, receitasResponse] =
 					await Promise.all(requisicoes);
 				setMedicamentos(Array.isArray(medicamentosResponse) ? medicamentosResponse : []);
 				setPacientes(Array.isArray(pacientesResponse) ? pacientesResponse : []);
 
-				if (modoEdicao && receitaResponse) {
-					const dadosReceita = receitaResponse.receita ?? receitaResponse;
+				if (modoEdicao && terceiroResponse) {
+					const dadosReceita = terceiroResponse.receita ?? terceiroResponse;
 					const receitaListada = (
 						Array.isArray(receitasResponse) ? receitasResponse : []
 					).find((receita) => String(receita.reme_id) === String(receitaId));
@@ -52,6 +58,18 @@ export default function FormReceitaMedica({ receitaId = null }) {
 
 					setAtendimentoId(String(dadosReceita?.ate_id ?? ""));
 					setPacienteId(String(pacienteIdReceita ?? ""));
+				} else if (!modoEdicao && atendimentoParam) {
+					setAtendimentoId(String(atendimentoParam));
+					// Se o atendimento retornou dados com paciente, pre-seleciona o paciente
+					if (terceiroResponse) {
+						const ate = Array.isArray(terceiroResponse?.atendimento)
+							? terceiroResponse.atendimento[0]
+							: (terceiroResponse?.atendimento ?? terceiroResponse);
+						const pacId = ate?.tra_id?.pac_id?.pac_id || ate?.pac_id?.pac_id || ate?.pac_id;
+						if (pacId) {
+							setPacienteId(String(pacId));
+						}
+					}
 				}
 			} catch (error) {
 				console.log("Erro ao buscar medicamentos e pacientes", error);
@@ -64,7 +82,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 		}
 
 		carregarDados();
-	}, [modoEdicao, receitaId]);
+	}, [modoEdicao, receitaId, atendimentoParam]);
 
 	function alternarMedicamento(id) {
 		setMedicamentosSelecionados((atuais) => {
@@ -270,7 +288,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 			dados.itreme_observacao.some((observacao) => !observacao)
 		) {
 			toast.error(
-				"Informe atendimento, paciente, medicamento, dosagem, tempo de consumo e orientação para todos os itens.",
+				"Por favor, preencha todos os campos obrigatórios da receita médica (atendimento, paciente, medicamentos, dosagem, tempo de consumo e orientação).",
 			);
 			return;
 		}
@@ -282,18 +300,15 @@ export default function FormReceitaMedica({ receitaId = null }) {
 				: await apiClient.post("/receita-medica", dados);
 			if (response) {
 				toast.success(
-					response.msg || (modoEdicao ? "Itens alterados!" : "Receita médica cadastrada!"),
+					response.msg ||
+						(modoEdicao
+							? "Receita médica atualizada com sucesso!"
+							: "Receita médica cadastrada com sucesso!"),
 				);
 				if (modoEdicao) {
 					router.push(`/adm/receitas-medicas/${receitaId}`);
 				} else {
-					setAtendimentoId("");
-					setQuantidade("");
-					setDosagens({});
-					setObservacoes({});
-					setTemposConsumo({});
-					setMedicamentosSelecionados([]);
-					setPacienteId("");
+					router.push("/adm/receitas-medicas");
 				}
 			}
 		} catch (error) {
@@ -345,25 +360,36 @@ export default function FormReceitaMedica({ receitaId = null }) {
 					className="flex flex-1 flex-col gap-6 p-5 sm:p-8"
 				>
 					<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-						<div className="flex flex-col gap-2">
-							<label
-								htmlFor="atendimento-id"
-								className="text-sm font-semibold text-[#514743]"
-							>
-								ID do atendimento
-							</label>
-							<input
-								id="atendimento-id"
-								type="number"
-								min="1"
-								step="1"
-								value={atendimentoId}
-								onChange={(event) => setAtendimentoId(event.target.value)}
-								disabled={modoEdicao}
-								placeholder="Digite o ID do atendimento"
-								className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
-							/>
-						</div>
+						{!origemAtendimento ? (
+							<div className="flex flex-col gap-2">
+								<label
+									htmlFor="atendimento-id"
+									className="text-sm font-semibold text-[#514743]"
+								>
+									ID do atendimento
+								</label>
+								<input
+									id="atendimento-id"
+									type="number"
+									min="1"
+									step="1"
+									value={atendimentoId}
+									onChange={(event) => setAtendimentoId(event.target.value)}
+									disabled={modoEdicao}
+									placeholder="Digite o ID do atendimento"
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
+								/>
+							</div>
+						) : (
+							<div className="flex flex-col justify-center rounded-lg border border-[#c9d9ed] bg-[#edf4fc] px-4 py-3 text-sm text-[#45698d]">
+								<span className="text-[11px] font-semibold uppercase tracking-wider text-[#45698d]/80">
+									Atendimento Vinculado
+								</span>
+								<span className="font-semibold text-[#45698d]">
+									Atendimento #{atendimentoId}
+								</span>
+							</div>
+						)}
 						<div className="flex flex-col gap-2">
 							<label htmlFor="paciente-id" className="text-sm font-semibold text-[#514743]">
 								Paciente

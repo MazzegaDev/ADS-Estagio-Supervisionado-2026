@@ -22,9 +22,22 @@ export const ContextProvider = ({ children }) => {
 		setLoading(false);
 	}
 
+	async function logout() {
+		try {
+			await apiClient.post("/auth/logout");
+		} catch (error) {
+			console.error("Erro ao encerrar sessão:", error);
+		} finally {
+			setUser(null);
+			if (typeof window !== "undefined") {
+				window.location.href = "/";
+			}
+		}
+	}
+
 	//retorna o contexto
 	return (
-		<appContexto.Provider value={{ user, setUser }}>
+		<appContexto.Provider value={{ user, setUser, logout }}>
 			{loading ? (
 				<div className="flex min-h-screen items-center justify-center">
 					<h1>Carregando...</h1>

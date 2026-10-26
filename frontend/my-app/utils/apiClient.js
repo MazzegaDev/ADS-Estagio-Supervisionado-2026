@@ -25,103 +25,195 @@ export class ApiClient {
 		ApiClient.instance.jwt = jwt;
 	}
 
-	async get(endpoint) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "GET",
-			credentials: "include",
-			headers: this.headers,
-		});
+	async request(metodo, endpoint, body = null, isFormData = false) {
+		const inicio = Date.now();
+		try {
+			const opcoes = {
+				method: metodo,
+				credentials: "include",
+				headers: isFormData ? undefined : this.headers,
+			};
 
-		return await this.checarResposta(response);
+			if (body !== null) {
+				opcoes.body = isFormData ? body : JSON.stringify(body);
+			}
+
+			console.log(
+				`%c[API REQ] ${metodo} ${endpoint}`,
+				"color: #2563eb; font-weight: bold;",
+				body !== null ? body : "",
+			);
+
+			const response = await fetch(this.baseUrl + endpoint, opcoes);
+			return await this.checarResposta(response, metodo, endpoint, inicio);
+		} catch (error) {
+			const duracao = Date.now() - inicio;
+			console.error(
+				`%c[API NETWORK ERROR] Falha de conexão em ${metodo} ${endpoint} (${duracao}ms):`,
+				"color: #dc2626; font-weight: bold;",
+				error,
+			);
+			toast.error("Não foi possível conectar ao servidor. Verifique sua conexão com a internet.");
+			return null;
+		}
+	}
+
+	async get(endpoint) {
+		return await this.request("GET", endpoint);
 	}
 
 	async getBlob(endpoint) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "GET",
-			credentials: "include",
-			headers: this.headers,
-		});
+		const inicio = Date.now();
+		try {
+			console.log(
+				`%c[API REQ BLOB] GET ${endpoint}`,
+				"color: #2563eb; font-weight: bold;",
+			);
 
-		if (response.ok) {
-			return {
-				blob: await response.blob(),
-				contentDisposition: response.headers.get("Content-Disposition"),
-			};
+			const response = await fetch(this.baseUrl + endpoint, {
+				method: "GET",
+				credentials: "include",
+				headers: this.headers,
+			});
+
+			const duracao = Date.now() - inicio;
+			if (response.ok) {
+				console.log(
+					`%c[API RES BLOB 200] GET ${endpoint} (${duracao}ms)`,
+					"color: #16a34a; font-weight: bold;",
+				);
+				return {
+					blob: await response.blob(),
+					contentDisposition: response.headers.get("Content-Disposition"),
+				};
+			}
+
+			return await this.checarResposta(response, "GET", endpoint, inicio);
+		} catch (error) {
+			const duracao = Date.now() - inicio;
+			console.error(
+				`%c[API NETWORK ERROR] Falha ao baixar arquivo de ${endpoint} (${duracao}ms):`,
+				"color: #dc2626; font-weight: bold;",
+				error,
+			);
+			toast.error("Não foi possível conectar ao servidor para baixar o arquivo.");
+			return null;
 		}
-
-		return await this.checarResposta(response);
 	}
 
 	async post(endpoint, body) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "POST",
-			headers: this.headers,
-			credentials: "include",
-			body: JSON.stringify(body),
-		});
-
-		return await this.checarResposta(response);
+		return await this.request("POST", endpoint, body);
 	}
 
 	async put(endpoint, body) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "PUT",
-			headers: this.headers,
-			credentials: "include",
-			body: JSON.stringify(body),
-		});
-
-		return await this.checarResposta(response);
+		return await this.request("PUT", endpoint, body);
 	}
 
 	async delete(endpoint) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "DELETE",
-			credentials: "include",
-			headers: this.headers,
-		});
-
-		return await this.checarResposta(response);
+		return await this.request("DELETE", endpoint);
 	}
 
 	async patch(endpoint, body) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "PATCH",
-			headers: this.headers,
-			credentials: "include",
-			body: JSON.stringify(body),
-		});
-
-		return await this.checarResposta(response);
+		return await this.request("PATCH", endpoint, body);
 	}
 
 	async postFormData(endpoint, body) {
-		const response = await fetch(this.baseUrl + endpoint, {
-			method: "POST",
-			credentials: "include",
-			body: body,
-		});
-
-		return await this.checarResposta(response);
+		return await this.request("POST", endpoint, body, true);
 	}
 
-	async checarResposta(response) {
+	extrairMensagemAmigavel(resposta, status) {
+		const rawMsg = resposta?.msg || resposta?.message || resposta?.error || resposta?.erro;
+		const texto = typeof rawMsg === "string" ? rawMsg.trim() : "";
+
+		if (texto) {
+			const lower = texto.toLowerCase();
+			if (lower.includes("foreign key") || lower.includes("er_row_is_referenced") || lower.includes("parent row")) {
+				return "Não é possível excluir ou alterar este registro pois ele possui outros registros vinculados no sistema.";
+			}
+			if (lower.includes("duplicate entry") || lower.includes("er_dup_entry")) {
+				return "Já existe um registro com as informações fornecidas.";
+			}
+			if (
+				lower.includes("sqlstate") ||
+				lower.includes("syntax error") ||
+				lower.includes("syntaxerror") ||
+				lower.includes("cannot read properties") ||
+				lower.includes("undefined is not") ||
+				/^\s*at\s+[\w.<>]+/.test(texto)
+			) {
+				if (status >= 500) {
+					return "Ocorreu um problema ao processar sua solicitação no servidor. Tente novamente em instantes.";
+				}
+				return "Dados inconsistentes na solicitação. Verifique os dados informados e tente novamente.";
+			}
+			return texto;
+		}
+
+		switch (status) {
+			case 400:
+				return "Dados inválidos ou incompletos. Verifique as informações e tente novamente.";
+			case 401:
+				return "Sessão expirada. Redirecionando para o login...";
+			case 403:
+				return "Você não tem permissão para realizar esta operação.";
+			case 404:
+				return "O registro solicitado não foi encontrado.";
+			case 409:
+				return "Conflito ao salvar os dados. Verifique se o registro já existe.";
+			case 500:
+			case 502:
+			case 503:
+			case 504:
+				return "Ocorreu um problema ao processar sua solicitação no servidor. Tente novamente em instantes.";
+			default:
+				return "Não foi possível concluir a solicitação. Verifique sua conexão e tente novamente.";
+		}
+	}
+
+	async checarResposta(response, metodo = "", endpoint = "", inicio = 0) {
+		const duracao = inicio ? Date.now() - inicio : 0;
+
 		if (response.ok) {
-			const json = await response.json();
-			return json;
+			try {
+				const json = await response.json();
+				console.log(
+					`%c[API RES ${response.status}] ${metodo} ${endpoint} (${duracao}ms)`,
+					"color: #16a34a; font-weight: bold;",
+					json,
+				);
+				return json;
+			} catch (e) {
+				console.log(
+					`%c[API RES ${response.status}] ${metodo} ${endpoint} (${duracao}ms)`,
+					"color: #16a34a; font-weight: bold;",
+				);
+				return true;
+			}
 		} else {
-			let resposta = await response.json();
-			if (response.status === 401 && typeof window !== "undefined") {
-				window.location.replace("/");
-				return;
+			let resposta = null;
+			try {
+				resposta = await response.json();
+			} catch (e) {
+				resposta = null;
 			}
 
-			console.log(`Erro ao realizar requisição! HTTP Status: ${response.status}`);
-			if (resposta.msg) {
-				toast.error(resposta.msg);
-			} else {
-				toast.error(`Erro ao realizar requisição! HTTP Status: ${response.status}`);
+			if (response.status === 401 && typeof window !== "undefined") {
+				console.warn(
+					`%c[API 401 UNAUTHORIZED] ${metodo} ${endpoint} - Redirecionando para login...`,
+					"color: #dc2626; font-weight: bold;",
+				);
+				window.location.replace("/");
+				return null;
 			}
+
+			console.warn(
+				`%c[API ERRO ${response.status}] ${metodo} ${endpoint} (${duracao}ms)`,
+				"color: #dc2626; font-weight: bold;",
+				resposta,
+			);
+			const mensagem = this.extrairMensagemAmigavel(resposta, response.status);
+			toast.error(mensagem);
+			return null;
 		}
 	}
 }

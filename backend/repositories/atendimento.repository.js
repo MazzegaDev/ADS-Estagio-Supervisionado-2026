@@ -13,7 +13,7 @@ export default class AtendimentoRepository {
 
 	async cadastrar(dados) {
 		const sql = `
-               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, status ,id_tratamento) values (?, ?, ?, ?, ?, ?, ?)
+               INSERT INTO atendimento (horarioInicio, data, observacoes, tipo, id_agendamento, status ,id_tratamento, id_avaliacao) values (?, ?, ?, ?, ?, ?, ?, ?)
       `;
 		const values = [
 			dados.ate_horarioInicio,
@@ -23,6 +23,7 @@ export default class AtendimentoRepository {
 			dados.age_id,
 			dados.ate_status,
 			dados.tra_id,
+			dados.ava_id || null,
 		];
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
@@ -65,7 +66,11 @@ export default class AtendimentoRepository {
                p.id AS pac_id,
                p.nome AS pac_nome,
 
-					pro.nome AS profissional_nome
+					pro.nome AS profissional_nome,
+					a.id_avaliacao AS ava_id,
+					av.dataAvaliacao AS ava_dataAvaliacao,
+					av.queixa AS ava_queixa,
+					av.resultado AS ava_resultado
             FROM atendimento a
 
             INNER JOIN agendamento ag
@@ -77,7 +82,9 @@ export default class AtendimentoRepository {
             INNER JOIN paciente p
                ON t.id_paciente = p.id
 				INNER JOIN profissional pro
-					ON ag.id_profissional = pro.id`;
+					ON ag.id_profissional = pro.id
+				LEFT JOIN avaliacao av
+					ON a.id_avaliacao = av.id`;
 		let atendimento = [];
 
 		const rows = await this.#db.ExecutaComando(sql);
@@ -112,7 +119,11 @@ export default class AtendimentoRepository {
                p.id AS pac_id,
                p.nome AS pac_nome,
 
-					pro.nome AS profissional_nome
+					pro.nome AS profissional_nome,
+					a.id_avaliacao AS ava_id,
+					av.dataAvaliacao AS ava_dataAvaliacao,
+					av.queixa AS ava_queixa,
+					av.resultado AS ava_resultado
             FROM atendimento a
 
             INNER JOIN agendamento ag
@@ -125,6 +136,8 @@ export default class AtendimentoRepository {
                ON t.id_paciente = p.id
 				INNER JOIN profissional pro
 					ON ag.id_profissional = pro.id
+				LEFT JOIN avaliacao av
+					ON a.id_avaliacao = av.id
             WHERE a.id = ?`;
 		const values = [id];
 
@@ -195,7 +208,7 @@ export default class AtendimentoRepository {
 	async atualizar(dados) {
 		const sql = `
                UPDATE atendimento
-               SET data = ?, observacoes = ?, tipo = ?, id_agendamento = ?, id_tratamento = ?
+               SET data = ?, observacoes = ?, tipo = ?, id_agendamento = ?, id_tratamento = ?, id_avaliacao = ?
                WHERE id = ?
       `;
 		const values = [
@@ -204,6 +217,7 @@ export default class AtendimentoRepository {
 			dados.ate_tipo,
 			dados.age_id,
 			dados.tra_id,
+			dados.ava_id || null,
 			dados.ate_id,
 		];
 
@@ -231,6 +245,14 @@ export default class AtendimentoRepository {
 			ate_observacoes: row["ate_observacoes"],
 			ate_tipo: row["ate_tipo"],
 			ate_status: row["ate_status"],
+			ava_id: row["ava_id"]
+				? {
+						ava_id: row["ava_id"],
+						ava_dataAvaliacao: row["ava_dataAvaliacao"],
+						ava_queixa: row["ava_queixa"],
+						ava_resultado: row["ava_resultado"],
+				  }
+				: null,
 			age_id: {
 				age_id: row["age_id"],
 				age_data: row["age_data"],

@@ -11,6 +11,7 @@ export default class AtendimentoEntity extends Base {
 
 	#age_id;
 	#tra_id;
+	#ava_id;
 	constructor(
 		ate_id,
 		ate_horarioInicio,
@@ -21,6 +22,7 @@ export default class AtendimentoEntity extends Base {
 		ate_status,
 		age_id,
 		tra_id,
+		ava_id = null,
 	) {
 		super();
 		this.#ate_id = ate_id;
@@ -32,6 +34,7 @@ export default class AtendimentoEntity extends Base {
 		this.#ate_tipo = ate_tipo;
 		this.#age_id = age_id;
 		this.#tra_id = tra_id;
+		this.#ava_id = ava_id;
 	}
 
 	get ate_status() {
@@ -46,7 +49,7 @@ export default class AtendimentoEntity extends Base {
 		return this.#ate_data;
 	}
 
-	set ate_id(ate_data) {
+	set ate_data(ate_data) {
 		this.#ate_data = ate_data;
 	}
 
@@ -104,5 +107,13 @@ export default class AtendimentoEntity extends Base {
 
 	set age_id(age_id) {
 		this.#age_id = age_id;
+	}
+
+	get ava_id() {
+		return this.#ava_id;
+	}
+
+	set ava_id(ava_id) {
+		this.#ava_id = ava_id;
 	}
 }

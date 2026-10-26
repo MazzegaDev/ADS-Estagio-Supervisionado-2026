@@ -4,28 +4,47 @@ import Database from "./database/db.js";
 const port = process.env.PORT || 5000;
 
 const server = app.listen(port, () => {
-	console.log(`Servidor rodando em http://localhost:${port}`);
+	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
+	console.log(`=======================================================`);
+	console.log(`[${ts}] [SERVIDOR INICIADO] API rodando em http://localhost:${port}`);
+	console.log(`[${ts}] [CONFIG] Ambiente: ${process.env.NODE_ENV || "development"}`);
+	console.log(`[${ts}] [CONFIG] Banco de Dados: ${process.env.DB_DATABASE || "estetica"} @ ${process.env.DB_HOST || "localhost"}`);
+	console.log(`[${ts}] [CONFIG] Frontend Origem CORS: ${process.env.FRONTEND_URL || "http://localhost:3000"}`);
+	console.log(`=======================================================`);
+});
+
+// Captura de rejeições de Promises e exceções não tratadas
+process.on("unhandledRejection", (motivo, promessa) => {
+	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
+	console.error(`[${ts}] [PROCESSO ERRO] Rejeição de Promise não tratada:`, motivo);
+});
+
+process.on("uncaughtException", (erro) => {
+	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
+	console.error(`[${ts}] [PROCESSO CRÍTICO] Exceção não capturada:`, erro);
 });
 
 const finalizar = async (sinal) => {
-	console.log(`Recebido ${sinal}. Encerrando servidor e liberando conexões com o banco...`);
+	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
+	console.log(`\n[${ts}] [ENCERRAMENTO] Recebido sinal ${sinal}. Encerrando servidor e liberando conexões...`);
 	server.close(async () => {
 		try {
 			await Database.fecharPool();
-			console.log("Pool de conexões com o banco finalizado com sucesso.");
+			console.log(`[${ts}] [ENCERRAMENTO] Pool de conexões finalizado com sucesso.`);
 			process.exit(0);
 		} catch (error) {
-			console.error("Erro ao fechar o pool de conexões:", error);
+			console.error(`[${ts}] [ENCERRAMENTO ERRO] Erro ao fechar pool de conexões:`, error);
 			process.exit(1);
 		}
 	});
 
 	// Força encerramento se conexões pendentes não finalizarem em até 10 segundos
 	setTimeout(() => {
-		console.error("Encerramento forçado após timeout.");
+		console.error(`[${ts}] [ENCERRAMENTO ERRO] Encerramento forçado após timeout de 10s.`);
 		process.exit(1);
 	}, 10000).unref();
 };
 
 process.on("SIGTERM", () => finalizar("SIGTERM"));
 process.on("SIGINT", () => finalizar("SIGINT"));
+

@@ -1,23 +1,39 @@
 import AgendamentoRepository from "../repositories/agendamento.repository.js";
 import AgendamentoEntity from "../entities/agendamento.entity.js";
+import TratamentoRepository from "../repositories/tratamento.repository.js";
 
 export default class AgendamentoController {
     #repo;
+    #tratamentoRepo;
 
-    constructor(repo = new AgendamentoRepository()) {
+    constructor(repo = new AgendamentoRepository(), tratamentoRepo = new TratamentoRepository()) {
         this.#repo = repo;
+        this.#tratamentoRepo = tratamentoRepo;
     }
 
     async cadastrar(req, res) {
         try {
             const body = req.body;
             const statusPadrao = body.age_status || "Agendado"; 
-            
+            const idTratamento = body.age_id_tratamento || body.id_tratamento || null;
+
+            if (idTratamento) {
+                const tratamento = await this.#tratamentoRepo.consultarTratamentoPorId(idTratamento);
+                if (!tratamento) {
+                    return res.status(404).json({ msg: "Tratamento vinculado não encontrado." });
+                }
+                const pacienteTratamentoId = tratamento.pac_id?.pac_id ?? tratamento.pac_id ?? tratamento.id_paciente;
+                if (String(pacienteTratamentoId) !== String(body.age_id_paciente)) {
+                    return res.status(400).json({ msg: "O tratamento selecionado não pertence ao paciente informado." });
+                }
+            }
+
             const entidade = new AgendamentoEntity(
                 0, body.age_data, statusPadrao, body.age_observacao, 
                 body.age_id_profissional, body.age_id_paciente,
                 body.age_tipo_agendamento,
-                body.age_servicos
+                body.age_servicos || [],
+                idTratamento
             );
             
             if (!entidade.validar()) return res.status(400).json({ msg: "Parâmetros obrigatórios incorretos ou faltando." });
@@ -49,10 +65,14 @@ export default class AgendamentoController {
                 age_id: item.age_id,
                 age_data: item.age_data,
                 age_status: item.age_status,
-                age_tipo_agendamento: item.age_tipo_agendamento, // Retornando o novo campo
+                age_tipo_agendamento: item.age_tipo_agendamento,
                 age_observacao: item.age_observacao,
                 age_id_profissional: item.age_id_profissional,
                 age_id_paciente: item.age_id_paciente,
+                age_id_tratamento: item.age_id_tratamento,
+                tratamento_nome: item.tratamento_nome,
+                tratamento_valor_total: item.tratamento_valor_total,
+                tratamento_quantidade_sessoes: item.tratamento_quantidade_sessoes,
                 age_servicos: item.age_servicos
             });
         } catch (error) {
@@ -64,11 +84,25 @@ export default class AgendamentoController {
     async atualizar(req, res) {
         try {
             const body = req.body;
+            const idTratamento = body.age_id_tratamento || body.id_tratamento || null;
+
+            if (idTratamento) {
+                const tratamento = await this.#tratamentoRepo.consultarTratamentoPorId(idTratamento);
+                if (!tratamento) {
+                    return res.status(404).json({ msg: "Tratamento vinculado não encontrado." });
+                }
+                const pacienteTratamentoId = tratamento.pac_id?.pac_id ?? tratamento.pac_id ?? tratamento.id_paciente;
+                if (String(pacienteTratamentoId) !== String(body.age_id_paciente)) {
+                    return res.status(400).json({ msg: "O tratamento selecionado não pertence ao paciente informado." });
+                }
+            }
+
             const entidade = new AgendamentoEntity(
                 body.age_id, body.age_data, body.age_status, body.age_observacao, 
                 body.age_id_profissional, body.age_id_paciente, 
-                body.age_tipo_agendamento, // Novo campo passado aqui
-                body.age_servicos
+                body.age_tipo_agendamento,
+                body.age_servicos || [],
+                idTratamento
             );
 
             if (!body.age_id || !entidade.validar()) return res.status(400).json({ msg: "Dados inválidos para atualização." });

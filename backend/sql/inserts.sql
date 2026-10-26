@@ -1,4 +1,3 @@
-
 USE sage_der;
 
 -- =========================================
@@ -90,26 +89,13 @@ INSERT INTO Insumos (id, nome, quantidade) VALUES
 INSERT INTO Medicamentos
 (id, principioAtivo, tipo, modoDeConsumo, unidadeDeMedida)
 VALUES
-(1, 'Ácido hialurônico', 'Externo',
- 'Dermatológica', 'Aplicação'),
-
-(2, 'Ácido glicólico', 'Externo',
- 'Dermatológica', 'Aplicação'),
-
-(3, 'Dexpantenol', 'Externo',
- 'Dermatológica', 'Aplicação'),
-
-(4, 'Vitamina C', 'Externo',
- 'Dermatológica', 'Gotas'),
-
-(5, 'Clorexidina', 'Externo',
- 'Dermatológica', 'Aplicação'),
-
-(6, 'Protetor solar FPS 50', 'Externo',
- 'Dermatológica', 'Aplicação'),
-
-(7, 'Creme hidratante', 'Externo',
- 'Dermatológica', 'Aplicação');
+(1, 'Ácido hialurônico', 'Externo', 'Dermatológica', 'Aplicação'),
+(2, 'Ácido glicólico', 'Externo', 'Dermatológica', 'Aplicação'),
+(3, 'Dexpantenol', 'Externo', 'Dermatológica', 'Aplicação'),
+(4, 'Vitamina C', 'Externo', 'Dermatológica', 'Gotas'),
+(5, 'Clorexidina', 'Externo', 'Dermatológica', 'Aplicação'),
+(6, 'Protetor solar FPS 50', 'Externo', 'Dermatológica', 'Aplicação'),
+(7, 'Creme hidratante', 'Externo', 'Dermatológica', 'Aplicação');
 
 -- =========================================
 -- 7. SERVIÇOS E INSUMOS
@@ -134,8 +120,6 @@ VALUES
 (14, 1, 6, 5),
 (15, 1, 8, 1),
 (16, 1, 8, 5);
-
-
 
 -- =========================================
 -- 8. ANAMNESES
@@ -198,51 +182,8 @@ VALUES
  'Necessita avaliação profissional antes de procedimentos', 6);
 
 -- =========================================
--- 9. AGENDAMENTOS
--- Status ilustrativos para testes
--- =========================================
-
-INSERT INTO agendamento
-(id, data, status, observacao, id_profissional, id_paciente)
-VALUES
-(1, '2026-10-01', 'Concluído',
- 'Limpeza de pele e avaliação inicial', 1, 1),
-
-(2, '2026-10-02', 'Concluído',
- 'Avaliação de textura e manchas', 1, 2),
-
-(3, '2026-10-03', 'Concluído',
- 'Limpeza de pele profunda', 1, 3),
-
-(4, '2026-10-05', 'Concluído',
- 'Avaliação para tratamento corporal', 2, 4),
-
-(5, '2026-10-06', 'Concluído',
- 'Sessão de hidratação facial', 1, 5),
-
-(6, '2026-10-07', 'Concluído',
- 'Avaliação estética facial', 1, 6),
-
-(7, '2026-10-09', 'Agendado',
- 'Sessão de acompanhamento facial', 1, 1),
-
-(8, '2026-10-10', 'Agendado',
- 'Retorno para avaliação da pele', 1, 2),
-
-(9, '2026-10-12', 'Agendado',
- 'Sessão de drenagem linfática', 2, 4),
-
-(10, '2026-10-14', 'Agendado',
- 'Sessão de revitalização facial', 1, 5),
-
-(11, '2026-10-15', 'Agendado',
- 'Sessão de limpeza de pele', 1, 3),
-
-(12, '2026-10-16', 'Agendado',
- 'Sessão de acompanhamento', 1, 6);
-
--- =========================================
--- 10. TRATAMENTOS
+-- 9. TRATAMENTOS
+-- Cadastrados antes dos agendamentos para viabilizar as chaves estrangeiras
 -- =========================================
 
 INSERT INTO Tratamento
@@ -256,29 +197,7 @@ VALUES
 (6, 'Revitalização facial', 3, 510.00, 6);
 
 -- =========================================
--- 11. AGENDAMENTO E SERVIÇOS
--- =========================================
-
-INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES
-(1, 1),
-(1, 7),
-(2, 7),
-(2, 3),
-(3, 1),
-(4, 7),
-(4, 5),
-(5, 2),
-(6, 7),
-(6, 8),
-(7, 2),
-(8, 7),
-(9, 5),
-(10, 8),
-(11, 1),
-(12, 8);
-
--- =========================================
--- 12. SERVIÇOS VINCULADOS A TRATAMENTOS
+-- 10. SERVIÇOS VINCULADOS A TRATAMENTOS
 -- =========================================
 
 INSERT INTO tratamento_servico
@@ -292,3 +211,70 @@ VALUES
 (6, 4, 5, 120.00),
 (7, 5, 2, 110.00),
 (8, 6, 8, 170.00);
+
+-- =========================================
+-- 11. AGENDAMENTOS
+-- Inclui tipo_agendamento e id_tratamento integrados
+-- =========================================
+
+INSERT INTO agendamento
+(id, data, status, observacao, id_profissional, id_paciente, tipo_agendamento, id_tratamento)
+VALUES
+(1, '2026-10-18', 'Concluído', 'Sessão inicial de hidratação e revitalização facial', 1, 1, 'Execução de Serviço', 1),
+(2, '2026-10-19', 'Concluído', 'Avaliação estética facial para análise de textura e manchas', 1, 2, 'Avaliação Clínica', NULL),
+(3, '2026-10-24', 'Agendado', 'Sessão 1 do protocolo de limpeza de pele periódica', 1, 3, 'Execução de Serviço', 3),
+(4, '2026-10-25', 'Agendado', 'Sessão 1 do protocolo corporal com drenagem', 2, 4, 'Execução de Serviço', 4),
+(5, '2026-10-26', 'Agendado', 'Sessão 2 do plano de hidratação e revitalização', 1, 1, 'Execução de Serviço', 1),
+(6, '2026-10-27', 'Agendado', 'Sessão de hidratação facial', 1, 5, 'Execução de Serviço', 5),
+(7, '2026-10-28', 'Agendado', 'Consulta de avaliação clínica pré-procedimento', 1, 6, 'Avaliação Clínica', NULL),
+(8, '2026-10-29', 'Agendado', 'Sessão 1 do protocolo de cuidado da pele', 1, 2, 'Execução de Serviço', 2),
+(9, '2026-11-03', 'Agendado', 'Sessão 2 de limpeza de pele periódica', 1, 3, 'Execução de Serviço', 3),
+(10, '2026-11-05', 'Agendado', 'Sessão 2 de bem-estar corporal', 2, 4, 'Execução de Serviço', 4);
+
+-- =========================================
+-- 12. AGENDAMENTO E SERVIÇOS
+-- Compatibilidade com relatórios e regras de exclusão de serviço
+-- =========================================
+
+INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES
+(1, 2),
+(1, 8),
+(2, 7),
+(3, 1),
+(4, 5),
+(5, 2),
+(5, 8),
+(6, 2),
+(7, 7),
+(8, 3),
+(8, 8),
+(9, 1),
+(10, 5);
+
+-- =========================================
+-- 13. AVALIAÇÕES CLÍNICAS
+-- =========================================
+
+INSERT INTO avaliacao
+(id, dataAvaliacao, queixa, resultado, id_agendamento)
+VALUES
+(1, '2026-10-19', 'Queixa de manchas superficiais e textura áspera na fronte.', 'Pele sensível com fotoenvelhecimento leve. Indicado protocolo de peeling suave e revitalização.', 2);
+
+-- =========================================
+-- 14. ATENDIMENTOS
+-- Vinculados ao agendamento, tratamento e avaliação
+-- =========================================
+
+INSERT INTO atendimento
+(id, data, horarioInicio, horarioFim, observacoes, tipo, status, id_agendamento, id_tratamento, id_avaliacao)
+VALUES
+(1, '2026-10-18', '2026-10-18 14:00:00', '2026-10-18 15:30:00', 'Procedimentos de hidratação e revitalização executados com sucesso. Paciente orientada sobre uso de protetor solar.', 'Consulta', 'Concluido', 1, 1, NULL);
+
+-- =========================================
+-- 15. RECEITA FINANCEIRA
+-- =========================================
+
+INSERT INTO Receita_financeira
+(id, data, valor, pagamento, id_atendimento)
+VALUES
+(1, '2026-10-18', 220.00, 'PIX', 1);

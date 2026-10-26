@@ -2,22 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
 import { 
-    Pencil, 
-    CalendarPlus, 
+    Activity,
+    AlertCircle,
     CalendarDays, 
+    CalendarPlus, 
+    CheckCircle2,
+    ClipboardPlus,
     Filter, 
-    X, 
-    Search, 
+    Pencil, 
     RotateCcw, 
-    AlertCircle
+    Search, 
+    X
 } from "lucide-react";
 
 export default function AgendamentosPage() {
+    const router = useRouter();
     const [agendamentos, setAgendamentos] = useState([]);
     const [profissionais, setProfissionais] = useState([]);
+    const [avaliacoes, setAvaliacoes] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const requisicaoAgendamentos = useRef(0);
 
@@ -37,20 +43,62 @@ export default function AgendamentosPage() {
         const requisicao = ++requisicaoAgendamentos.current;
         setCarregando(true);
         try {
-            const [resAgendamentos, resProfissionais] = await Promise.all([
+            const [resAgendamentos, resProfissionais, resAvaliacoes] = await Promise.all([
                 apiClient.get("/agendamento"),
-                apiClient.get("/profissional")
+                apiClient.get("/profissional"),
+                apiClient.get("/avaliacao")
             ]);
 
             if (requisicao === requisicaoAgendamentos.current && resAgendamentos) {
                 setAgendamentos(resAgendamentos);
             }
             if (resProfissionais) setProfissionais(resProfissionais);
+            if (Array.isArray(resAvaliacoes)) setAvaliacoes(resAvaliacoes);
         } catch (error) {
             console.log("Erro ao buscar dados iniciais", error);
         } finally {
             if (requisicao === requisicaoAgendamentos.current) setCarregando(false);
         }
+    }
+
+    function agendamentoTemAvaliacao(ageId) {
+        return avaliacoes.some(
+            (ava) => String(ava.ava_id_agendamento) === String(ageId)
+        );
+    }
+
+    function pacienteTemAvaliacao(pacienteId) {
+        if (!pacienteId) return false;
+        return avaliacoes.some((ava) => {
+            const idPacAva = ava.paciente_id || ava.agendamento_id_paciente;
+            return idPacAva != null && String(idPacAva) === String(pacienteId);
+        });
+    }
+
+    const [agendamentoSemAvaliacao, setAgendamentoSemAvaliacao] = useState(null);
+
+    async function handleCriarAtendimento(agendamento) {
+        const pacienteId = agendamento.age_id_paciente || agendamento.id_paciente;
+
+        let temAvaliacao = pacienteTemAvaliacao(pacienteId);
+        if (!temAvaliacao && pacienteId) {
+            try {
+                const check = await apiClient.get(`/avaliacao?pacienteId=${encodeURIComponent(pacienteId)}`);
+                if (Array.isArray(check) && check.length > 0) {
+                    temAvaliacao = true;
+                    setAvaliacoes((atuais) => [...atuais, ...check]);
+                }
+            } catch (e) {
+                console.error("Erro ao verificar avaliações do paciente", e);
+            }
+        }
+
+        if (!temAvaliacao) {
+            setAgendamentoSemAvaliacao(agendamento);
+            return;
+        }
+
+        router.push(`/adm/atendimentos/cadastrar?agendamentoId=${agendamento.age_id}`);
     }
 
     async function filtrarPorStatus(status) {
@@ -443,13 +491,20 @@ export default function AgendamentosPage() {
 
                                             <td className="px-5 py-4">
                                                 <div className="font-medium text-[#514743]">{obj.paciente_nome}</div>
-                                                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${
-                                                    obj.age_tipo_agendamento === 'Avaliação Clínica' 
-                                                    ? 'bg-[#e5b8b0] text-[#7a4039]' 
-                                                    : 'bg-[#d1e8ff] text-[#2b5a8c]'
-                                                }`}>
-                                                    {obj.age_tipo_agendamento || "Execução de Serviço"}
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-1 mt-1">
+                                                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${
+                                                        obj.age_tipo_agendamento === 'Avaliação Clínica' 
+                                                        ? 'bg-[#e5b8b0] text-[#7a4039]' 
+                                                        : 'bg-[#d1e8ff] text-[#2b5a8c]'
+                                                    }`}>
+                                                        {obj.age_tipo_agendamento || "Execução de Serviço"}
+                                                    </span>
+                                                    {obj.tratamento_nome && (
+                                                        <span className="inline-block rounded-full bg-[#fefae0] border border-[#eadbd7] px-2 py-0.5 text-[10px] font-semibold text-[#8b5f5b]" title={`Plano de Tratamento: ${obj.tratamento_nome}`}>
+                                                            {obj.tratamento_nome}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
 
                                             <td className="px-5 py-4 text-[#8b7b76]">
@@ -483,14 +538,42 @@ export default function AgendamentosPage() {
                                             </td>
 
                                             <td className="px-5 py-4">
-                                                <div className="flex justify-center gap-3">
-                                                    {/* Mantém-se apenas o botão de Editar! A exclusão foi removida */}
+                                                <div className="flex items-center justify-center gap-2">
+                                                    {/* Criar avaliação a partir deste agendamento */}
+                                                    {agendamentoTemAvaliacao(obj.age_id) ? (
+                                                        <span
+                                                            title="Avaliação já cadastrada para este agendamento"
+                                                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#c9dfce] bg-[#edf6ef] text-[#4d7657] opacity-80 cursor-default"
+                                                        >
+                                                            <CheckCircle2 size={16} />
+                                                        </span>
+                                                    ) : (
+                                                        <Link 
+                                                            href={`/adm/avaliacao/cadastrar?agendamentoId=${obj.age_id}`} 
+                                                            title="Criar avaliação a partir deste agendamento"
+                                                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#8b5f5b] transition hover:border-[#b9827d] hover:bg-[#fcf0ee] hover:text-[#b9827d]"
+                                                        >
+                                                            <ClipboardPlus size={16} />
+                                                        </Link>
+                                                    )}
+
+                                                    {/* Criar atendimento a partir deste agendamento */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCriarAtendimento(obj)}
+                                                        title="Criar atendimento a partir deste agendamento"
+                                                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#514743] transition hover:border-[#b9827d] hover:bg-[#fcf0ee] hover:text-[#b9827d]"
+                                                    >
+                                                        <Activity size={16} />
+                                                    </button>
+
+                                                    {/* Editar status */}
                                                     <Link 
                                                         href={`/adm/agendamentos/alterar/${obj.age_id}`} 
                                                         title="Editar status do agendamento"
                                                         className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
                                                     >
-                                                        <Pencil size={17} />
+                                                        <Pencil size={16} />
                                                     </Link>
                                                 </div>
                                             </td>
@@ -502,6 +585,48 @@ export default function AgendamentosPage() {
                     )}
                 </div>
             </div>
+
+            {/* Modal de Avaliação Obrigatória */}
+            {agendamentoSemAvaliacao && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div
+                        className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+                        onClick={() => setAgendamentoSemAvaliacao(null)}
+                    />
+                    <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#eadbd7] bg-white p-6 shadow-[0_20px_50px_rgba(81,71,67,0.15)] animate-in fade-in zoom-in-95 duration-150">
+                        <div className="flex items-start gap-4">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#fff5df] text-[#b89555]">
+                                <ClipboardPlus size={24} strokeWidth={2} />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-semibold text-[#514743]">
+                                    Avaliação Clínica Obrigatória
+                                </h3>
+                                <p className="mt-2 text-sm leading-5 text-[#8b7b76]">
+                                    O paciente <strong className="text-[#514743]">{agendamentoSemAvaliacao.paciente_nome}</strong> ainda não possui uma avaliação clínica cadastrada. Toda consulta inicial exige um registro prévio de queixas e histórico clínico.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setAgendamentoSemAvaliacao(null)}
+                                className="inline-flex h-10 items-center justify-center rounded-lg border border-[#eadbd7] bg-white px-4 text-sm font-medium text-[#514743] transition hover:bg-[#fcf0ee] hover:text-[#8b5f5b]"
+                            >
+                                Cancelar
+                            </button>
+                            <Link
+                                href={`/adm/avaliacao/cadastrar?agendamentoId=${agendamentoSemAvaliacao.age_id}`}
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+                            >
+                                <ClipboardPlus size={16} />
+                                Criar Avaliação Agora
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

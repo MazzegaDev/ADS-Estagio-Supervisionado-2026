@@ -35,9 +35,10 @@ export default class AvaliacaoController {
 
     async consultar(req, res) {
         try {
-            const { paciente, dataInicio, dataFim } = req.query;
+            const { paciente, pacienteId, id_paciente, dataInicio, dataFim } = req.query;
             const filtros = {
                 paciente: typeof paciente === "string" ? paciente.trim() : "",
+                pacienteId: pacienteId || id_paciente || "",
                 dataInicio: typeof dataInicio === "string" ? dataInicio : "",
                 dataFim: typeof dataFim === "string" ? dataFim : ""
             };
@@ -80,6 +81,17 @@ export default class AvaliacaoController {
                 ava_resultado: item.ava_resultado,
                 ava_id_agendamento: item.ava_id_agendamento
             });
+        } catch (error) {
+            console.log(error);
+            return res.status(500).json({ msg: "Erro interno no servidor" });
+        }
+    }
+
+    //buscar avaliações pertencentes a um paciente
+    async consultarPorPacienteId(req, res) {
+        try {
+            const itens = await this.#repo.listarPorPaciente(req.params.id_paciente);
+            return res.status(200).json(itens);
         } catch (error) {
             console.log(error);
             return res.status(500).json({ msg: "Erro interno no servidor" });

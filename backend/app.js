@@ -19,6 +19,8 @@ import atendimentoRouter from "./routes/atendimento.route.js";
 import relatorioAgendamentoRouter from "./routes/relatorioAgendamento.route.js";
 
 import avaliacaoRouter from "./routes/avaliacao.route.js";
+import diagnosticoRouter from "./routes/diagnostico.route.js";
+import { requestLogger } from "./middleware/logger.middleware.js";
 
 const app = express();
 app.use(
@@ -32,6 +34,7 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(requestLogger);
 
 app.use("/avaliacao", avaliacaoRouter);
 app.use("/servico", servicoRouter);
@@ -48,5 +51,26 @@ app.use("/agendamento", agendamentoRouter);
 app.use("/relatorios", relatorioAgendamentoRouter);
 app.use("/atendimento", atendimentoRouter);
 app.use("/auth", authRouter);
+app.use("/diagnostico", diagnosticoRouter);
+app.get("/health", (req, res, next) => {
+	req.url = "/health";
+	diagnosticoRouter(req, res, next);
+});
+
+// Tratamento de rotas inexistentes (404)
+app.use((req, res) => {
+	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
+	console.warn(`[${ts}] [HTTP 404 NOT FOUND] Rota não encontrada: ${req.method} ${req.originalUrl || req.url}`);
+	res.status(404).json({ msg: `Rota ${req.method} ${req.originalUrl || req.url} não encontrada no servidor.` });
+});
+
+// Middleware de tratamento global de exceções não capturadas
+app.use((err, req, res, next) => {
+	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
+	console.error(`[${ts}] [HTTP 500 CRÍTICO] Erro não tratado em ${req.method} ${req.originalUrl || req.url}:`, err);
+	res.status(err.status || 500).json({
+		msg: err.message || "Erro interno no servidor",
+	});
+});
 
 export default app;
