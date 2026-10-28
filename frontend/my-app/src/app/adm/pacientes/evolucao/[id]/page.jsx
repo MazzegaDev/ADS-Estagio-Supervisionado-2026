@@ -106,6 +106,8 @@ export default function EvolucaoPacientePage({ params }) {
 	const [profissionalId, setProfissionalId] = useState("");
 	const [descricao, setDescricao] = useState("");
 	const [arquivosFotos, setArquivosFotos] = useState({});
+	const [fotosNovas, setFotosNovas] = useState({ antes: [], depois: [] });
+	const [evolucaoPendenteFotosId, setEvolucaoPendenteFotosId] = useState(null);
 	const [enviandoFotosId, setEnviandoFotosId] = useState(null);
 	const [excluindoFotoId, setExcluindoFotoId] = useState(null);
 
@@ -142,6 +144,8 @@ export default function EvolucaoPacientePage({ params }) {
 		setData(dataHoje());
 		setProfissionalId("");
 		setDescricao("");
+		setFotosNovas({ antes: [], depois: [] });
+		setEvolucaoPendenteFotosId(null);
 	}
 
 	function iniciarEdicao(evolucao) {
@@ -154,6 +158,22 @@ export default function EvolucaoPacientePage({ params }) {
 
 	async function salvarEvolucao(event) {
 		event.preventDefault();
+		if (evolucaoPendenteFotosId) {
+			setSalvando(true);
+			try {
+				await enviarFotos(evolucaoPendenteFotosId, fotosNovas);
+				toast.success("Fotos adicionadas à evolução com sucesso.");
+				limparFormulario();
+				await carregarDados();
+			} catch (error) {
+				console.error("Erro ao enviar fotos da evolução já cadastrada:", error);
+				toast.error("A evolução já foi salva, mas não foi possível enviar as fotos. Tente novamente.");
+			} finally {
+				setSalvando(false);
+			}
+			return;
+		}
+
 		if (!data || !profissionalId || !descricao.trim()) {
 			toast.error("Preencha a data, o profissional responsável e a descrição.");
 			return;
@@ -172,8 +192,29 @@ export default function EvolucaoPacientePage({ params }) {
 				: await apiClient.post("/evolucao", payload);
 
 			if (!response?.msg) return;
-			toast.success(response.msg);
-			limparFormulario();
+			if (editandoId) {
+				toast.success(response.msg);
+				limparFormulario();
+			} else {
+				const idCriado = Number(response.evolucao?.prog_id);
+				if (!Number.isInteger(idCriado) || idCriado <= 0) {
+					throw new Error("A API não retornou o ID da evolução criada para vincular as fotos.");
+				}
+				toast.success(response.msg);
+				if (fotosNovas.antes.length || fotosNovas.depois.length) {
+					setEvolucaoPendenteFotosId(idCriado);
+					try {
+						await enviarFotos(idCriado, fotosNovas);
+						toast.success("Fotos adicionadas à evolução com sucesso.");
+						limparFormulario();
+					} catch (error) {
+						console.error("Erro ao enviar fotos da nova evolução:", error);
+						toast.error("A evolução foi salva, mas as fotos não foram enviadas. Tente novamente.");
+					}
+				} else {
+					limparFormulario();
+				}
+			}
 			await carregarDados();
 		} catch (error) {
 			console.error("Erro ao salvar evolução clínica:", error);
@@ -210,26 +251,42 @@ export default function EvolucaoPacientePage({ params }) {
 		}));
 	}
 
-	async function adicionarFotos(evolucao) {
-		const selecionadas = arquivosFotos[evolucao.prog_id] ?? {};
+	function selecionarFotosNovas(tipo, listaArquivos, input) {
+		const arquivos = Array.from(listaArquivos ?? []);
+		if (arquivos.length > 4) {
+			toast.error("Selecione no máximo 4 fotos por categoria.");
+			input.value = "";
+			return;
+		}
+		if (arquivos.some((arquivo) => arquivo.size > 5 * 1024 * 1024)) {
+			toast.error("Cada foto deve ter no máximo 5 MB.");
+			input.value = "";
+			return;
+		}
+		setFotosNovas((atuais) => ({ ...atuais, [tipo]: arquivos }));
+	}
+
+	async function enviarFotos(idEvolucao, selecionadas) {
 		const antes = selecionadas.antes ?? [];
 		const depois = selecionadas.depois ?? [];
 		if (!antes.length && !depois.length) {
-			toast.error("Selecione ao menos uma foto de antes ou depois.");
-			return;
+			throw new Error("Selecione ao menos uma foto de antes ou depois.");
 		}
 
 		const dados = new FormData();
 		antes.forEach((arquivo) => dados.append("antes", arquivo));
 		depois.forEach((arquivo) => dados.append("depois", arquivo));
 
+		const resposta = await apiClient.postFormData(`/evolucao/${idEvolucao}/fotos`, dados);
+		if (!resposta?.msg) throw new Error("A API não confirmou o envio das fotos.");
+		return resposta;
+	}
+
+	async function adicionarFotos(evolucao) {
+		const selecionadas = arquivosFotos[evolucao.prog_id] ?? {};
 		setEnviandoFotosId(evolucao.prog_id);
 		try {
-			const resposta = await apiClient.postFormData(
-				`/evolucao/${evolucao.prog_id}/fotos`,
-				dados,
-			);
-			if (!resposta?.msg) return;
+			const resposta = await enviarFotos(evolucao.prog_id, selecionadas);
 			toast.success(resposta.msg);
 			setArquivosFotos((atuais) => {
 				const proximo = { ...atuais };
@@ -306,6 +363,7 @@ export default function EvolucaoPacientePage({ params }) {
 									<select
 										id="evolucao-profissional"
 										required
+										disabled={Boolean(evolucaoPendenteFotosId)}
 										value={profissionalId}
 										onChange={(event) => setProfissionalId(event.target.value)}
 										className={campo}
@@ -326,6 +384,7 @@ export default function EvolucaoPacientePage({ params }) {
 										id="evolucao-data"
 										type="date"
 										required
+										disabled={Boolean(evolucaoPendenteFotosId)}
 										value={data}
 										onChange={(event) => setData(event.target.value)}
 										className={campo}
@@ -338,6 +397,7 @@ export default function EvolucaoPacientePage({ params }) {
 									<textarea
 										id="evolucao-descricao"
 										required
+										disabled={Boolean(evolucaoPendenteFotosId)}
 										rows={7}
 										value={descricao}
 										onChange={(event) => setDescricao(event.target.value)}
@@ -345,6 +405,49 @@ export default function EvolucaoPacientePage({ params }) {
 										className={`${campo} resize-y`}
 									/>
 								</div>
+								{!editandoId && (
+									<div className="space-y-4 rounded-lg border border-[#eadbd7] bg-[#fcf0ee] p-4">
+										<div>
+											<h3 className="text-sm font-bold text-[#514743]">Fotos do procedimento</h3>
+											<p className="mt-1 text-xs text-[#8b7b76]">
+												Adicione fotos Antes e/ou Depois agora. JPEG, PNG ou WEBP; até 4 fotos de cada categoria, com no máximo 5 MB por imagem.
+											</p>
+										</div>
+										{[
+											{ titulo: "Antes", chave: "antes" },
+											{ titulo: "Depois", chave: "depois" },
+										].map(({ titulo, chave }) => (
+											<div key={chave}>
+												<label
+													htmlFor={`fotos-novas-${chave}`}
+													className="mb-1.5 block text-xs font-semibold text-[#514743]"
+												>
+													Fotos de {titulo.toLowerCase()}
+												</label>
+												<input
+													id={`fotos-novas-${chave}`}
+													type="file"
+													accept="image/jpeg,image/png,image/webp"
+													multiple
+													onChange={(event) =>
+														selecionarFotosNovas(chave, event.target.files, event.target)
+													}
+													className="block w-full text-xs text-[#514743] file:mr-3 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#8b5f5b]"
+												/>
+												<p className="mt-1 text-xs text-[#8b7b76]">
+													{fotosNovas[chave].length
+														? `${fotosNovas[chave].length} foto(s) selecionada(s)`
+														: "Nenhuma foto selecionada"}
+												</p>
+											</div>
+										))}
+										{evolucaoPendenteFotosId && (
+											<p className="text-xs font-medium text-[#8b5f5b]">
+												A evolução já foi salva. O envio das fotos está pendente; tente novamente sem criar outro registro.
+											</p>
+										)}
+									</div>
+								)}
 								<div className="flex flex-wrap gap-3 pt-1">
 									<button
 										type="submit"
@@ -352,8 +455,28 @@ export default function EvolucaoPacientePage({ params }) {
 										className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] disabled:cursor-not-allowed disabled:opacity-60"
 									>
 										<Save size={17} />
-										{salvando ? "Salvando..." : editandoId ? "Salvar alterações" : "Salvar evolução"}
+										{salvando
+											? "Salvando..."
+											: evolucaoPendenteFotosId
+												? "Tentar enviar fotos"
+												: editandoId
+													? "Salvar alterações"
+													: "Salvar evolução"}
 									</button>
+									{evolucaoPendenteFotosId && (
+										<button
+											type="button"
+											disabled={salvando}
+											onClick={() => {
+												if (window.confirm("A evolução já está salva. Descartar as fotos selecionadas? Você poderá adicioná-las depois pelo histórico.")) {
+													limparFormulario();
+												}
+											}}
+											className="inline-flex items-center gap-2 rounded-lg border border-[#eadbd7] px-4 py-2.5 text-sm font-semibold text-[#514743] hover:bg-[#fcf0ee] disabled:opacity-50"
+										>
+											<X size={17} /> Descartar fotos
+										</button>
+									)}
 									{editandoId && (
 										<button type="button" onClick={limparFormulario} className="inline-flex items-center gap-2 rounded-lg border border-[#eadbd7] px-4 py-2.5 text-sm font-semibold text-[#514743] hover:bg-[#fcf0ee]">
 											<X size={17} /> Cancelar edição
