@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Filter, Pencil, Search, Trash2, UserPlus, Users, X } from "lucide-react";
+import { Activity, Filter, Pencil, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import ModalConfirmacao from "../../components/modal/ModalConfirmacao";
 
 export default function PacientesPage() {
@@ -191,6 +191,9 @@ export default function PacientesPage() {
                                         <td className="px-5 py-4 text-[#8b7b76]">{obj.pac_telefone || "-"}</td>
                                         <td className="px-5 py-4">
                                             <div className="flex justify-center gap-3">
+                                                <Link href={`/adm/pacientes/evolucao/${obj.pac_id}`} title="Ver evolução clínica do paciente" aria-label={`Ver evolução clínica de ${obj.pac_nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]">
+                                                    <Activity size={17} />
+                                                </Link>
                                                 <Link href={`/adm/pacientes/alterar/${obj.pac_id}`} title="Alterar dados do paciente" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]">
                                                     <Pencil size={17} />
                                                 </Link>

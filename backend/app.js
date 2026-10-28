@@ -20,6 +20,7 @@ import relatorioAgendamentoRouter from "./routes/relatorioAgendamento.route.js";
 
 import avaliacaoRouter from "./routes/avaliacao.route.js";
 import diagnosticoRouter from "./routes/diagnostico.route.js";
+import evolucaoRouter from "./routes/evolucao.route.js";
 import { requestLogger } from "./middleware/logger.middleware.js";
 
 const app = express();
@@ -52,6 +53,7 @@ app.use("/relatorios", relatorioAgendamentoRouter);
 app.use("/atendimento", atendimentoRouter);
 app.use("/auth", authRouter);
 app.use("/diagnostico", diagnosticoRouter);
+app.use("/evolucao", evolucaoRouter);
 app.get("/health", (req, res, next) => {
 	req.url = "/health";
 	diagnosticoRouter(req, res, next);
