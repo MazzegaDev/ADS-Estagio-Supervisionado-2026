@@ -8,6 +8,7 @@ const router = express.Router();
 
 router.post("/", auth.validarToken, (req, res) => ctrl.cadastrar(req, res));
 router.get("/", auth.validarToken, (req, res) => ctrl.consultar(req, res));
+router.get("/:id/atendimentos", auth.validarToken, (req, res) => ctrl.consultarAtendimentosVinculados(req, res));
 router.get("/:id", auth.validarToken, (req, res) => ctrl.consultarPorId(req, res));
 // Nova rota para facilitar consultas no frontend a partir do agendamento
 router.get("/agendamento/:id_agendamento", auth.validarToken, (req, res) => ctrl.consultarPorAgendamentoId(req, res));

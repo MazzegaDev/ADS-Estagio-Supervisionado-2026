@@ -4,7 +4,19 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
-import { Pencil, Trash2, ClipboardList, Stethoscope, Search, Filter, X } from "lucide-react";
+import {
+    AlertTriangle,
+    ArrowRight,
+    CalendarDays,
+    ClipboardList,
+    Filter,
+    Loader2,
+    Pencil,
+    Search,
+    Stethoscope,
+    Trash2,
+    X,
+} from "lucide-react";
 import ModalConfirmacao from "../../components/modal/ModalConfirmacao";
 
 export default function AvaliacoesPage() {
@@ -14,6 +26,8 @@ export default function AvaliacoesPage() {
     const [dataFim, setDataFim] = useState("");
     const [carregando, setCarregando] = useState(true);
     const [avaliacaoParaExcluir, setAvaliacaoParaExcluir] = useState(null);
+    const [atendimentosVinculados, setAtendimentosVinculados] = useState([]);
+    const [verificandoId, setVerificandoId] = useState(null);
     const [excluindo, setExcluindo] = useState(false);
     const requisicaoAtual = useRef(0);
 
@@ -54,13 +68,35 @@ export default function AvaliacoesPage() {
             if (response?.msg) {
                 await getAvaliacoes();
                 toast.success(response.msg);
+                setAvaliacaoParaExcluir(null);
             }
-            setAvaliacaoParaExcluir(null);
         } catch (error) {
             console.log("Erro ao deletar avaliação", error);
         } finally {
             setExcluindo(false);
         }
+    }
+
+    async function tentarExcluirAvaliacao(avaliacao) {
+        setVerificandoId(avaliacao.ava_id);
+        try {
+            const response = await apiClient.get(
+                `/avaliacao/${avaliacao.ava_id}/atendimentos`,
+            );
+            if (!Array.isArray(response)) return;
+
+            setAvaliacaoParaExcluir(avaliacao);
+            setAtendimentosVinculados(response);
+        } catch (error) {
+            console.error("Erro ao verificar atendimentos da avaliação", error);
+        } finally {
+            setVerificandoId(null);
+        }
+    }
+
+    function fecharAvisoVinculos() {
+        setAvaliacaoParaExcluir(null);
+        setAtendimentosVinculados([]);
     }
 
     function formatarData(dataISO) {
@@ -192,8 +228,12 @@ export default function AvaliacoesPage() {
                                                 <Link href={`/adm/avaliacao/alterar/${obj.ava_id}`} title="Alterar avaliação" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#d8a6a1] hover:bg-[#fcf0ee]">
                                                     <Pencil size={17} />
                                                 </Link>
-                                                <button type="button" title="Excluir avaliação" onClick={() => setAvaliacaoParaExcluir(obj)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58]">
-                                                    <Trash2 size={17} />
+                                                <button type="button" title="Excluir avaliação" disabled={verificandoId !== null} onClick={() => tentarExcluirAvaliacao(obj)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] hover:border-[#e5b8b0] hover:bg-[#fcf0ee] hover:text-[#b05f58] disabled:opacity-50">
+                                                    {verificandoId === obj.ava_id ? (
+                                                        <Loader2 size={17} className="animate-spin" />
+                                                    ) : (
+                                                        <Trash2 size={17} />
+                                                    )}
                                                 </button>
                                             </div>
                                         </td>
@@ -205,8 +245,114 @@ export default function AvaliacoesPage() {
                 </div>
             </div>
 
+            {atendimentosVinculados.length > 0 && avaliacaoParaExcluir && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
+                    <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#eadbd7] bg-white shadow-2xl">
+                        <div className="border-b border-[#eadbd7] bg-[#fbf0ee] p-5">
+                            <div className="flex items-start gap-4">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                                    <AlertTriangle size={24} />
+                                </div>
+                                <div className="flex-1">
+                                    <div className="flex items-center justify-between">
+                                        <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                                            Ação Não Permitida
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={fecharAvisoVinculos}
+                                            aria-label="Fechar aviso"
+                                            className="rounded-lg p-1 text-[#8b7b76] hover:bg-[#f3e1de] hover:text-[#514743]"
+                                        >
+                                            <X size={18} />
+                                        </button>
+                                    </div>
+                                    <h2 className="mt-1 text-lg font-bold text-[#514743]">
+                                        Não é possível excluir esta avaliação
+                                    </h2>
+                                    <p className="mt-1 text-sm text-[#8b7b76]">
+                                        Esta avaliação possui{" "}
+                                        <strong className="font-semibold text-red-600">
+                                            {atendimentosVinculados.length}
+                                        </strong>{" "}
+                                        atendimento(s) vinculado(s). Para manter a integridade dos
+                                        registros da clínica, não é permitido excluir avaliações
+                                        utilizadas em atendimentos.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="max-h-72 overflow-y-auto p-5">
+                            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#8b7b76]">
+                                Atendimentos vinculados a esta avaliação:
+                            </h3>
+                            <div className="overflow-hidden rounded-xl border border-[#eadbd7]">
+                                <table className="min-w-full divide-y divide-[#eadbd7] text-left text-xs">
+                                    <thead className="bg-[#fcefed] font-semibold text-[#514743]">
+                                        <tr>
+                                            <th className="px-4 py-2.5">Data</th>
+                                            <th className="px-4 py-2.5">Paciente</th>
+                                            <th className="px-4 py-2.5">Tipo</th>
+                                            <th className="px-4 py-2.5">Status</th>
+                                            <th className="px-4 py-2.5">Detalhes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#eadbd7] bg-white text-[#514743]">
+                                        {atendimentosVinculados.map((item) => (
+                                            <tr key={item.ate_id} className="hover:bg-[#fcf0ee]/50">
+                                                <td className="px-4 py-2.5 font-medium">
+                                                    {formatarData(item.ate_data)}
+                                                </td>
+                                                <td className="px-4 py-2.5 text-[#8b7b76]">
+                                                    {item.paciente_nome || "Paciente não informado"}
+                                                </td>
+                                                <td className="px-4 py-2.5 text-[#8b7b76]">
+                                                    {item.ate_tipo || "-"}
+                                                </td>
+                                                <td className="px-4 py-2.5 text-[#8b7b76]">
+                                                    {item.ate_status || "-"}
+                                                </td>
+                                                <td className="px-4 py-2.5">
+                                                    <Link
+                                                        href={`/adm/atendimentos/${item.ate_id}`}
+                                                        onClick={fecharAvisoVinculos}
+                                                        className="inline-flex items-center gap-1 font-semibold text-[#a66f6b] hover:underline"
+                                                    >
+                                                        Ver <ArrowRight size={13} />
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col-reverse gap-2 border-t border-[#eadbd7] bg-[#fcf0ee]/30 p-4 sm:flex-row sm:justify-end sm:gap-3">
+                            <button
+                                type="button"
+                                onClick={fecharAvisoVinculos}
+                                className="rounded-lg border border-[#eadbd7] bg-white px-4 py-2 text-sm font-semibold text-[#514743] transition hover:bg-[#f3e1de]"
+                            >
+                                Entendi e Fechar
+                            </button>
+                            <Link
+                                href="/adm/atendimentos"
+                                onClick={fecharAvisoVinculos}
+                                className="flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#a66f6b]"
+                            >
+                                <CalendarDays size={16} />
+                                Gerenciar Atendimentos
+                                <ArrowRight size={14} />
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <ModalConfirmacao
-                aberto={Boolean(avaliacaoParaExcluir)}
+                aberto={Boolean(avaliacaoParaExcluir) && atendimentosVinculados.length === 0}
                 titulo="Excluir Avaliação Clínica"
                 descricao={
                     avaliacaoParaExcluir

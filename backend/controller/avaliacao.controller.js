@@ -4,8 +4,8 @@ import AvaliacaoEntity from "../entities/avaliacao.entity.js";
 export default class AvaliacaoController {
     #repo;
 
-    constructor() {
-        this.#repo = new AvaliacaoRepository();
+    constructor(repo = new AvaliacaoRepository()) {
+        this.#repo = repo;
     }
 
     async cadastrar(req, res) {
@@ -62,6 +62,20 @@ export default class AvaliacaoController {
                 ava_resultado: item.ava_resultado,
                 ava_id_agendamento: item.ava_id_agendamento
             });
+        } catch (error) {
+            console.log(error);
+            return res.status(500).json({ msg: "Erro interno no servidor" });
+        }
+    }
+
+    async consultarAtendimentosVinculados(req, res) {
+        try {
+            const avaliacao = await this.#repo.obter(req.params.id);
+            if (!avaliacao) return res.status(404).json({ msg: "Registro não encontrado" });
+
+            return res.status(200).json(
+                await this.#repo.consultarAtendimentosVinculados(req.params.id),
+            );
         } catch (error) {
             console.log(error);
             return res.status(500).json({ msg: "Erro interno no servidor" });
@@ -130,11 +144,24 @@ export default class AvaliacaoController {
 
     async deletar(req, res) {
         try {
+            const atendimentos = await this.#repo.consultarAtendimentosVinculados(req.params.id);
+            if (atendimentos.length > 0) {
+                return res.status(409).json({
+                    msg: `Não é possível excluir esta avaliação porque possui ${atendimentos.length} atendimento(s) vinculado(s).`,
+                    atendimentos,
+                });
+            }
+
             const excluido = await this.#repo.excluir(req.params.id);
             if (!excluido) return res.status(404).json({ msg: "Registro não encontrado" });
             return res.status(200).json({ msg: "Avaliação deletada com sucesso!" });
         } catch (error) {
             console.log(error);
+            if (error.code === "ER_ROW_IS_REFERENCED_2" || error.code === "ER_ROW_IS_REFERENCED") {
+                return res.status(409).json({
+                    msg: "Não é possível excluir esta avaliação porque ela está vinculada a um atendimento.",
+                });
+            }
             return res.status(500).json({ msg: "Erro interno no servidor" });
         }
     }
