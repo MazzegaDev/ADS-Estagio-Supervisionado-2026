@@ -9,3 +9,5 @@ ALTER TABLE progressao
   ADD CONSTRAINT fk_progressao_profissional
     FOREIGN KEY (id_profissional) REFERENCES profissional (id)
     ON DELETE RESTRICT;
+
+ALTER TABLE profissional MODIFY id_usuario INT NULL;

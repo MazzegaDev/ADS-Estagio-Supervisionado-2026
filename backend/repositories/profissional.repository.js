@@ -27,7 +27,7 @@ export default class ProfissionalRepository {
 			entidade.pro_cpf,
 			entidade.pro_telefone,
 			entidade.pro_especialidade,
-			entidade.usu_id,
+			entidade.usu_id || null,
 		]);
 		return true;
 	}
@@ -40,7 +40,7 @@ export default class ProfissionalRepository {
 			entidade.pro_cpf,
 			entidade.pro_telefone,
 			entidade.pro_especialidade,
-			entidade.usu_id,
+			entidade.usu_id || null,
 			entidade.pro_id,
 		]);
 	}
@@ -49,6 +49,16 @@ export default class ProfissionalRepository {
 		let rows = await this.#db.ExecutaComando(
 			"SELECT id, nome, cpf, telefone, especialidade, id_usuario FROM profissional WHERE id = ?",
 			[id],
+		);
+		return rows.length > 0 ? ProfissionalEntity.toMap(rows[0]) : null;
+	}
+
+	async obterPorCpf(cpf) {
+		if (!cpf) return null;
+		const cpfLimpo = String(cpf).replace(/\D/g, "");
+		let rows = await this.#db.ExecutaComando(
+			"SELECT id, nome, cpf, telefone, especialidade, id_usuario FROM profissional WHERE REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '') = ?",
+			[cpfLimpo],
 		);
 		return rows.length > 0 ? ProfissionalEntity.toMap(rows[0]) : null;
 	}

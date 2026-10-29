@@ -27,6 +27,11 @@ export default class ProfissionalController {
 			if (!entidade.validar())
 				return res.status(400).json({ msg: "Parâmetros incorretos ou faltando." });
 
+			const profissionalComCpf = await this.#repo.obterPorCpf(body.pro_cpf);
+			if (profissionalComCpf) {
+				return res.status(409).json({ msg: "Já existe um profissional cadastrado com este CPF." });
+			}
+
 			if (body.flag) {
 				const usuarioEntity = new UsuarioEntity(
 					0,
@@ -70,56 +75,76 @@ export default class ProfissionalController {
 		let banco = new Database();
 		try {
 			const body = req.body;
+			const proId = Number(body.pro_id);
+
+			if (!proId || isNaN(proId)) {
+				return res.status(400).json({ msg: "ID do profissional inválido para atualização." });
+			}
+
+			const profissionalExistente = await this.#repo.obter(proId);
+			if (!profissionalExistente) {
+				return res.status(404).json({ msg: "Profissional não encontrado." });
+			}
+
+			// Preserva o usu_id atual por padrão
+			let usuIdParaVincular = profissionalExistente.usu_id;
+
+			// Se o payload enviou usu_id explicitamente (mesmo sem flag)
+			if (body.usu_id !== undefined) {
+				usuIdParaVincular = body.usu_id ? Number(body.usu_id) : null;
+			}
+
 			const entidade = new ProfissionalEntity(
-				body.pro_id,
+				proId,
 				body.pro_nome,
 				body.pro_cpf,
 				body.pro_telefone,
 				body.pro_especialidade,
+				usuIdParaVincular,
 			);
 
 			if (!entidade.validar()) {
 				return res.status(400).json({ msg: "Dados inválidos para atualização." });
 			}
 
-			if (body.flag) {
-				const usu_id = body.usu_id;
+			// Valida duplicidade de CPF em outro profissional
+			const profissionalComCpf = await this.#repo.obterPorCpf(body.pro_cpf);
+			if (profissionalComCpf && Number(profissionalComCpf.pro_id) !== proId) {
+				return res.status(409).json({ msg: "Já existe outro profissional cadastrado com este CPF." });
+			}
 
-				if (req.usuarioLogado.usu_id === usu_id) {
-					throw new Error("Não deve se alterar o usuario enquanto utiliza o sistema");
+			if (body.flag && body.usu_id) {
+				const usu_id = Number(body.usu_id);
+
+				const idUsuarioLogado = Number(
+					req.usuarioLogado?.usu_id?.usu_id ?? req.usuarioLogado?.usu_id ?? 0,
+				);
+
+				if (idUsuarioLogado && idUsuarioLogado === usu_id && Number(profissionalExistente.usu_id) !== usu_id) {
+					return res.status(400).json({ msg: "Não deve se alterar o usuário enquanto utiliza o sistema." });
 				}
 
 				const usuarioEncontrado = await this.#uRepository.obter(usu_id);
 				if (!usuarioEncontrado) {
-					throw new Error("Usuario não encontrado");
+					return res.status(404).json({ msg: "Usuário não encontrado." });
 				}
 
 				const usuarioJaVinculado = await this.#repo.obterPorUsuarioId(usu_id);
-
-				if (usuarioJaVinculado && usuarioJaVinculado.pro_id !== entidade.pro_id) {
-					throw new Error("Esse usuario já pertence a outro profissional");
+				if (usuarioJaVinculado && Number(usuarioJaVinculado.pro_id) !== proId) {
+					return res.status(409).json({ msg: "Esse usuário já pertence a outro profissional." });
 				}
-
-				if (!(await this.#repo.obter(body.pro_id)))
-					return res.status(404).json({ msg: "Profissional não encontrado" });
 
 				entidade.usu_id = usuarioEncontrado.usu_id;
 
 				await banco.ExecutaTransacao(async () => {
-					const profissionalComUsuario = await this.#repo.atualizar(entidade);
-					if (!profissionalComUsuario) {
-						throw new Error("Não foi possivel definir um usuario ao profissional");
-					}
+					await this.#repo.atualizar(entidade);
 				});
 
-				return res.status(200).json({ msg: "Usuario definido ao profissional com sucesso" });
+				return res.status(200).json({ msg: "Usuário definido ao profissional com sucesso." });
 			}
 
-			if (!(await this.#repo.obter(body.pro_id)))
-				return res.status(404).json({ msg: "Profissional não encontrado" });
-
 			await this.#repo.atualizar(entidade);
-			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
+			return res.status(200).json({ msg: "Dados atualizados com sucesso." });
 		} catch (error) {
 			console.log(error);
 			return res

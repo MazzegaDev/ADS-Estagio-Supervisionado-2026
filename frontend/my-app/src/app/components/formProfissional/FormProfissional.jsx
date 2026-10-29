@@ -53,21 +53,28 @@ export default function FormProfissional({ profissional }) {
 
 	function obterDados() {
 		const dados = {
-			pro_nome: nomeRef.current.value.trim(),
-			pro_cpf: cpfRef.current.value.replace(/\D/g, ""),
-			pro_telefone: telefoneRef.current.value.trim(),
-			pro_especialidade: especialidadeRef.current.value.trim(),
+			pro_nome: nomeRef.current?.value ? nomeRef.current.value.trim() : "",
+			pro_cpf: cpfRef.current?.value ? cpfRef.current.value.replace(/\D/g, "") : "",
+			pro_telefone: telefoneRef.current?.value ? telefoneRef.current.value.trim() : "",
+			pro_especialidade: especialidadeRef.current?.value ? especialidadeRef.current.value.trim() : "",
 			flag: comAcesso,
 		};
 
 		if (alterar) {
-			dados.usu_id = Number(usuarioIdRef.current.value);
+			const selectValor = usuarioIdRef.current?.value;
+			if (selectValor) {
+				dados.usu_id = Number(selectValor);
+			} else if (profissional?.usu_id) {
+				dados.usu_id = Number(profissional.usu_id);
+			} else {
+				dados.usu_id = null;
+			}
 		}
 
 		if (comAcesso) {
-			dados.usu_email = emailRef.current.value.trim();
-			dados.usu_senha = senhaRef.current.value.trim();
-			dados.usu_perfil = perfilRef.current.value;
+			dados.usu_email = emailRef.current?.value ? emailRef.current.value.trim() : "";
+			dados.usu_senha = senhaRef.current?.value ? senhaRef.current.value.trim() : "";
+			dados.usu_perfil = perfilRef.current?.value || "";
 		}
 
 		return dados;
@@ -134,7 +141,7 @@ export default function FormProfissional({ profissional }) {
 
 	async function alterarProfissional(event) {
 		event.preventDefault();
-		const dados = { pro_id: profissional.pro_id, ...obterDados() };
+		const dados = { pro_id: Number(profissional.pro_id), ...obterDados() };
 		if (alterar && !profissional?.usu_id && vincularUsuario && !usuarioIdRef.current?.value) {
 			toast.error("Selecione um usuário para vincular ao profissional.");
 			return;
@@ -158,17 +165,20 @@ export default function FormProfissional({ profissional }) {
 
 			if (usuarioSelecionado !== null && deveVincularUsuario) {
 				payload.usu_id = usuarioSelecionado;
-			} else if (dados.usu_id !== undefined) {
-				delete payload.usu_id;
+			} else if (profissional?.usu_id) {
+				payload.usu_id = Number(profissional.usu_id);
+			} else {
+				payload.usu_id = null;
 			}
 
 			const response = await apiClient.put("/profissional", payload);
 			if (response) {
-				router.replace("/adm/profissionais");
 				toast.success(response.msg || "Profissional Atualizado!");
+				router.replace("/adm/profissionais");
 			}
 		} catch (error) {
 			console.log("Erro ao Alterar", error);
+			toast.error("Erro inesperado ao tentar atualizar o profissional.");
 		}
 	}
 
