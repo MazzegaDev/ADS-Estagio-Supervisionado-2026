@@ -317,7 +317,7 @@ export default function ServicoPage() {
 										<td className="px-5 py-4">
 											<span className="inline-flex items-center gap-1.5 rounded-md bg-[#f3d6d2] px-2.5 py-1 text-xs font-semibold text-[#8b5f5b]">
 												<Clock3 size={14} />
-												{obj.serv_duracao}
+												{obj.serv_duracao ? String(obj.serv_duracao).slice(0, 5) : ""}
 											</span>
 										</td>
 

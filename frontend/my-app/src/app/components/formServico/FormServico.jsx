@@ -7,6 +7,17 @@ import { useRouter } from "next/navigation";
 import { toast, Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
+function formatarDuracao(duracao) {
+	if (!duracao) return "";
+	const partes = String(duracao).split(":");
+	if (partes.length >= 2) {
+		const horas = partes[0].padStart(2, "0");
+		const minutos = partes[1].padStart(2, "0");
+		return `${horas}:${minutos}`;
+	}
+	return String(duracao);
+}
+
 export default function FormServico({ servico }) {
 	const [alterar, setAlterar] = useState(false);
 	const router = useRouter();
@@ -16,18 +27,19 @@ export default function FormServico({ servico }) {
 
 	useEffect(() => {
 		if (servico) {
-			nomeRef.current.value = servico.serv_nome;
-			duracaoRef.current.value = servico.serv_duracao;
-			valorRef.current.value = servico.serv_valor;
+			if (nomeRef.current) nomeRef.current.value = servico.serv_nome || "";
+			if (duracaoRef.current) duracaoRef.current.value = formatarDuracao(servico.serv_duracao);
+			if (valorRef.current) valorRef.current.value = servico.serv_valor ?? "";
 			setAlterar(true);
 		}
 	}, [servico]);
 
 	function obterDados() {
+		const valorStr = String(valorRef.current?.value || "").replace(",", ".");
 		return {
-			serv_nome: nomeRef.current.value.trim(),
-			serv_duracao: duracaoRef.current.value,
-			serv_valor: Number(valorRef.current.value),
+			serv_nome: nomeRef.current?.value?.trim() || "",
+			serv_duracao: formatarDuracao(duracaoRef.current?.value || ""),
+			serv_valor: Number(valorStr),
 		};
 	}
 
@@ -55,7 +67,7 @@ export default function FormServico({ servico }) {
 			const response = await apiClient.post("/servico", servicoObj);
 
 			if (response) {
-				toast.success(response.msg);
+				toast.success(response.msg || "Serviço cadastrado");
 				router.replace("/adm/servicos");
 			}
 		} catch (error) {
@@ -73,8 +85,8 @@ export default function FormServico({ servico }) {
 			const response = await apiClient.put("/servico", servicoObj);
 
 			if (response) {
+				toast.success(response.msg || "Dados do serviço atualizado");
 				router.replace("/adm/servicos");
-				toast.success(response.msg);
 			}
 		} catch (error) {
 			console.log("Erro ao alterar o serviço", error);

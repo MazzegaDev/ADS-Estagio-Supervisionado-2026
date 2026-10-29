@@ -2,7 +2,7 @@ import ServicoRepository from "../repositories/servico.repository.js";
 import ServicoEntity from "../entities/servico.entity.js";
 import AppError from "../exceptions/appError.js";
 
-const timeRegex = /^\d{2}:[0-5]\d$/;
+const timeRegex = /^\d{2}:[0-5]\d(:[0-5]\d)?$/;
 
 export default class ServicoController {
 	#serv_repo;
@@ -26,7 +26,11 @@ export default class ServicoController {
 				throw new AppError("O valor do serviço deve ser maior que R$0", 400);
 			}
 
-			const servicoEntity = new ServicoEntity(0, serv_nome, serv_duracao, serv_valor);
+			if (serv_duracao && serv_duracao.length > 5) {
+				serv_duracao = serv_duracao.slice(0, 5);
+			}
+
+			const servicoEntity = new ServicoEntity(0, serv_nome.trim(), serv_duracao, serv_valor);
 			const servico = await this.#serv_repo.cadastrar(servicoEntity);
 			if (!servico) {
 				throw new AppError("Não foi possivel cadastrar o serviço", 500);
@@ -107,7 +111,7 @@ export default class ServicoController {
 		try {
 			const body = req.body;
 
-			const { serv_nome, serv_duracao, serv_valor, serv_id } = body;
+			let { serv_nome, serv_duracao, serv_valor, serv_id } = body;
 
 			const servicoEncontrado = await this.#serv_repo.consultarPorId(serv_id);
 			if (!servicoEncontrado) {
@@ -124,7 +128,11 @@ export default class ServicoController {
 				throw new AppError("O valor do serviço deve ser maior que R$0", 400);
 			}
 
-			const servicoEntity = new ServicoEntity(serv_id, serv_nome, serv_duracao, serv_valor);
+			if (serv_duracao && serv_duracao.length > 5) {
+				serv_duracao = serv_duracao.slice(0, 5);
+			}
+
+			const servicoEntity = new ServicoEntity(serv_id, serv_nome.trim(), serv_duracao, serv_valor);
 			const servico = await this.#serv_repo.atualizar(servicoEntity);
 			if (!servico) {
 				throw new AppError("Não foi possivel atualizar o serviço", 500);

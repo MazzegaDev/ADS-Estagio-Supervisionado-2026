@@ -88,8 +88,8 @@ export default class ServicoRepository {
 		];
 
 		const servico = await this.#db.ExecutaComandoNonQuery(sql, values);
-
-		return servico;
+		if (servico) return true;
+		return Boolean(await this.consultarPorId(servicoData.serv_id));
 	}
 
 	async deletar(id) {
@@ -122,9 +122,18 @@ export default class ServicoRepository {
 		let servico = new ServicoEntity();
 		servico.serv_id = row["id"];
 		servico.serv_nome = row["nome"];
-		servico.serv_duracao = row["duracao"];
+		servico.serv_duracao = this.#formatarDuracao(row["duracao"]);
 		servico.serv_valor = row["valor"];
 
 		return servico;
+	}
+
+	#formatarDuracao(duracao) {
+		if (!duracao) return "";
+		const partes = String(duracao).split(":");
+		if (partes.length >= 2) {
+			return `${partes[0].padStart(2, "0")}:${partes[1].padStart(2, "0")}`;
+		}
+		return String(duracao);
 	}
 }
