@@ -17,6 +17,7 @@ import authRouter from "./routes/auth.route.js";
 import agendamentoRouter from "./routes/agendamento.route.js";
 import atendimentoRouter from "./routes/atendimento.route.js";
 import relatorioAgendamentoRouter from "./routes/relatorioAgendamento.route.js";
+import relatorioAtendimentoRouter from "./routes/relatorioAtendimento.route.js";
 
 import avaliacaoRouter from "./routes/avaliacao.route.js";
 import diagnosticoRouter from "./routes/diagnostico.route.js";
@@ -50,6 +51,7 @@ app.use("/receita-medica", receitaMedicaRouter);
 app.use("/tratamento", tratamentoRouter);
 app.use("/agendamento", agendamentoRouter);
 app.use("/relatorios", relatorioAgendamentoRouter);
+app.use("/relatorios", relatorioAtendimentoRouter);
 app.use("/atendimento", atendimentoRouter);
 app.use("/auth", authRouter);
 app.use("/diagnostico", diagnosticoRouter);

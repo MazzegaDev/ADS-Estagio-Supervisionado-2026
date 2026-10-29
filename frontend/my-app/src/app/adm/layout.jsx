@@ -140,6 +140,11 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/relatorios/agendamentos",
 					icon: BarChart3,
 				},
+				{
+					name: "Atendimentos",
+					href: "/adm/relatorios/atendimentos",
+					icon: FileText,
+				},
 			],
 		},
 		{

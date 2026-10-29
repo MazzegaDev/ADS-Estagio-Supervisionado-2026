@@ -192,7 +192,7 @@ CREATE TABLE atendimento (
   horarioFim datetime DEFAULT NULL,
   observacoes varchar(300) DEFAULT NULL,
   tipo enum('Consulta','Retorno') NOT NULL,
-  status enum('Concluido','Não iniciado','Iniciado') NOT NULL,
+  status enum('Concluido','Não iniciado','Iniciado','Cancelado') NOT NULL,
   id_agendamento int NOT NULL,
   id_tratamento int NOT NULL,
   id_avaliacao int DEFAULT NULL,
@@ -411,7 +411,12 @@ INSERT INTO avaliacao (id, dataAvaliacao, queixa, resultado, id_agendamento) VAL
 
 -- ATENDIMENTOS (Integrados ao agendamento e tratamento)
 INSERT INTO atendimento (id, data, horarioInicio, horarioFim, observacoes, tipo, status, id_agendamento, id_tratamento, id_avaliacao) VALUES
-(1, '2026-10-18', '2026-10-18 14:00:00', '2026-10-18 15:30:00', 'Procedimentos de hidratação e revitalização executados com sucesso. Paciente orientada sobre uso de protetor solar.', 'Consulta', 'Concluido', 1, 1, NULL);
+(1, '2026-10-18', '2026-10-18 14:00:00', '2026-10-18 15:30:00', 'Procedimentos de hidratação e revitalização executados com sucesso. Paciente orientada sobre uso de protetor solar.', 'Consulta', 'Concluido', 1, 1, NULL),
+(2, '2026-10-24', '2026-10-24 10:00:00', '2026-10-24 11:00:00', 'Sessão 1 de limpeza de pele realizada com sucesso.', 'Consulta', 'Concluido', 3, 3, NULL),
+(3, '2026-10-25', '2026-10-25 14:00:00', NULL, 'Atendimento em andamento. Drenagem iniciada.', 'Consulta', 'Iniciado', 4, 4, NULL),
+(4, '2026-10-26', '2026-10-26 09:00:00', '2026-10-26 10:15:00', 'Sessão 2 de hidratação facial concluída.', 'Retorno', 'Concluido', 5, 1, NULL),
+(5, '2026-10-27', '2026-10-27 15:00:00', NULL, 'Aguardando chegada da paciente na recepção.', 'Consulta', 'Não iniciado', 6, 5, NULL),
+(6, '2026-10-29', '2026-10-29 16:00:00', NULL, 'Atendimento cancelado por solicitação do paciente.', 'Consulta', 'Cancelado', 8, 2, NULL);
 
 -- RECEITA FINANCEIRA
 INSERT INTO Receita_financeira (id, data, valor, pagamento, id_atendimento) VALUES
