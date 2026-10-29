@@ -307,15 +307,32 @@ export default class AtendimentoController {
 		try {
 			const { id } = req.params;
 
-			const atendimento = await this.#atendimentoRepository.consultar();
+			const atendimentoEncontrado = await this.#atendimentoRepository.consultarPorId(id);
+			if (!atendimentoEncontrado) {
+				return res.status(404).json({ msg: "Atendimento não encontrado" });
+			}
 
-			const tratamentoDoAtendimento =
+			let tratamentoDoAtendimento =
 				await this.#atendimentoRepository.consultarTratamentoSerivosPorIdAtendimento(id);
+
+			if (!tratamentoDoAtendimento && atendimentoEncontrado.tra_id) {
+				tratamentoDoAtendimento = {
+					tra_id: atendimentoEncontrado.tra_id.tra_id,
+					tra_nome: atendimentoEncontrado.tra_id.tra_nome,
+					tra_quantidadeSessoes: atendimentoEncontrado.tra_id.tra_quantidadeSessoes,
+					tra_valorTotal: atendimentoEncontrado.tra_id.tra_valorTotal,
+					servicos: [],
+				};
+			}
+
 			if (!tratamentoDoAtendimento) {
 				return res.status(404).json({ msg: "Esse atendimento não possui tratamentos" });
 			}
 
-			return res.status(200).json({ atendimento, tratamentoDoAtendimento });
+			return res.status(200).json({
+				atendimento: [atendimentoEncontrado],
+				tratamentoDoAtendimento,
+			});
 		} catch (error) {
 			console.log(error);
 

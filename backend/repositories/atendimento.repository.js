@@ -154,7 +154,8 @@ export default class AtendimentoRepository {
 					a.id_avaliacao AS ava_id,
 					av.dataAvaliacao AS ava_dataAvaliacao,
 					av.queixa AS ava_queixa,
-					av.resultado AS ava_resultado
+					av.resultado AS ava_resultado,
+					rm.id AS reme_id
             FROM atendimento a
 
             INNER JOIN agendamento ag
@@ -169,6 +170,8 @@ export default class AtendimentoRepository {
 					ON ag.id_profissional = pro.id
 				LEFT JOIN avaliacao av
 					ON a.id_avaliacao = av.id
+				LEFT JOIN Receita_Medica rm
+					ON a.id = rm.id_atendimento
             WHERE a.id = ?`;
 		const values = [id];
 
@@ -198,7 +201,7 @@ export default class AtendimentoRepository {
                      ts.valorUnitario AS ser_valorUnitario
                   FROM atendimento a
 
-                  INNER JOIN tratamento t
+                  INNER JOIN Tratamento t
                      ON a.id_tratamento = t.id
 
                   LEFT JOIN tratamento_servico ts
