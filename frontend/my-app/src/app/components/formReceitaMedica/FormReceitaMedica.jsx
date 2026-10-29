@@ -7,6 +7,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Toaster, toast } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 
+function formatarData(data) {
+	if (!data) return "Data não informada";
+	const dataStr = String(data).slice(0, 10);
+	const partes = dataStr.split("-");
+	if (partes.length === 3) {
+		return `${partes[2]}/${partes[1]}/${partes[0]}`;
+	}
+	return dataStr;
+}
+
 export default function FormReceitaMedica({ receitaId = null }) {
 	const router = useRouter();
 	const searchParams = useSearchParams();
@@ -19,6 +29,8 @@ export default function FormReceitaMedica({ receitaId = null }) {
 	const [medicamentosSelecionados, setMedicamentosSelecionados] = useState([]);
 	const [atendimentoId, setAtendimentoId] = useState(atendimentoParam || "");
 	const [pacienteId, setPacienteId] = useState("");
+	const [atendimentosConcluidos, setAtendimentosConcluidos] = useState([]);
+	const [carregandoAtendimentos, setCarregandoAtendimentos] = useState(false);
 	const [quantidade, setQuantidade] = useState("");
 	const [dosagens, setDosagens] = useState({});
 	const [observacoes, setObservacoes] = useState({});
@@ -27,6 +39,76 @@ export default function FormReceitaMedica({ receitaId = null }) {
 	const [carregandoPacientes, setCarregandoPacientes] = useState(true);
 	const [enviando, setEnviando] = useState(false);
 	const [concentracoes, setConcentracoes] = useState([]);
+
+	// Busca atendimentos concluídos sempre que o paciente for selecionado
+	useEffect(() => {
+		if (!pacienteId) {
+			setAtendimentosConcluidos([]);
+			if (!modoEdicao && !origemAtendimento) {
+				setAtendimentoId("");
+			}
+			return;
+		}
+
+		let cancelado = false;
+		async function carregarAtendimentosDoPaciente() {
+			setCarregandoAtendimentos(true);
+			try {
+				const resposta = await apiClient.get(
+					`/atendimento?pacienteId=${pacienteId}&status=Concluido`
+				);
+				if (cancelado) return;
+				const lista = Array.isArray(resposta) ? resposta : [];
+
+				// Filtro estrito client-side: garante que APENAS atendimentos do paciente selecionado sejam aceitos
+				const pertencemAoPaciente = lista.filter((item) => {
+					const idPac =
+						item.tra_id?.pac_id?.pac_id ??
+						item.pac_id?.pac_id ??
+						item.pac_id ??
+						item.tra_id?.pac_id;
+					return String(idPac) === String(pacienteId);
+				});
+
+				// Filtra também para garantir que estejam concluídos
+				const apenasConcluidos = pertencemAoPaciente.filter((item) => {
+					const status = String(item.ate_status || "").trim().toLowerCase();
+					return status === "concluido" || status === "concluído";
+				});
+
+				setAtendimentosConcluidos(apenasConcluidos);
+
+				// Se o atendimento selecionado não pertence à lista carregada e não estamos no modo de edição
+				if (!modoEdicao && !origemAtendimento) {
+					const pertence = apenasConcluidos.some(
+						(item) => String(item.ate_id) === String(atendimentoId)
+					);
+					if (!pertence) {
+						// Se houver apenas 1 atendimento concluído sem receita, pré-seleciona para agilizar
+						const disponiveis = apenasConcluidos.filter(
+							(item) => !item.possui_receita || String(item.reme_id) === String(receitaId)
+						);
+						if (disponiveis.length === 1) {
+							setAtendimentoId(String(disponiveis[0].ate_id));
+						} else {
+							setAtendimentoId("");
+						}
+					}
+				}
+			} catch (error) {
+				console.error("Erro ao carregar atendimentos concluídos do paciente", error);
+				if (!cancelado) setAtendimentosConcluidos([]);
+			} finally {
+				if (!cancelado) setCarregandoAtendimentos(false);
+			}
+		}
+
+		carregarAtendimentosDoPaciente();
+
+		return () => {
+			cancelado = true;
+		};
+	}, [pacienteId, modoEdicao, origemAtendimento, receitaId]);
 
 	useEffect(() => {
 		async function carregarDados() {
@@ -293,6 +375,20 @@ export default function FormReceitaMedica({ receitaId = null }) {
 			return;
 		}
 
+		if (!modoEdicao && !origemAtendimento) {
+			const atendimentoValido = atendimentosConcluidos.find(
+				(a) => String(a.ate_id) === String(dados.ate_id)
+			);
+			if (!atendimentoValido) {
+				toast.error("O atendimento selecionado não é válido para este paciente.");
+				return;
+			}
+			if (atendimentoValido.possui_receita && String(atendimentoValido.reme_id) !== String(receitaId)) {
+				toast.error("Já existe uma receita médica vinculada a este atendimento.");
+				return;
+			}
+		}
+
 		setEnviando(true);
 		try {
 			const response = modoEdicao
@@ -360,39 +456,9 @@ export default function FormReceitaMedica({ receitaId = null }) {
 					className="flex flex-1 flex-col gap-6 p-5 sm:p-8"
 				>
 					<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-						{!origemAtendimento ? (
-							<div className="flex flex-col gap-2">
-								<label
-									htmlFor="atendimento-id"
-									className="text-sm font-semibold text-[#514743]"
-								>
-									ID do atendimento
-								</label>
-								<input
-									id="atendimento-id"
-									type="number"
-									min="1"
-									step="1"
-									value={atendimentoId}
-									onChange={(event) => setAtendimentoId(event.target.value)}
-									disabled={modoEdicao}
-									placeholder="Digite o ID do atendimento"
-									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition placeholder:text-[#b49da1] focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
-								/>
-							</div>
-						) : (
-							<div className="flex flex-col justify-center rounded-lg border border-[#c9d9ed] bg-[#edf4fc] px-4 py-3 text-sm text-[#45698d]">
-								<span className="text-[11px] font-semibold uppercase tracking-wider text-[#45698d]/80">
-									Atendimento Vinculado
-								</span>
-								<span className="font-semibold text-[#45698d]">
-									Atendimento #{atendimentoId}
-								</span>
-							</div>
-						)}
 						<div className="flex flex-col gap-2">
 							<label htmlFor="paciente-id" className="text-sm font-semibold text-[#514743]">
-								Paciente
+								Paciente <span className="text-red-500">*</span>
 							</label>
 							<select
 								id="paciente-id"
@@ -412,7 +478,95 @@ export default function FormReceitaMedica({ receitaId = null }) {
 									</option>
 								))}
 							</select>
+							<span className="text-xs text-[#8b7b76]">
+								Selecione o paciente para carregar os atendimentos concluídos.
+							</span>
 						</div>
+
+						{!origemAtendimento ? (
+							<div className="flex flex-col gap-2">
+								<label
+									htmlFor="atendimento-id"
+									className="text-sm font-semibold text-[#514743]"
+								>
+									Atendimento Concluído <span className="text-red-500">*</span>
+								</label>
+								<select
+									id="atendimento-id"
+									value={atendimentoId}
+									onChange={(event) => setAtendimentoId(event.target.value)}
+									disabled={modoEdicao || !pacienteId || carregandoAtendimentos}
+									className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20 disabled:cursor-not-allowed disabled:opacity-60"
+								>
+									<option value="">
+										{!pacienteId
+											? "Selecione primeiro o paciente"
+											: carregandoAtendimentos
+											? "Carregando atendimentos concluídos..."
+											: atendimentosConcluidos.length === 0
+											? "Nenhum atendimento concluído encontrado"
+											: "Selecione o atendimento concluído"}
+									</option>
+									{atendimentosConcluidos.map((ate) => {
+										const jaPossuiReceita =
+											ate.possui_receita &&
+											String(ate.reme_id) !== String(receitaId);
+										const dataFormatada = formatarData(ate.ate_data);
+										const tratamentoNome =
+											ate.tra_id?.tra_nome || "Tratamento";
+										const profissionalNome =
+											ate.age_id?.profissional_nome || "";
+
+										return (
+											<option
+												key={ate.ate_id}
+												value={ate.ate_id}
+												disabled={jaPossuiReceita}
+											>
+												#{ate.ate_id} · {dataFormatada} · {tratamentoNome}
+												{profissionalNome ? ` (Profissional: ${profissionalNome})` : ""}
+												{jaPossuiReceita ? " — [Receita já emitida]" : ""}
+											</option>
+										);
+									})}
+								</select>
+
+								{/* Mensagem explicativa ou de status */}
+								{!pacienteId ? (
+									<span className="text-xs text-[#8b7b76]">
+										Aguardando seleção do paciente.
+									</span>
+								) : carregandoAtendimentos ? (
+									<span className="text-xs text-[#b9827d]">
+										Buscando atendimentos concluídos do paciente...
+									</span>
+								) : atendimentosConcluidos.length === 0 ? (
+									<span className="text-xs font-medium text-amber-700">
+										Este paciente não possui atendimentos concluídos para vinculação.
+									</span>
+								) : (
+									<span className="text-xs text-[#8b7b76]">
+										{
+											atendimentosConcluidos.filter(
+												(a) =>
+													!a.possui_receita ||
+													String(a.reme_id) === String(receitaId)
+											).length
+										}{" "}
+										atendimento(s) concluído(s) disponível(is).
+									</span>
+								)}
+							</div>
+						) : (
+							<div className="flex flex-col justify-center rounded-lg border border-[#c9d9ed] bg-[#edf4fc] px-4 py-3 text-sm text-[#45698d]">
+								<span className="text-[11px] font-semibold uppercase tracking-wider text-[#45698d]/80">
+									Atendimento Vinculado
+								</span>
+								<span className="font-semibold text-[#45698d]">
+									Atendimento #{atendimentoId}
+								</span>
+							</div>
+						)}
 					</div>
 
 					<div className="flex flex-col gap-3">

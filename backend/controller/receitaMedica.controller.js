@@ -1,6 +1,7 @@
 import ReceitaMedicaRepository from "../repositories/ReceitaMedica.repository.js";
 import MedicamentoRepository from "../repositories/medicamento.repository.js";
 import PacienteRepository from "../repositories/paciente.repository.js";
+import AtendimentoRepository from "../repositories/atendimento.repository.js";
 import ReceitaMedicaEntity from "../entities/receitaMedica.entity.js";
 import DataBase from "../database/db.js";
 import { gerarReceitaPDF } from "../utils/gerarReceitaPDF.js";
@@ -11,12 +12,14 @@ export default class ReceitaMedicaController {
 	#receitaRepository;
 	#medRepository;
 	#pacRepository;
+	#atendimentoRepository;
 	#log;
 	constructor() {
 		this.#log = new Log();
 		this.#pacRepository = new PacienteRepository();
 		this.#medRepository = new MedicamentoRepository();
 		this.#receitaRepository = new ReceitaMedicaRepository();
+		this.#atendimentoRepository = new AtendimentoRepository();
 	}
 
 	async exportarPdf(req, res) {
@@ -83,12 +86,36 @@ export default class ReceitaMedicaController {
 
 			//Validando receita medica
 
-			//Validar id do atendimento futuramente, se existe e se ja possui uma receita para esse atendimeno
-			console.log(itreme_tempoConsumo);
-			//Validar paciente
+			if (!pac_id) {
+				return res.status(400).json({ msg: "Informe o paciente da receita médica." });
+			}
+
 			const pacienteEncontrado = await this.#pacRepository.obter(pac_id);
 			if (!pacienteEncontrado) {
 				return res.status(404).json({ msg: "Paciente não encontrado" });
+			}
+
+			if (!ate_id) {
+				return res.status(400).json({ msg: "Informe o atendimento concluído da receita médica." });
+			}
+
+			const atendimentoEncontrado = await this.#atendimentoRepository.consultarPorId(ate_id);
+			if (!atendimentoEncontrado) {
+				return res.status(404).json({ msg: "Atendimento não encontrado." });
+			}
+
+			const idPacienteAtendimento = atendimentoEncontrado.tra_id?.pac_id?.pac_id;
+			if (idPacienteAtendimento && String(idPacienteAtendimento) !== String(pac_id)) {
+				return res.status(400).json({ msg: "O atendimento selecionado não pertence ao paciente informado." });
+			}
+
+			if (atendimentoEncontrado.ate_status !== "Concluido") {
+				return res.status(400).json({ msg: "Apenas atendimentos concluídos podem ter receita médica vinculada." });
+			}
+
+			const receitaExistente = await this.#receitaRepository.consultarReceitaPorAtendimentoId(ate_id);
+			if (receitaExistente) {
+				return res.status(400).json({ msg: "Já existe uma receita médica vinculada a este atendimento." });
 			}
 
 			//Validando itensReceita

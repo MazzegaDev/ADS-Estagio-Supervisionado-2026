@@ -281,7 +281,13 @@ export default class AtendimentoController {
 
 	async consultar(req, res) {
 		try {
-			const atendimento = await this.#atendimentoRepository.consultar();
+			const pacienteId = req.query.pacienteId || req.query.id_paciente || null;
+			const status = req.query.status || null;
+
+			const atendimento = await this.#atendimentoRepository.consultar({
+				pacienteId,
+				status,
+			});
 
 			return res.status(200).json(atendimento);
 		} catch (error) {

@@ -48,8 +48,8 @@ export default class AtendimentoRepository {
 		return result;
 	}
 
-	async consultar() {
-		const sql = `SELECT
+	async consultar(filtros = {}) {
+		let sql = `SELECT
                a.id AS ate_id,
                a.horarioInicio AS ate_horarioInicio,
                a.horarioFim AS ate_horarioFim,
@@ -75,7 +75,8 @@ export default class AtendimentoRepository {
 					a.id_avaliacao AS ava_id,
 					av.dataAvaliacao AS ava_dataAvaliacao,
 					av.queixa AS ava_queixa,
-					av.resultado AS ava_resultado
+					av.resultado AS ava_resultado,
+					rm.id AS reme_id
             FROM atendimento a
 
             INNER JOIN agendamento ag
@@ -89,10 +90,35 @@ export default class AtendimentoRepository {
 				INNER JOIN profissional pro
 					ON ag.id_profissional = pro.id
 				LEFT JOIN avaliacao av
-					ON a.id_avaliacao = av.id`;
+					ON a.id_avaliacao = av.id
+				LEFT JOIN Receita_Medica rm
+					ON a.id = rm.id_atendimento`;
+		const where = [];
+		const values = [];
+
+		if (filtros.pacienteId) {
+			where.push("(p.id = ? OR t.id_paciente = ? OR ag.id_paciente = ?)");
+			values.push(filtros.pacienteId, filtros.pacienteId, filtros.pacienteId);
+		}
+
+		if (filtros.status) {
+			const statusLimpo = String(filtros.status).trim();
+			if (/^conclui?do$/i.test(statusLimpo)) {
+				where.push("(a.status = 'Concluido' AND (ag.status IS NULL OR ag.status != 'Cancelado'))");
+			} else {
+				where.push("a.status = ?");
+				values.push(statusLimpo);
+			}
+		}
+
+		if (where.length > 0) {
+			sql += ` WHERE ${where.join(" AND ")}`;
+		}
+
+		sql += " ORDER BY a.data DESC, a.horarioInicio DESC";
 		let atendimento = [];
 
-		const rows = await this.#db.ExecutaComando(sql);
+		const rows = await this.#db.ExecutaComando(sql, values);
 
 		for (const row of rows) {
 			atendimento.push(this.toMapAtendimentoAgendamentoTratamento(row));
@@ -250,6 +276,8 @@ export default class AtendimentoRepository {
 			ate_observacoes: row["ate_observacoes"],
 			ate_tipo: row["ate_tipo"],
 			ate_status: row["ate_status"],
+			reme_id: row["reme_id"] || null,
+			possui_receita: Boolean(row["reme_id"]),
 			ava_id: row["ava_id"]
 				? {
 						ava_id: row["ava_id"],

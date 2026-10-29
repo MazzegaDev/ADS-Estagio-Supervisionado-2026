@@ -76,6 +76,12 @@ export default class ReceitaMedicaRepository {
 		return null;
 	}
 
+	async consultarReceitaPorAtendimentoId(atendimentoId) {
+		const sql = `SELECT id, data, id_atendimento, id_paciente FROM Receita_Medica WHERE id_atendimento = ?`;
+		const rows = await this.#db.ExecutaComando(sql, [atendimentoId]);
+		return rows.length > 0 ? rows[0] : null;
+	}
+
 	//Metodos itens receita
 	async obterItensDaReceita(id) {
 		const sql = `SELECT
