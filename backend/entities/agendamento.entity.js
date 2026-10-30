@@ -3,6 +3,7 @@ import Base from "./base.entity.js";
 export default class AgendamentoEntity extends Base {
     #age_id;
     #age_data;
+    #age_hora;
     #age_status;
     #age_observacao;
     #age_id_profissional;
@@ -14,10 +15,11 @@ export default class AgendamentoEntity extends Base {
     #tratamento_valor_total;
     #tratamento_quantidade_sessoes;
 
-    constructor(age_id, age_data, age_status, age_observacao, age_id_profissional, age_id_paciente, age_tipo_agendamento, age_servicos = [], age_id_tratamento = null) {
+    constructor(age_id, age_data, age_status, age_observacao, age_id_profissional, age_id_paciente, age_tipo_agendamento, age_servicos = [], age_id_tratamento = null, age_hora = null) {
         super();
         this.#age_id = age_id;
         this.#age_data = age_data;
+        this.#age_hora = age_hora;
         this.#age_status = age_status;
         this.#age_observacao = age_observacao;
         this.#age_id_profissional = age_id_profissional;
@@ -32,6 +34,9 @@ export default class AgendamentoEntity extends Base {
 
     get age_data() { return this.#age_data; }
     set age_data(age_data) { this.#age_data = age_data; }
+
+    get age_hora() { return this.#age_hora; }
+    set age_hora(age_hora) { this.#age_hora = age_hora; }
 
     get age_status() { return this.#age_status; }
     set age_status(age_status) { this.#age_status = age_status; }
@@ -73,7 +78,8 @@ export default class AgendamentoEntity extends Base {
             row["id_paciente"],
             row["tipo_agendamento"],
             [],
-            row["id_tratamento"] ?? null
+            row["id_tratamento"] ?? null,
+            row["age_hora"] ?? null
         );
         if (row["tratamento_nome"]) entidade.tratamento_nome = row["tratamento_nome"];
         if (row["tratamento_valor_total"] != null) entidade.tratamento_valor_total = row["tratamento_valor_total"];
@@ -82,6 +88,9 @@ export default class AgendamentoEntity extends Base {
     }
 
     validar() {
-        return this.#age_data && this.#age_id_profissional > 0 && this.#age_id_paciente > 0 && this.#age_tipo_agendamento;
+        const horaValida = typeof this.#age_hora === "string"
+            && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(this.#age_hora);
+
+        return this.#age_data && horaValida && this.#age_id_profissional > 0 && this.#age_id_paciente > 0 && this.#age_tipo_agendamento;
     }
 }

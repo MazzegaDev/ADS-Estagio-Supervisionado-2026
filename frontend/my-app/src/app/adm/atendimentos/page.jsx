@@ -376,7 +376,7 @@ export default function AtendimentosPage() {
 											<td className="px-5 py-4 font-medium text-[#514743]">
 												{formatarData(
 													atendimento.ate_data || atendimento.age_id?.age_data,
-												)}
+												)} às {atendimento.age_id?.age_hora?.slice(0, 5) || "08:00"}
 											</td>
 											<td className="px-5 py-4 text-[#6f615d]">
 												{atendimento.tra_id?.pac_id?.pac_nome ||

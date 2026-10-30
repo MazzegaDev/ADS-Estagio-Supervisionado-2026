@@ -33,10 +33,24 @@ export default class AgendamentoController {
                 body.age_id_profissional, body.age_id_paciente,
                 body.age_tipo_agendamento,
                 body.age_servicos || [],
-                idTratamento
+                idTratamento,
+                body.age_hora
             );
             
             if (!entidade.validar()) return res.status(400).json({ msg: "Parâmetros obrigatórios incorretos ou faltando." });
+
+            const disponivel = ["Cancelado", "Faltou"].includes(entidade.age_status)
+                || await this.#repo.verificarDisponibilidade(
+                    entidade.age_id_profissional,
+                    entidade.age_data,
+                    entidade.age_hora,
+                    entidade.age_id_paciente
+                );
+            if (!disponivel) {
+                return res.status(409).json({
+                    msg: "O profissional ou paciente já possui um agendamento ativo para este horário."
+                });
+            }
 
             await this.#repo.gravar(entidade);
             return res.status(201).json({ msg: "Agendamento cadastrado com sucesso" });
@@ -64,6 +78,7 @@ export default class AgendamentoController {
             return res.status(200).json({
                 age_id: item.age_id,
                 age_data: item.age_data,
+                age_hora: item.age_hora,
                 age_status: item.age_status,
                 age_tipo_agendamento: item.age_tipo_agendamento,
                 age_observacao: item.age_observacao,
@@ -102,11 +117,26 @@ export default class AgendamentoController {
                 body.age_id_profissional, body.age_id_paciente, 
                 body.age_tipo_agendamento,
                 body.age_servicos || [],
-                idTratamento
+                idTratamento,
+                body.age_hora
             );
 
             if (!body.age_id || !entidade.validar()) return res.status(400).json({ msg: "Dados inválidos para atualização." });
             if (!await this.#repo.obter(body.age_id)) return res.status(404).json({ msg: "Registro não encontrado" });
+
+            const disponivel = ["Cancelado", "Faltou"].includes(entidade.age_status)
+                || await this.#repo.verificarDisponibilidade(
+                    entidade.age_id_profissional,
+                    entidade.age_data,
+                    entidade.age_hora,
+                    entidade.age_id_paciente,
+                    entidade.age_id
+                );
+            if (!disponivel) {
+                return res.status(409).json({
+                    msg: "O profissional ou paciente já possui um agendamento ativo para este horário."
+                });
+            }
 
             await this.#repo.atualizar(entidade);
             return res.status(200).json({ msg: "Agendamento atualizado com sucesso" });

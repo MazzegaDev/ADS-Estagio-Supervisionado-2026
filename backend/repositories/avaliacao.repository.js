@@ -32,13 +32,13 @@ export default class AvaliacaoRepository {
             SELECT av.id as ava_id, av.dataAvaliacao as ava_dataAvaliacao, 
                    av.queixa as ava_queixa, av.resultado as ava_resultado, 
                    av.id_agendamento as ava_id_agendamento,
-                   ag.data as agendamento_data, p.nome as paciente_nome,
+                   ag.data as agendamento_data, ag.age_hora as agendamento_hora, p.nome as paciente_nome,
                    p.id as paciente_id, ag.id_paciente as agendamento_id_paciente
             FROM avaliacao av
             LEFT JOIN agendamento ag ON av.id_agendamento = ag.id
             LEFT JOIN paciente p ON ag.id_paciente = p.id
             ${filtros.length ? `WHERE ${filtros.join(" AND ")}` : ""}
-            ORDER BY av.dataAvaliacao DESC
+            ORDER BY av.dataAvaliacao DESC, ag.data DESC, ag.age_hora DESC
         `;
         return await this.banco.ExecutaComando(sql, valores);
     }
@@ -48,13 +48,13 @@ export default class AvaliacaoRepository {
             SELECT av.id as ava_id, av.dataAvaliacao as ava_dataAvaliacao, 
                    av.queixa as ava_queixa, av.resultado as ava_resultado, 
                    av.id_agendamento as ava_id_agendamento,
-                   ag.data as agendamento_data, p.nome as paciente_nome,
+                   ag.data as agendamento_data, ag.age_hora as agendamento_hora, p.nome as paciente_nome,
                    p.id as paciente_id, ag.id_paciente as agendamento_id_paciente
             FROM avaliacao av
             INNER JOIN agendamento ag ON av.id_agendamento = ag.id
             INNER JOIN paciente p ON ag.id_paciente = p.id
             WHERE p.id = ? OR ag.id_paciente = ?
-            ORDER BY av.dataAvaliacao DESC
+            ORDER BY av.dataAvaliacao DESC, ag.data DESC, ag.age_hora DESC
         `;
         return await this.banco.ExecutaComando(sql, [id_paciente, id_paciente]);
     }

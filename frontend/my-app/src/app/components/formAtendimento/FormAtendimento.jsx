@@ -409,7 +409,7 @@ export default function FormAtendimento({ atendimento = null }) {
 											</span>
 										</div>
 										<p className="text-xs text-[#8b7b76]">
-											Data: {formatarData(agendamentoSelecionado.age_data ?? agendamentoSelecionado.data)} {agendamentoSelecionado.profissional_nome ? `· Profissional: ${agendamentoSelecionado.profissional_nome}` : ""}
+											Data: {formatarData(agendamentoSelecionado.age_data ?? agendamentoSelecionado.data)} às {agendamentoSelecionado.age_hora?.slice(0, 5) || "08:00"} {agendamentoSelecionado.profissional_nome ? `· Profissional: ${agendamentoSelecionado.profissional_nome}` : ""}
 										</p>
 										<input type="hidden" value={agendamentoId} />
 									</div>
@@ -438,7 +438,7 @@ export default function FormAtendimento({ atendimento = null }) {
 
 											return (
 												<option key={id} value={id}>
-													{`#${id} · ${formatarData(agendamento.age_data ?? agendamento.data)} · ${paciente} · ${profissional}${status ? ` · ${status}` : ""}`}
+													{`#${id} · ${formatarData(agendamento.age_data ?? agendamento.data)} às ${agendamento.age_hora?.slice(0, 5) || "08:00"} · ${paciente} · ${profissional}${status ? ` · ${status}` : ""}`}
 												</option>
 											);
 										})}

@@ -25,7 +25,7 @@ export default class AgendamentoRepository {
         }
 
         let sql = `
-            SELECT a.id as age_id, a.data as age_data, a.status as age_status, 
+            SELECT a.id as age_id, a.data as age_data, a.age_hora as age_hora, a.status as age_status,
                    a.tipo_agendamento as age_tipo_agendamento,
                    a.id_tratamento as age_id_tratamento,
                    t.nome as tratamento_nome,
@@ -42,17 +42,41 @@ export default class AgendamentoRepository {
             LEFT JOIN agendamento_servico ags ON a.id = ags.id_agendamento
             LEFT JOIN servico s ON ags.id_servico = s.id
             ${filtros.length ? `WHERE ${filtros.join(" AND ")}` : ""}
-            GROUP BY a.id, a.data, a.status, a.tipo_agendamento, a.id_tratamento, t.nome, t.valorTotal, t.quantidadeSessoes, a.observacao, a.id_profissional, a.id_paciente, p.nome, prof.nome
-            ORDER BY a.data ASC
+            GROUP BY a.id, a.data, a.age_hora, a.status, a.tipo_agendamento, a.id_tratamento, t.nome, t.valorTotal, t.quantidadeSessoes, a.observacao, a.id_profissional, a.id_paciente, p.nome, prof.nome
+            ORDER BY a.data ASC, a.age_hora ASC
         `;
         return await this.banco.ExecutaComando(sql, valores);
     }
 
+    async verificarDisponibilidade(id_profissional, data, hora, id_paciente, idAgendamento = null) {
+        const valores = [data, hora, id_profissional, id_paciente];
+        let filtroId = "";
+
+        if (idAgendamento !== null && idAgendamento !== undefined) {
+            filtroId = "AND id <> ?";
+            valores.push(idAgendamento);
+        }
+
+        const rows = await this.banco.ExecutaComando(
+            `SELECT COUNT(*) AS total
+             FROM agendamento
+             WHERE data = ?
+               AND age_hora = ?
+               AND (id_profissional = ? OR id_paciente = ?)
+               AND status NOT IN ('Cancelado', 'Faltou')
+               ${filtroId}`,
+            valores
+        );
+
+        return Number(rows[0]?.total || 0) === 0;
+    }
+
     async gravar(entidade) {
-        let sql = "INSERT INTO agendamento (data, status, observacao, id_profissional, id_paciente, tipo_agendamento, id_tratamento) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        let sql = "INSERT INTO agendamento (data, age_hora, status, observacao, id_profissional, id_paciente, tipo_agendamento, id_tratamento) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         
         let idAgendamento = await this.banco.ExecutaComandoLastInserted(sql, [
             entidade.age_data, 
+            entidade.age_hora,
             entidade.age_status, 
             entidade.age_observacao, 
             entidade.age_id_profissional, 
@@ -104,9 +128,10 @@ export default class AgendamentoRepository {
     }
 
     async atualizar(entidade) {
-        let sql = "UPDATE agendamento SET data = ?, status = ?, observacao = ?, id_profissional = ?, id_paciente = ?, tipo_agendamento = ?, id_tratamento = ? WHERE id = ?";
+        let sql = "UPDATE agendamento SET data = ?, age_hora = ?, status = ?, observacao = ?, id_profissional = ?, id_paciente = ?, tipo_agendamento = ?, id_tratamento = ? WHERE id = ?";
         await this.banco.ExecutaComandoNonQuery(sql, [
             entidade.age_data, 
+            entidade.age_hora,
             entidade.age_status, 
             entidade.age_observacao, 
             entidade.age_id_profissional, 

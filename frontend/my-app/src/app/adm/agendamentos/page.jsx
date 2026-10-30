@@ -266,14 +266,10 @@ export default function AgendamentosPage() {
                 }
             })
             .sort((a, b) => {
-                const dataA = extrairDataStr(a.age_data);
-                const dataB = extrairDataStr(b.age_data);
-
-                if (ordenacao === "maisProximos") {
-                    return dataA.localeCompare(dataB);
-                } else {
-                    return dataB.localeCompare(dataA);
-                }
+                const dataHoraA = `${extrairDataStr(a.age_data)}T${a.age_hora?.slice(0, 8) || "08:00:00"}`;
+                const dataHoraB = `${extrairDataStr(b.age_data)}T${b.age_hora?.slice(0, 8) || "08:00:00"}`;
+                const comparacao = dataHoraA.localeCompare(dataHoraB);
+                return ordenacao === "maisProximos" ? comparacao : -comparacao;
             });
     }, [agendamentos, filtroPeriodo, filtroStatus, filtroProfissional, buscaPaciente, dataInicio, dataFim, ordenacao]);
 
@@ -475,7 +471,9 @@ export default function AgendamentosPage() {
                                         <tr className={`text-sm transition-colors ${isAtrasado ? "bg-[#fff0f0] border-l-4 border-[#d32f2f]" : "bg-white hover:bg-[#fcf0ee]"}`} key={obj.age_id}>
                                             <td className="px-5 py-4">
                                                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-                                                    <span className="font-semibold text-[#514743]">{formatarDataBR(obj.age_data)}</span>
+                                                    <span className="font-semibold text-[#514743]">
+                                                        {formatarDataBR(obj.age_data)} às {obj.age_hora?.slice(0, 5) || "08:00"}
+                                                    </span>
                                                     {proximidade && (
                                                         <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${proximidade.cor}`}>
                                                             {proximidade.texto}

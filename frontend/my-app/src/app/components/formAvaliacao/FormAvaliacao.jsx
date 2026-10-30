@@ -162,7 +162,7 @@ export default function FormAvaliacao({ avaliacao }) {
                                             </span>
                                         </div>
                                         <p className="text-xs text-[#8b7b76]">
-                                            Data: {formatarDataParaVisor(agendamentoOrigem.age_data)} {agendamentoOrigem.profissional_nome ? `· Profissional: ${agendamentoOrigem.profissional_nome}` : ""}
+                                            Data: {formatarDataParaVisor(agendamentoOrigem.age_data)} às {agendamentoOrigem.age_hora?.slice(0, 5) || "08:00"} {agendamentoOrigem.profissional_nome ? `· Profissional: ${agendamentoOrigem.profissional_nome}` : ""}
                                         </p>
                                         <input type="hidden" ref={agendamentoRef} value={agendamentoOrigem.age_id} />
                                     </div>
@@ -171,7 +171,7 @@ export default function FormAvaliacao({ avaliacao }) {
                                         <option value="" disabled>Selecione um agendamento...</option>
                                         {agendamentos.map(a => (
                                             <option key={a.age_id} value={a.age_id}>
-                                                {formatarDataParaVisor(a.age_data)} - {a.paciente_nome}
+                                                {formatarDataParaVisor(a.age_data)} às {a.age_hora?.slice(0, 5) || "08:00"} - {a.paciente_nome}
                                             </option>
                                         ))}
                                     </select>

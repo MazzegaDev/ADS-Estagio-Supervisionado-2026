@@ -90,6 +90,7 @@ export default class RelatorioAgendamentoRepository {
             SELECT
                 a.id AS age_id,
                 a.data AS age_data,
+                a.age_hora AS age_hora,
                 a.status AS age_status,
                 a.observacao AS age_observacao,
                 a.id_profissional AS age_id_profissional,
@@ -104,9 +105,9 @@ export default class RelatorioAgendamentoRepository {
             LEFT JOIN servico s ON ags.id_servico = s.id
             ${consulta.where}
             GROUP BY
-                a.id, a.data, a.status, a.observacao,
+                a.id, a.data, a.age_hora, a.status, a.observacao,
                 a.id_profissional, a.id_paciente, p.nome, prof.nome
-            ORDER BY a.data ASC, a.id ASC
+            ORDER BY a.data ASC, a.age_hora ASC, a.id ASC
         `;
 
         return await this.#banco.ExecutaComando(sql, consulta.valores);

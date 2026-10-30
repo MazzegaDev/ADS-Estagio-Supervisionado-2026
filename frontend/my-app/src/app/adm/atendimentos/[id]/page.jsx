@@ -459,6 +459,10 @@ export default function AtendimentoDetalhesPage({ params }) {
 									)}
 								/>
 								<CampoDetalhe
+									rotulo="Horário do agendamento"
+									valor={formatarHorario(agendamento?.age_hora || atendimento.age_id?.age_hora)}
+								/>
+								<CampoDetalhe
 									rotulo="Situação"
 									valor={agendamento?.age_status || atendimento.age_id?.age_status}
 								/>

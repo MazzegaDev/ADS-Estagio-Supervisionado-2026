@@ -60,6 +60,7 @@ export default class AtendimentoRepository {
 
                ag.id AS age_id,
                ag.data AS age_data,
+               ag.age_hora AS age_hora,
                ag.status AS age_status,
                ag.observacao AS age_observacao,
 
@@ -115,7 +116,7 @@ export default class AtendimentoRepository {
 			sql += ` WHERE ${where.join(" AND ")}`;
 		}
 
-		sql += " ORDER BY a.data DESC, a.horarioInicio DESC";
+		sql += " ORDER BY ag.data ASC, ag.age_hora ASC, a.id ASC";
 		let atendimento = [];
 
 		const rows = await this.#db.ExecutaComando(sql, values);
@@ -139,6 +140,7 @@ export default class AtendimentoRepository {
 
                ag.id AS age_id,
                ag.data AS age_data,
+               ag.age_hora AS age_hora,
                ag.status AS age_status,
                ag.observacao AS age_observacao,
 
@@ -292,6 +294,7 @@ export default class AtendimentoRepository {
 			age_id: {
 				age_id: row["age_id"],
 				age_data: row["age_data"],
+				age_hora: row["age_hora"],
 				age_status: row["age_status"],
 				age_observacao: row["age_observacao"],
 				profissional_nome: row["profissional_nome"],

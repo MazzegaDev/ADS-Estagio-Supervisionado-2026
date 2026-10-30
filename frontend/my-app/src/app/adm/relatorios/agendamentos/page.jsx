@@ -140,9 +140,10 @@ export default function RelatorioAgendamentosPage() {
     }, [dataInicio, dataFim, idProfissional, status]);
 
     function exportarCsv() {
-        const colunas = ["Data", "Paciente", "Profissional", "Serviços", "Status", "Observações"];
+        const colunas = ["Data", "Horário", "Paciente", "Profissional", "Serviços", "Status", "Observações"];
         const linhas = agendamentos.map((agendamento) => [
             formatarData(agendamento.age_data),
+            agendamento.age_hora?.slice(0, 5) || "08:00",
             agendamento.paciente_nome,
             agendamento.profissional_nome,
             agendamento.servicos_nomes,
@@ -328,7 +329,9 @@ export default function RelatorioAgendamentosPage() {
 
                                     return (
                                         <tr key={agendamento.age_id} className="text-sm hover:bg-[#fffafa]">
-                                            <td className="whitespace-nowrap px-5 py-4">{formatarData(agendamento.age_data)}</td>
+                                            <td className="whitespace-nowrap px-5 py-4">
+                                                {formatarData(agendamento.age_data)} às {agendamento.age_hora?.slice(0, 5) || "08:00"}
+                                            </td>
                                             <td className="px-5 py-4 font-medium">{agendamento.paciente_nome || "—"}</td>
                                             <td className="px-5 py-4">{agendamento.profissional_nome || "—"}</td>
                                             <td className="px-5 py-4">{agendamento.servicos_nomes || "—"}</td>

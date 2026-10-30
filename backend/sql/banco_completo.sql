@@ -107,6 +107,7 @@ CREATE TABLE Tratamento (
 CREATE TABLE agendamento (
   id int NOT NULL AUTO_INCREMENT,
   data date NOT NULL,
+  age_hora time NOT NULL DEFAULT '08:00:00',
   status varchar(50) NOT NULL,
   observacao varchar(555) DEFAULT NULL,
   id_profissional int NOT NULL,

@@ -25,7 +25,7 @@ export class ApiClient {
 		ApiClient.instance.jwt = jwt;
 	}
 
-	async request(metodo, endpoint, body = null, isFormData = false) {
+	async request(metodo, endpoint, body = null, isFormData = false, { throwHttpErrors = false } = {}) {
 		const inicio = Date.now();
 		try {
 			const opcoes = {
@@ -45,8 +45,12 @@ export class ApiClient {
 			);
 
 			const response = await fetch(this.baseUrl + endpoint, opcoes);
-			return await this.checarResposta(response, metodo, endpoint, inicio);
+			return await this.checarResposta(response, metodo, endpoint, inicio, { throwHttpErrors });
 		} catch (error) {
+			if (error.response) {
+				throw error;
+			}
+
 			const duracao = Date.now() - inicio;
 			console.error(
 				`%c[API NETWORK ERROR] Falha de conexão em ${metodo} ${endpoint} (${duracao}ms):`,
@@ -101,12 +105,12 @@ export class ApiClient {
 		}
 	}
 
-	async post(endpoint, body) {
-		return await this.request("POST", endpoint, body);
+	async post(endpoint, body, options) {
+		return await this.request("POST", endpoint, body, false, options);
 	}
 
-	async put(endpoint, body) {
-		return await this.request("PUT", endpoint, body);
+	async put(endpoint, body, options) {
+		return await this.request("PUT", endpoint, body, false, options);
 	}
 
 	async delete(endpoint) {
@@ -170,7 +174,7 @@ export class ApiClient {
 		}
 	}
 
-	async checarResposta(response, metodo = "", endpoint = "", inicio = 0) {
+	async checarResposta(response, metodo = "", endpoint = "", inicio = 0, { throwHttpErrors = false } = {}) {
 		const duracao = inicio ? Date.now() - inicio : 0;
 
 		if (response.ok) {
@@ -211,6 +215,12 @@ export class ApiClient {
 				"color: #dc2626; font-weight: bold;",
 				resposta,
 			);
+			if (throwHttpErrors) {
+				const error = new Error(this.extrairMensagemAmigavel(resposta, response.status));
+				error.response = { status: response.status, data: resposta };
+				throw error;
+			}
+
 			const mensagem = this.extrairMensagemAmigavel(resposta, response.status);
 			toast.error(mensagem);
 			return null;

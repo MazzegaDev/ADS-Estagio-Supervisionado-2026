@@ -408,7 +408,7 @@ export default function ServicoPage() {
 								<table className="min-w-full divide-y divide-[#eadbd7] text-left text-xs">
 									<thead className="bg-[#fcefed] font-semibold text-[#514743]">
 										<tr>
-											<th className="px-4 py-2.5">Data</th>
+											<th className="px-4 py-2.5">Data e horário</th>
 											<th className="px-4 py-2.5">Paciente</th>
 											<th className="px-4 py-2.5">Profissional</th>
 											<th className="px-4 py-2.5">Status</th>
@@ -418,7 +418,7 @@ export default function ServicoPage() {
 										{agendamentosVinculados.map((item) => (
 											<tr key={item.age_id} className="hover:bg-[#fcf0ee]/50">
 												<td className="px-4 py-2.5 font-medium">
-													{formatarData(item.age_data)}
+													{formatarData(item.age_data)} às {item.age_hora?.slice(0, 5) || "08:00"}
 												</td>
 												<td className="px-4 py-2.5 text-[#8b7b76]">
 													{item.paciente_nome}

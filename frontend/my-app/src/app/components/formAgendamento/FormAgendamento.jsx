@@ -33,6 +33,7 @@ export default function FormAgendamento({ agendamento }) {
     const pacienteRef = useRef(null);
     const profissionalRef = useRef(null);
     const dataRef = useRef(null);
+    const horaRef = useRef(null);
     const observacoesRef = useRef(null);
     const statusRef = useRef(null);
 
@@ -126,6 +127,9 @@ export default function FormAgendamento({ agendamento }) {
             if (agendamento.age_data && dataRef.current) {
                 dataRef.current.value = agendamento.age_data.split("T")[0];
             }
+            if (horaRef.current) {
+                horaRef.current.value = agendamento.age_hora?.slice(0, 5) || "08:00";
+            }
 
             // Buscar tratamentos do paciente e vincular se existir
             buscarTratamentosDoPaciente(agendamento.age_id_paciente).then(() => {
@@ -182,6 +186,7 @@ export default function FormAgendamento({ agendamento }) {
             age_id_paciente: parseInt(pacienteRef.current.value),
             age_id_profissional: parseInt(profissionalRef.current.value),
             age_data: dataRef.current.value,
+            age_hora: horaRef.current.value,
             age_observacao: observacoesRef.current.value.trim(),
             age_tipo_agendamento: tipoAgendamento,
             age_status: statusRef.current ? statusRef.current.value : "Agendado",
@@ -191,8 +196,8 @@ export default function FormAgendamento({ agendamento }) {
     }
 
     function validarDados(dados) {
-        if (!dados.age_id_paciente || !dados.age_id_profissional || !dados.age_data) {
-            toast.error("Paciente, Profissional e Data são obrigatórios.");
+        if (!dados.age_id_paciente || !dados.age_id_profissional || !dados.age_data || !dados.age_hora) {
+            toast.error("Paciente, Profissional, Data e Horário são obrigatórios.");
             return false;
         }
 
@@ -219,15 +224,16 @@ export default function FormAgendamento({ agendamento }) {
         try {
             if (alterar) {
                 dados.age_id = agendamento.age_id;
-                await apiClient.put("/agendamento", dados);
+                await apiClient.put("/agendamento", dados, { throwHttpErrors: true });
                 toast.success("Agendamento atualizado com sucesso!");
             } else {
-                await apiClient.post("/agendamento", dados);
+                await apiClient.post("/agendamento", dados, { throwHttpErrors: true });
                 toast.success("Agendamento cadastrado com sucesso!");
             }
             router.push("/adm/agendamentos");
         } catch (error) {
             console.log("Erro ao salvar agendamento", error);
+            toast.error(error?.response?.data?.msg || error?.message || "Não foi possível salvar o agendamento.");
         }
     }
 
@@ -322,6 +328,18 @@ export default function FormAgendamento({ agendamento }) {
                                     ref={dataRef}
                                     min={!alterar ? hoje : undefined}
                                     className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d]"
+                                    required
+                                />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <label className="flex items-center gap-1.5 text-sm font-semibold text-[#514743]">
+                                    <Calendar size={16} className="text-[#b9827d]" /> Horário *
+                                </label>
+                                <input
+                                    type="time"
+                                    ref={horaRef}
+                                    className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d]"
+                                    required
                                 />
                             </div>
 
