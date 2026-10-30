@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { apiClient } from "../../../../utils/apiClient";
 import toast, { Toaster } from "react-hot-toast";
+import ModalBloqueioAgenda from "../../components/formAgendamento/ModalBloqueioAgenda";
 import { 
     Activity,
     AlertCircle,
@@ -13,6 +14,7 @@ import {
     CheckCircle2,
     ClipboardPlus,
     Filter, 
+    LockKeyhole,
     Pencil, 
     RotateCcw, 
     Search, 
@@ -76,6 +78,7 @@ export default function AgendamentosPage() {
     }
 
     const [agendamentoSemAvaliacao, setAgendamentoSemAvaliacao] = useState(null);
+    const [modalBloqueioAberto, setModalBloqueioAberto] = useState(false);
 
     async function handleCriarAtendimento(agendamento) {
         const pacienteId = agendamento.age_id_paciente || agendamento.id_paciente;
@@ -298,12 +301,21 @@ export default function AgendamentosPage() {
                             <h1 className="mt-1 text-lg font-semibold text-[#514743]">Gerenciar Agendamentos</h1>
                            
                         </div>
-                        <Link 
-                            href="/adm/agendamentos/cadastrar" 
-                            className="flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
-                        >
-                            <CalendarPlus size={19} /> Novo Agendamento
-                        </Link>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <Link
+                                href="/adm/agendamentos/cadastrar"
+                                className="flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1]"
+                            >
+                                <CalendarPlus size={19} /> Novo Agendamento
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => setModalBloqueioAberto(true)}
+                                className="flex items-center justify-center gap-2 rounded-lg border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-800 transition hover:border-orange-400 hover:bg-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-300"
+                            >
+                                <LockKeyhole size={17} /> Bloquear Agenda
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -472,7 +484,11 @@ export default function AgendamentosPage() {
                                             <td className="px-5 py-4">
                                                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                                                     <span className="font-semibold text-[#514743]">
-                                                        {formatarDataBR(obj.age_data)} às {obj.age_hora?.slice(0, 5) || "08:00"}
+                                                        {formatarDataBR(obj.age_data)} {
+                                                            obj.age_tipo_agendamento === "Bloqueio Administrativo" && obj.age_hora?.slice(0, 5) === "00:00"
+                                                                ? "· Dia inteiro"
+                                                                : `às ${obj.age_hora?.slice(0, 5) || "08:00"}`
+                                                        }
                                                     </span>
                                                     {proximidade && (
                                                         <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${proximidade.cor}`}>
@@ -624,6 +640,15 @@ export default function AgendamentosPage() {
                         </div>
                     </div>
                 </div>
+            )}
+            {modalBloqueioAberto && (
+                <ModalBloqueioAgenda
+                    onClose={() => setModalBloqueioAberto(false)}
+                    onSaved={async () => {
+                        setModalBloqueioAberto(false);
+                        await carregarDados();
+                    }}
+                />
             )}
         </div>
     );

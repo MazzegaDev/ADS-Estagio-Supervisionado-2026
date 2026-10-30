@@ -523,7 +523,7 @@ export default function FormReceitaMedica({ receitaId = null }) {
 												value={ate.ate_id}
 												disabled={jaPossuiReceita}
 											>
-												#{ate.ate_id} · {dataFormatada} · {tratamentoNome}
+												#{ate.ate_id} · {dataFormatada} às {ate.age_id?.age_hora?.slice(0, 5) || "08:00"} · {tratamentoNome}
 												{profissionalNome ? ` (Profissional: ${profissionalNome})` : ""}
 												{jaPossuiReceita ? " — [Receita já emitida]" : ""}
 											</option>

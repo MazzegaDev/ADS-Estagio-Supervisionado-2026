@@ -62,8 +62,8 @@ export class ApiClient {
 		}
 	}
 
-	async get(endpoint) {
-		return await this.request("GET", endpoint);
+	async get(endpoint, options = {}) {
+		return await this.request("GET", endpoint, null, false, options);
 	}
 
 	async getBlob(endpoint) {

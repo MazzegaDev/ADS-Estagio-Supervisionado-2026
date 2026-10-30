@@ -48,27 +48,58 @@ export default class AgendamentoRepository {
         return await this.banco.ExecutaComando(sql, valores);
     }
 
-    async verificarDisponibilidade(id_profissional, data, hora, id_paciente, idAgendamento = null) {
-        const valores = [data, hora, id_profissional, id_paciente];
+    async verificarDisponibilidade(id_profissional, data, hora, id_agendamento = null, tipo_agendamento = null) {
+        const bloqueioDiaInteiro = tipo_agendamento === "Bloqueio Administrativo"
+            && (hora === "00:00" || hora === "00:00:00");
+        const valores = [id_profissional, data];
         let filtroId = "";
 
-        if (idAgendamento !== null && idAgendamento !== undefined) {
+        if (id_agendamento !== null && id_agendamento !== undefined) {
             filtroId = "AND id <> ?";
-            valores.push(idAgendamento);
         }
+
+        const filtroHorario = bloqueioDiaInteiro
+            ? "AND status IN ('Agendado', 'Pendente')"
+            : `AND status NOT IN ('Cancelado', 'Faltou')
+               AND (
+                   age_hora = ?
+                   OR (tipo_agendamento = 'Bloqueio Administrativo' AND age_hora = '00:00:00')
+               )`;
+        if (!bloqueioDiaInteiro) valores.push(hora);
+        if (id_agendamento !== null && id_agendamento !== undefined) valores.push(id_agendamento);
 
         const rows = await this.banco.ExecutaComando(
             `SELECT COUNT(*) AS total
              FROM agendamento
-             WHERE data = ?
-               AND age_hora = ?
-               AND (id_profissional = ? OR id_paciente = ?)
-               AND status NOT IN ('Cancelado', 'Faltou')
+             WHERE id_profissional = ?
+               AND data = ?
+               ${filtroHorario}
                ${filtroId}`,
             valores
         );
 
-        return Number(rows[0]?.total || 0) === 0;
+        return Number(rows[0]?.total || 0) > 0;
+    }
+
+    async buscarAgendamentosAtivosPorDia(id_profissional, data) {
+        return await this.banco.ExecutaComando(
+            `SELECT
+                a.id AS age_id,
+                a.data AS age_data,
+                a.age_hora,
+                a.status AS age_status,
+                a.id_profissional AS age_id_profissional,
+                a.id_paciente AS age_id_paciente,
+                p.nome AS paciente_nome
+             FROM agendamento a
+             LEFT JOIN paciente p ON p.id = a.id_paciente
+             WHERE a.id_profissional = ?
+               AND a.data = ?
+               AND a.status IN ('Agendado', 'Pendente')
+               AND a.tipo_agendamento <> 'Bloqueio Administrativo'
+             ORDER BY a.age_hora ASC, a.id ASC`,
+            [id_profissional, data]
+        );
     }
 
     async gravar(entidade) {

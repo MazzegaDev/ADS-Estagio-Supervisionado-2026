@@ -1177,6 +1177,9 @@ export default function RelatorioAtendimentosPage() {
 													{item.ate_horarioInicio ? item.ate_horarioInicio : "—"}
 													{item.ate_horarioFim ? ` até ${item.ate_horarioFim}` : ""}
 												</div>
+												<div className="text-xs text-[#8b7b76]">
+													Agendado: {formatarDataBR(item.agendamento?.data)} às {item.agendamento?.hora?.slice(0, 5) || "08:00"}
+												</div>
 											</td>
 
 											{/* Paciente */}

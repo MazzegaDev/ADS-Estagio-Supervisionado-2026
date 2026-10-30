@@ -15,12 +15,16 @@ const corpoValido = {
     age_tipo_agendamento: "Execução de Serviço",
 };
 
-function criarContexto({ disponivel = false } = {}) {
-    const chamadas = { verificarDisponibilidade: [], gravar: [], atualizar: [] };
+function criarContexto({ ocupado = true } = {}) {
+    const chamadas = { verificarDisponibilidade: [], buscarAgendamentosAtivosPorDia: [], gravar: [], atualizar: [] };
     const repository = {
         async verificarDisponibilidade(...args) {
             chamadas.verificarDisponibilidade.push(args);
-            return disponivel;
+            return ocupado;
+        },
+        async buscarAgendamentosAtivosPorDia(...args) {
+            chamadas.buscarAgendamentosAtivosPorDia.push(args);
+            return [{ age_id: 21, paciente_nome: "Ana" }];
         },
         async gravar(entidade) {
             chamadas.gravar.push(entidade);
@@ -62,9 +66,9 @@ test("cadastrar returns 409 and does not persist an occupied slot", async () => 
     assert.equal(res.statusCode, 409);
     assert.equal(
         res.body.msg,
-        "O profissional ou paciente já possui um agendamento ativo para este horário."
+        "Este profissional já possui um agendamento ou bloqueio ativo para este horário."
     );
-    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", 8]]);
+    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", null, "Execução de Serviço"]]);
     assert.equal(chamadas.gravar.length, 0);
 });
 
@@ -77,12 +81,12 @@ test("atualizar excludes its own appointment when checking availability", async 
     );
 
     assert.equal(res.statusCode, 409);
-    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", 8, 15]]);
+    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", 15, "Execução de Serviço"]]);
     assert.equal(chamadas.atualizar.length, 0);
 });
 
 test("cadastrar rejects a missing appointment time", async () => {
-    const { controller, res, chamadas } = criarContexto({ disponivel: true });
+    const { controller, res, chamadas } = criarContexto({ ocupado: false });
 
     await controller.cadastrar({ body: { ...corpoValido, age_hora: "" } }, res);
 
@@ -91,8 +95,8 @@ test("cadastrar rejects a missing appointment time", async () => {
     assert.equal(chamadas.gravar.length, 0);
 });
 
-test("cadastrar permits cancelled appointments without reserving the time", async () => {
-    const { controller, res, chamadas } = criarContexto();
+test("cadastrar permits cancelled appointments when the repository excludes inactive statuses", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: false });
 
     await controller.cadastrar(
         { body: { ...corpoValido, age_status: "Cancelado" } },
@@ -100,16 +104,80 @@ test("cadastrar permits cancelled appointments without reserving the time", asyn
     );
 
     assert.equal(res.statusCode, 201);
-    assert.equal(chamadas.verificarDisponibilidade.length, 0);
+    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", null, "Execução de Serviço"]]);
     assert.equal(chamadas.gravar.length, 1);
 });
 
-test("cadastrar allows the same patient to book another time on the same day", async () => {
-    const { controller, res, chamadas } = criarContexto({ disponivel: true });
+test("cadastrar proceeds when the professional is available at the requested time", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: false });
 
     await controller.cadastrar({ body: corpoValido }, res);
 
     assert.equal(res.statusCode, 201);
-    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", 8]]);
+    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", null, "Execução de Serviço"]]);
     assert.equal(chamadas.gravar.length, 1);
+});
+
+test("cadastrar allows an administrative whole-day block without a patient", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: false });
+
+    await controller.cadastrar(
+        {
+            body: {
+                ...corpoValido,
+                age_hora: "00:00",
+                age_id_paciente: null,
+                age_tipo_agendamento: "Bloqueio Administrativo",
+            },
+        },
+        res
+    );
+
+    assert.equal(res.statusCode, 201);
+    assert.deepEqual(chamadas.verificarDisponibilidade, [[
+        3,
+        "2026-10-30",
+        "00:00",
+        null,
+        "Bloqueio Administrativo",
+    ]]);
+    assert.equal(chamadas.gravar[0].age_id_paciente, null);
+});
+
+test("atualizar permits cancelling an appointment even when its slot is occupied", async () => {
+    const { controller, res, chamadas } = criarContexto();
+
+    await controller.atualizar(
+        { body: { ...corpoValido, age_id: 15, age_status: "Cancelado" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(chamadas.verificarDisponibilidade.length, 0);
+    assert.equal(chamadas.atualizar.length, 1);
+});
+
+test("consultarConflitosDoDia returns active appointments for valid professional and date", async () => {
+    const { controller, res, chamadas } = criarContexto();
+
+    await controller.consultarConflitosDoDia(
+        { query: { id_profissional: "3", data: "2026-11-10" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, [{ age_id: 21, paciente_nome: "Ana" }]);
+    assert.deepEqual(chamadas.buscarAgendamentosAtivosPorDia, [[3, "2026-11-10"]]);
+});
+
+test("consultarConflitosDoDia rejects invalid dates", async () => {
+    const { controller, res, chamadas } = criarContexto();
+
+    await controller.consultarConflitosDoDia(
+        { query: { id_profissional: "3", data: "2026-02-31" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(chamadas.buscarAgendamentosAtivosPorDia.length, 0);
 });

@@ -23,7 +23,9 @@ test("consultarAtendimentosVinculados busca atendimentos ligados à avaliação"
 	const resultado = await repository.consultarAtendimentosVinculados(5);
 
 	assert.match(sqlExecutado, /FROM atendimento a/);
+	assert.match(sqlExecutado, /ag\.age_hora AS age_hora/);
 	assert.match(sqlExecutado, /WHERE a\.id_avaliacao = \?/);
+	assert.match(sqlExecutado, /ORDER BY ag\.data DESC, ag\.age_hora DESC/);
 	assert.deepEqual(valoresExecutados, [5]);
 	assert.equal(resultado, rows);
 });

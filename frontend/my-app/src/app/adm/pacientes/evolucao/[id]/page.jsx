@@ -1,8 +1,8 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowLeft, CalendarDays, ImagePlus, Pencil, Save, Trash2, X } from "lucide-react";
+import { Activity, ArrowLeft, CalendarDays, ImagePlus, LoaderCircle, Pencil, Save, Trash2, X } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../../../utils/apiClient";
 
@@ -26,7 +26,66 @@ function dataFormatada(data) {
 const campo =
 	"w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:bg-white focus:ring-2 focus:ring-[#b9827d]/20";
 
-function FotoEvolucao({ foto, aoExcluir, excluindo }) {
+const TIPOS_FOTO_PERMITIDOS = new Set(["image/jpeg", "image/png", "image/webp"]);
+const TAMANHO_MAXIMO_FOTO = 5 * 1024 * 1024;
+const QUANTIDADE_MAXIMA_FOTOS = 4;
+
+function validarArquivosFoto(arquivos) {
+	if (arquivos.length > QUANTIDADE_MAXIMA_FOTOS) {
+		return "Selecione no máximo 4 fotos por categoria.";
+	}
+	if (arquivos.some((arquivo) => !TIPOS_FOTO_PERMITIDOS.has(arquivo.type))) {
+		return "Formato inválido. Selecione imagens JPEG, PNG ou WEBP.";
+	}
+	if (arquivos.some((arquivo) => arquivo.size > TAMANHO_MAXIMO_FOTO)) {
+		return "Cada foto deve ter no máximo 5 MB.";
+	}
+	return "";
+}
+
+function PrevisualizacaoFotos({ arquivos, aoRemover, desabilitado = false }) {
+	const [miniaturas, setMiniaturas] = useState([]);
+
+	useEffect(() => {
+		const itens = arquivos.map((arquivo, indice) => ({
+			arquivo,
+			indice,
+			url: URL.createObjectURL(arquivo),
+		}));
+		setMiniaturas(itens);
+
+		return () => {
+			itens.forEach((item) => URL.revokeObjectURL(item.url));
+		};
+	}, [arquivos]);
+
+	if (miniaturas.length === 0) return null;
+
+	return (
+		<div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+			{miniaturas.map(({ arquivo, indice, url }) => (
+				<div key={`${arquivo.name}-${arquivo.size}-${arquivo.lastModified}-${indice}`} className="relative overflow-hidden rounded-lg border border-[#eadbd7] bg-white shadow-sm">
+					<img src={url} alt={`Prévia de ${arquivo.name}`} className="h-28 w-full object-cover" />
+					<button
+						type="button"
+						disabled={desabilitado}
+						onClick={() => aoRemover(indice)}
+						title={`Remover ${arquivo.name}`}
+						aria-label={`Remover ${arquivo.name}`}
+						className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#514743]/80 text-white shadow transition hover:bg-[#b05f58] disabled:cursor-not-allowed disabled:opacity-50"
+					>
+						<X size={15} />
+					</button>
+					<p className="truncate px-2 py-1.5 text-[11px] text-[#514743]" title={arquivo.name}>
+						{arquivo.name}
+					</p>
+				</div>
+			))}
+		</div>
+	);
+}
+
+function FotoEvolucao({ foto, aoExcluir, aoAmpliar, excluindo }) {
 	const [url, setUrl] = useState("");
 	const [erro, setErro] = useState(false);
 
@@ -63,13 +122,18 @@ function FotoEvolucao({ foto, aoExcluir, excluindo }) {
 	return (
 		<div className="overflow-hidden rounded-lg border border-[#eadbd7] bg-white">
 			{url ? (
-				<a href={url} target="_blank" rel="noreferrer" aria-label={`Ampliar foto: ${foto.descricao || foto.foto_tipo}`}>
+				<button
+					type="button"
+					onClick={() => aoAmpliar(url, foto.descricao || `Foto ${foto.foto_tipo.toLowerCase()}`)}
+					aria-label={`Ampliar foto: ${foto.descricao || foto.foto_tipo}`}
+					className="block w-full cursor-zoom-in"
+				>
 					<img
 						src={url}
 						alt={foto.descricao || `Foto ${foto.foto_tipo.toLowerCase()}`}
-						className="h-48 w-full object-cover"
+						className="h-48 w-full rounded-t-lg object-cover transition hover:opacity-90"
 					/>
-				</a>
+				</button>
 			) : (
 				<div className="flex h-48 items-center justify-center bg-[#fcf0ee] px-3 text-center text-xs text-[#8b7b76]">
 					{erro ? "Não foi possível carregar a foto." : "Carregando foto..."}
@@ -110,6 +174,9 @@ export default function EvolucaoPacientePage({ params }) {
 	const [evolucaoPendenteFotosId, setEvolucaoPendenteFotosId] = useState(null);
 	const [enviandoFotosId, setEnviandoFotosId] = useState(null);
 	const [excluindoFotoId, setExcluindoFotoId] = useState(null);
+	const [errosFotos, setErrosFotos] = useState({});
+	const [fotoAmpliada, setFotoAmpliada] = useState(null);
+	const salvandoRef = useRef(false);
 
 	const carregarDados = useCallback(async () => {
 		setCarregando(true);
@@ -146,6 +213,7 @@ export default function EvolucaoPacientePage({ params }) {
 		setDescricao("");
 		setFotosNovas({ antes: [], depois: [] });
 		setEvolucaoPendenteFotosId(null);
+		setErrosFotos({});
 	}
 
 	function iniciarEdicao(evolucao) {
@@ -158,7 +226,13 @@ export default function EvolucaoPacientePage({ params }) {
 
 	async function salvarEvolucao(event) {
 		event.preventDefault();
+		if (salvandoRef.current) return;
+		if (errosFotos["novo-antes"] || errosFotos["novo-depois"]) {
+			toast.error("Corrija os arquivos de imagem inválidos antes de salvar.");
+			return;
+		}
 		if (evolucaoPendenteFotosId) {
+			salvandoRef.current = true;
 			setSalvando(true);
 			try {
 				await enviarFotos(evolucaoPendenteFotosId, fotosNovas);
@@ -169,6 +243,7 @@ export default function EvolucaoPacientePage({ params }) {
 				console.error("Erro ao enviar fotos da evolução já cadastrada:", error);
 				toast.error("A evolução já foi salva, mas não foi possível enviar as fotos. Tente novamente.");
 			} finally {
+				salvandoRef.current = false;
 				setSalvando(false);
 			}
 			return;
@@ -179,6 +254,7 @@ export default function EvolucaoPacientePage({ params }) {
 			return;
 		}
 
+		salvandoRef.current = true;
 		setSalvando(true);
 		try {
 			const payload = {
@@ -220,6 +296,7 @@ export default function EvolucaoPacientePage({ params }) {
 			console.error("Erro ao salvar evolução clínica:", error);
 			toast.error("Não foi possível salvar a evolução.");
 		} finally {
+			salvandoRef.current = false;
 			setSalvando(false);
 		}
 	}
@@ -241,29 +318,64 @@ export default function EvolucaoPacientePage({ params }) {
 		}
 	}
 
-	function selecionarFotos(idEvolucao, tipo, listaArquivos) {
+	function selecionarFotos(idEvolucao, tipo, listaArquivos, input) {
+		const arquivos = Array.from(listaArquivos ?? []);
+		const chaveErro = `${idEvolucao}-${tipo}`;
+		const erro = validarArquivosFoto(arquivos);
+		setErrosFotos((atuais) => ({ ...atuais, [chaveErro]: erro }));
+		if (erro) {
+			setArquivosFotos((atuais) => ({
+				...atuais,
+				[idEvolucao]: {
+					...atuais[idEvolucao],
+					[tipo]: [],
+				},
+			}));
+			toast.error(erro);
+			input.value = "";
+			return;
+		}
+
 		setArquivosFotos((atuais) => ({
 			...atuais,
 			[idEvolucao]: {
 				...atuais[idEvolucao],
-				[tipo]: Array.from(listaArquivos ?? []),
+				[tipo]: arquivos,
 			},
 		}));
+		input.value = "";
 	}
 
 	function selecionarFotosNovas(tipo, listaArquivos, input) {
 		const arquivos = Array.from(listaArquivos ?? []);
-		if (arquivos.length > 4) {
-			toast.error("Selecione no máximo 4 fotos por categoria.");
-			input.value = "";
-			return;
-		}
-		if (arquivos.some((arquivo) => arquivo.size > 5 * 1024 * 1024)) {
-			toast.error("Cada foto deve ter no máximo 5 MB.");
+		const erro = validarArquivosFoto(arquivos);
+		setErrosFotos((atuais) => ({ ...atuais, [`novo-${tipo}`]: erro }));
+		if (erro) {
+			toast.error(erro);
 			input.value = "";
 			return;
 		}
 		setFotosNovas((atuais) => ({ ...atuais, [tipo]: arquivos }));
+		input.value = "";
+	}
+
+	function removerFotoNova(tipo, indice) {
+		setFotosNovas((atuais) => ({
+			...atuais,
+			[tipo]: atuais[tipo].filter((_, itemIndice) => itemIndice !== indice),
+		}));
+		setErrosFotos((atuais) => ({ ...atuais, [`novo-${tipo}`]: "" }));
+	}
+
+	function removerFotoSelecionada(idEvolucao, tipo, indice) {
+		setArquivosFotos((atuais) => ({
+			...atuais,
+			[idEvolucao]: {
+				...atuais[idEvolucao],
+				[tipo]: (atuais[idEvolucao]?.[tipo] ?? []).filter((_, itemIndice) => itemIndice !== indice),
+			},
+		}));
+		setErrosFotos((atuais) => ({ ...atuais, [`${idEvolucao}-${tipo}`]: "" }));
 	}
 
 	async function enviarFotos(idEvolucao, selecionadas) {
@@ -272,6 +384,8 @@ export default function EvolucaoPacientePage({ params }) {
 		if (!antes.length && !depois.length) {
 			throw new Error("Selecione ao menos uma foto de antes ou depois.");
 		}
+		const erroValidacao = validarArquivosFoto(antes) || validarArquivosFoto(depois);
+		if (erroValidacao) throw new Error(erroValidacao);
 
 		const dados = new FormData();
 		antes.forEach((arquivo) => dados.append("antes", arquivo));
@@ -333,7 +447,7 @@ export default function EvolucaoPacientePage({ params }) {
 					</Link>
 					<div>
 						<h1 className="flex items-center gap-2 text-xl font-semibold text-[#514743]">
-							<Activity size={22} className="text-[#b89555]" />
+							
 							Evolução clínica do paciente
 						</h1>
 						<p className="mt-1 text-sm text-[#8b7b76]">
@@ -342,20 +456,21 @@ export default function EvolucaoPacientePage({ params }) {
 					</div>
 				</header>
 
-				<main className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+				<main className="space-y-6 p-5 sm:p-8">
+					{erroCarregamento ? (
+						<section className="rounded-xl border border-[#eadbd7] bg-white p-5 text-sm text-[#8b5f5b]">
+							<p>Não foi possível carregar as informações necessárias.</p>
+							<button type="button" onClick={carregarDados} className="mt-3 rounded-lg border border-[#d8a6a1] px-4 py-2 font-semibold hover:bg-[#fcf0ee]">
+								Tentar novamente
+							</button>
+						</section>
+					) : (
+					<form className="grid grid-cols-1 gap-6 lg:grid-cols-2" onSubmit={salvarEvolucao}>
 					<section className="h-fit rounded-xl border border-[#eadbd7] bg-white p-5">
 						<h2 className="mb-5 text-lg font-bold text-[#514743]">
 							{editandoId ? "Editar evolução" : "Novo registro de evolução"}
 						</h2>
-						{erroCarregamento ? (
-							<div className="text-sm text-[#8b5f5b]">
-								<p>Não foi possível carregar as informações necessárias.</p>
-								<button type="button" onClick={carregarDados} className="mt-3 rounded-lg border border-[#d8a6a1] px-4 py-2 font-semibold hover:bg-[#fcf0ee]">
-									Tentar novamente
-								</button>
-							</div>
-						) : (
-							<form className="space-y-4" onSubmit={salvarEvolucao}>
+						<div className="space-y-4">
 								<div>
 									<label htmlFor="evolucao-profissional" className="mb-1.5 block text-sm font-semibold text-[#514743]">
 										Profissional responsável *
@@ -405,12 +520,19 @@ export default function EvolucaoPacientePage({ params }) {
 										className={`${campo} resize-y`}
 									/>
 								</div>
+								{!carregando && profissionais.length === 0 && (
+									<p className="text-sm text-[#8b5f5b]">Cadastre um profissional antes de registrar evoluções.</p>
+								)}
+						</div>
+					</section>
+
+					<section className="h-fit rounded-xl border border-[#eadbd7] bg-white p-5">
 								{!editandoId && (
 									<div className="space-y-4 rounded-lg border border-[#eadbd7] bg-[#fcf0ee] p-4">
 										<div>
-											<h3 className="text-sm font-bold text-[#514743]">Fotos do procedimento</h3>
+											<h1 className="text-md font-bold text-[#514743]">Fotos do procedimento</h1>
 											<p className="mt-1 text-xs text-[#8b7b76]">
-												Adicione fotos Antes e/ou Depois agora. JPEG, PNG ou WEBP; até 4 fotos de cada categoria, com no máximo 5 MB por imagem.
+												Adicione fotos Antes e/ou Depois.
 											</p>
 										</div>
 										{[
@@ -432,11 +554,28 @@ export default function EvolucaoPacientePage({ params }) {
 													onChange={(event) =>
 														selecionarFotosNovas(chave, event.target.files, event.target)
 													}
-													className="block w-full text-xs text-[#514743] file:mr-3 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#8b5f5b]"
+													className="sr-only"
 												/>
-												<p className="mt-1 text-xs text-[#8b7b76]">
+												<label
+													htmlFor={`fotos-novas-${chave}`}
+													className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#d8a6a1] bg-white px-3 py-2 text-xs font-semibold text-[#8b5f5b] transition hover:bg-[#fcf0ee] focus-within:ring-2 focus-within:ring-[#b9827d]/30"
+												>
+													<ImagePlus size={15} /> Selecionar fotos
+												</label>
+
+												{errosFotos[`novo-${chave}`] && (
+													<p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+														{errosFotos[`novo-${chave}`]}
+													</p>
+												)}
+												<PrevisualizacaoFotos
+													arquivos={fotosNovas[chave]}
+													aoRemover={(indice) => removerFotoNova(chave, indice)}
+													desabilitado={salvando}
+												/>
+												<p className="mt-2 text-xs text-[#8b7b76]">
 													{fotosNovas[chave].length
-														? `${fotosNovas[chave].length} foto(s) selecionada(s)`
+														? `${fotosNovas[chave].length} de ${QUANTIDADE_MAXIMA_FOTOS} foto(s)`
 														: "Nenhuma foto selecionada"}
 												</p>
 											</div>
@@ -454,9 +593,15 @@ export default function EvolucaoPacientePage({ params }) {
 										disabled={salvando || carregando || profissionais.length === 0}
 										className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] disabled:cursor-not-allowed disabled:opacity-60"
 									>
-										<Save size={17} />
+										{salvando ? (
+											<LoaderCircle size={17} className="animate-spin" />
+										) : (
+											<Save size={17} />
+										)}
 										{salvando
-											? "Salvando..."
+											? !editandoId && (evolucaoPendenteFotosId || fotosNovas.antes.length || fotosNovas.depois.length)
+												? "Salvando e enviando imagens..."
+												: "Salvando evolução..."
 											: evolucaoPendenteFotosId
 												? "Tentar enviar fotos"
 												: editandoId
@@ -483,14 +628,11 @@ export default function EvolucaoPacientePage({ params }) {
 										</button>
 									)}
 								</div>
-								{!carregando && profissionais.length === 0 && (
-									<p className="text-sm text-[#8b5f5b]">Cadastre um profissional antes de registrar evoluções.</p>
-								)}
-							</form>
-						)}
 					</section>
+					</form>
+					)}
 
-					<section>
+					<section className="w-full">
 						<h2 className="mb-5 text-lg font-bold text-[#514743]">Histórico de evoluções</h2>
 						{carregando ? (
 							<p className="rounded-xl border border-[#eadbd7] p-6 text-center text-sm text-[#8b7b76]">
@@ -551,18 +693,21 @@ export default function EvolucaoPacientePage({ params }) {
 												const fotos = (evolucao.fotos ?? []).filter(
 													(foto) => foto.foto_tipo === tipo,
 												);
+												const arquivosSelecionados = arquivosFotos[evolucao.prog_id]?.[chave] ?? [];
+												const erroFoto = errosFotos[`${evolucao.prog_id}-${chave}`];
 												return (
 													<div key={tipo} className="min-w-0 rounded-lg bg-[#fcf0ee] p-3">
 														<h3 className="mb-3 text-sm font-bold text-[#514743]">
 															{titulo} ({fotos.length})
 														</h3>
 														{fotos.length > 0 ? (
-															<div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+															<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 																{fotos.map((foto) => (
 																	<FotoEvolucao
 																		key={foto.foto_id}
 																		foto={foto}
 																		aoExcluir={excluirFoto}
+																		aoAmpliar={(url, tituloFoto) => setFotoAmpliada({ url, titulo: tituloFoto })}
 																		excluindo={excluindoFotoId === foto.foto_id}
 																	/>
 																))}
@@ -588,14 +733,33 @@ export default function EvolucaoPacientePage({ params }) {
 																	evolucao.prog_id,
 																	chave,
 																	event.target.files,
+																	event.target,
 																)
 															}
-															className="block w-full text-xs text-[#514743] file:mr-2 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-2 file:font-semibold file:text-[#8b5f5b]"
+															className="sr-only"
 														/>
-														{(arquivosFotos[evolucao.prog_id]?.[chave]?.length ?? 0) > 0 && (
-															<p className="mt-1 text-[11px] text-[#8b7b76]">
-																{arquivosFotos[evolucao.prog_id][chave].length} arquivo(s) selecionado(s)
+														<label
+															htmlFor={`fotos-${chave}-${evolucao.prog_id}`}
+															className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#d8a6a1] bg-white px-3 py-2 text-xs font-semibold text-[#8b5f5b] hover:bg-[#fcf0ee]"
+														>
+															<ImagePlus size={14} /> Selecionar fotos
+														</label>
+														{erroFoto && (
+															<p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+																{erroFoto}
 															</p>
+														)}
+														{arquivosSelecionados.length > 0 && (
+															<>
+																<PrevisualizacaoFotos
+																	arquivos={arquivosSelecionados}
+																	aoRemover={(indice) => removerFotoSelecionada(evolucao.prog_id, chave, indice)}
+																	desabilitado={enviandoFotosId === evolucao.prog_id}
+																/>
+																<p className="mt-2 text-[11px] text-[#8b7b76]">
+																	{arquivosSelecionados.length} de {QUANTIDADE_MAXIMA_FOTOS} foto(s) selecionada(s)
+																</p>
+															</>
 														)}
 													</div>
 												);
@@ -607,15 +771,21 @@ export default function EvolucaoPacientePage({ params }) {
 											</p>
 											<button
 												type="button"
-												disabled={
+												disabled={Boolean(
 													enviandoFotosId === evolucao.prog_id ||
+													errosFotos[`${evolucao.prog_id}-antes`] ||
+													errosFotos[`${evolucao.prog_id}-depois`] ||
 													(!(arquivosFotos[evolucao.prog_id]?.antes?.length) &&
 														!(arquivosFotos[evolucao.prog_id]?.depois?.length))
-												}
+												)}
 												onClick={() => adicionarFotos(evolucao)}
 												className="inline-flex items-center gap-2 rounded-lg border border-[#d8a6a1] px-4 py-2 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fcf0ee] disabled:cursor-not-allowed disabled:opacity-50"
 											>
-												<ImagePlus size={16} />
+												{enviandoFotosId === evolucao.prog_id ? (
+													<LoaderCircle size={16} className="animate-spin" />
+												) : (
+													<ImagePlus size={16} />
+												)}
 												{enviandoFotosId === evolucao.prog_id ? "Enviando fotos..." : "Enviar fotos"}
 											</button>
 										</div>
@@ -626,6 +796,32 @@ export default function EvolucaoPacientePage({ params }) {
 					</section>
 				</main>
 			</div>
+			{fotoAmpliada && (
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-label={fotoAmpliada.titulo}
+					className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+					onClick={() => setFotoAmpliada(null)}
+				>
+					<button
+						type="button"
+						aria-label="Fechar foto ampliada"
+						onClick={() => setFotoAmpliada(null)}
+						className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+					>
+						<X size={22} />
+					</button>
+					<figure className="relative flex max-h-full max-w-full flex-col items-center gap-3" onClick={(event) => event.stopPropagation()}>
+						<img
+							src={fotoAmpliada.url}
+							alt={fotoAmpliada.titulo}
+							className="max-h-[85vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+						/>
+						<figcaption className="text-sm text-white">{fotoAmpliada.titulo}</figcaption>
+					</figure>
+				</div>
+			)}
 		</div>
 	);
 }

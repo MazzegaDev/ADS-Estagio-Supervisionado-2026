@@ -86,12 +86,13 @@ export default class AvaliacaoRepository {
     async consultarAtendimentosVinculados(id) {
         const sql = `
             SELECT a.id AS ate_id, a.data AS ate_data, a.status AS ate_status,
-                   a.tipo AS ate_tipo, ag.id AS age_id, p.nome AS paciente_nome
+                   a.tipo AS ate_tipo, ag.id AS age_id, ag.data AS age_data,
+                   ag.age_hora AS age_hora, p.nome AS paciente_nome
             FROM atendimento a
             LEFT JOIN agendamento ag ON a.id_agendamento = ag.id
             LEFT JOIN paciente p ON ag.id_paciente = p.id
             WHERE a.id_avaliacao = ?
-            ORDER BY a.data DESC, a.id DESC
+            ORDER BY ag.data DESC, ag.age_hora DESC, a.id DESC
         `;
 
         return await this.banco.ExecutaComando(sql, [id]);

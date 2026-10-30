@@ -221,13 +221,13 @@ export default class RelatorioAtendimentoRepository {
 		const direcao = String(ordem).toLowerCase() === "asc" ? "ASC" : "DESC";
 		const camposPermitidos = {
 			id: `a.id ${direcao}`,
-			data: `a.data ${direcao}, a.horarioInicio ${direcao}`,
-			paciente: `p.nome ${direcao}, a.data DESC`,
-			tratamento: `t.nome ${direcao}, a.data DESC`,
-			status: `status_apresentado ${direcao}, a.data DESC`,
+			data: `ag.data ${direcao}, ag.age_hora ${direcao}, a.id ${direcao}`,
+			paciente: `p.nome ${direcao}, ag.data DESC, ag.age_hora DESC`,
+			tratamento: `t.nome ${direcao}, ag.data DESC, ag.age_hora DESC`,
+			status: `status_apresentado ${direcao}, ag.data DESC, ag.age_hora DESC`,
 		};
 
-		return camposPermitidos[ordenarPor] || `a.data DESC, a.horarioInicio DESC`;
+		return camposPermitidos[ordenarPor] || `ag.data DESC, ag.age_hora DESC, a.id DESC`;
 	}
 
 	async obterAtendimentosPaginados(filtros = {}, { pagina = 1, limite = 10, ordenarPor = "data", ordem = "desc" } = {}) {
@@ -268,6 +268,7 @@ export default class RelatorioAtendimentoRepository {
 
 				ag.id AS age_id,
 				ag.data AS age_data,
+				ag.age_hora AS age_hora,
 				ag.status AS age_status,
 
 				av.id AS ava_id,
@@ -322,6 +323,7 @@ export default class RelatorioAtendimentoRepository {
 
 				ag.id AS age_id,
 				ag.data AS age_data,
+				ag.age_hora AS age_hora,
 				ag.status AS age_status,
 
 				av.id AS ava_id,
@@ -369,6 +371,7 @@ export default class RelatorioAtendimentoRepository {
 			agendamento: {
 				id: row.age_id,
 				data: row.age_data,
+				hora: row.age_hora,
 				status: row.age_status,
 			},
 			avaliacao: row.ava_id

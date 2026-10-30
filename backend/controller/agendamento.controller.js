@@ -39,16 +39,16 @@ export default class AgendamentoController {
             
             if (!entidade.validar()) return res.status(400).json({ msg: "Parâmetros obrigatórios incorretos ou faltando." });
 
-            const disponivel = ["Cancelado", "Faltou"].includes(entidade.age_status)
-                || await this.#repo.verificarDisponibilidade(
-                    entidade.age_id_profissional,
-                    entidade.age_data,
-                    entidade.age_hora,
-                    entidade.age_id_paciente
-                );
-            if (!disponivel) {
+            const ocupado = await this.#repo.verificarDisponibilidade(
+                entidade.age_id_profissional,
+                entidade.age_data,
+                entidade.age_hora,
+                null,
+                entidade.age_tipo_agendamento
+            );
+            if (ocupado) {
                 return res.status(409).json({
-                    msg: "O profissional ou paciente já possui um agendamento ativo para este horário."
+                    msg: "Este profissional já possui um agendamento ou bloqueio ativo para este horário."
                 });
             }
 
@@ -64,6 +64,30 @@ export default class AgendamentoController {
         try {
             const status = typeof req.query.status === "string" ? req.query.status : "";
             return res.status(200).json(await this.#repo.listar(status));
+        } catch (error) {
+            console.log(error);
+            return res.status(500).json({ msg: "Erro interno no servidor" });
+        }
+    }
+
+    async consultarConflitosDoDia(req, res) {
+        try {
+            const idProfissional = Number(req.query.id_profissional);
+            const data = req.query.data;
+            const dataConvertida = typeof data === "string"
+                ? new Date(`${data}T00:00:00.000Z`)
+                : null;
+            const dataValida = typeof data === "string"
+                && /^\d{4}-\d{2}-\d{2}$/.test(data)
+                && !Number.isNaN(dataConvertida.getTime())
+                && dataConvertida.toISOString().slice(0, 10) === data;
+
+            if (!Number.isInteger(idProfissional) || idProfissional <= 0 || !dataValida) {
+                return res.status(400).json({ msg: "Profissional e data válidos são obrigatórios." });
+            }
+
+            const agendamentos = await this.#repo.buscarAgendamentosAtivosPorDia(idProfissional, data);
+            return res.status(200).json(agendamentos);
         } catch (error) {
             console.log(error);
             return res.status(500).json({ msg: "Erro interno no servidor" });
@@ -124,18 +148,19 @@ export default class AgendamentoController {
             if (!body.age_id || !entidade.validar()) return res.status(400).json({ msg: "Dados inválidos para atualização." });
             if (!await this.#repo.obter(body.age_id)) return res.status(404).json({ msg: "Registro não encontrado" });
 
-            const disponivel = ["Cancelado", "Faltou"].includes(entidade.age_status)
-                || await this.#repo.verificarDisponibilidade(
+            if (!["Cancelado", "Faltou"].includes(entidade.age_status)) {
+                const ocupado = await this.#repo.verificarDisponibilidade(
                     entidade.age_id_profissional,
                     entidade.age_data,
                     entidade.age_hora,
-                    entidade.age_id_paciente,
-                    entidade.age_id
+                    entidade.age_id,
+                    entidade.age_tipo_agendamento
                 );
-            if (!disponivel) {
-                return res.status(409).json({
-                    msg: "O profissional ou paciente já possui um agendamento ativo para este horário."
-                });
+                if (ocupado) {
+                    return res.status(409).json({
+                        msg: "Este profissional já possui um agendamento ou bloqueio ativo para este horário."
+                    });
+                }
             }
 
             await this.#repo.atualizar(entidade);
