@@ -90,7 +90,12 @@ export default class AgendamentoEntity extends Base {
     validar() {
         const horaValida = typeof this.#age_hora === "string"
             && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(this.#age_hora);
+        const bloqueioAdministrativo = this.#age_tipo_agendamento === "Bloqueio Administrativo";
 
-        return this.#age_data && horaValida && this.#age_id_profissional > 0 && this.#age_id_paciente > 0 && this.#age_tipo_agendamento;
+        return this.#age_data
+            && horaValida
+            && this.#age_id_profissional > 0
+            && (bloqueioAdministrativo || this.#age_id_paciente > 0)
+            && this.#age_tipo_agendamento;
     }
 }

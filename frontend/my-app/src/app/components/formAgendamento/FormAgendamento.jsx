@@ -8,9 +8,10 @@ import { toast, Toaster } from "react-hot-toast";
 import { apiClient } from "../../../../utils/apiClient";
 import FormTratamento from "../formTratamento/FormTratamento";
 
-export default function FormAgendamento({ agendamento }) {
+export default function FormAgendamento({ agendamento, modalMode = false, onClose, onSaved }) {
     const [alterar, setAlterar] = useState(false);
     const router = useRouter();
+    const formId = modalMode ? "form-agendamento-remarcacao" : "form-agendamento";
 
     const [pacientes, setPacientes] = useState([]);
     const [profissionais, setProfissionais] = useState([]);
@@ -114,8 +115,10 @@ export default function FormAgendamento({ agendamento }) {
     // Preenchimento em caso de edição
     useEffect(() => {
         if (agendamento && pacientes.length > 0 && profissionais.length > 0) {
-            if (pacienteRef.current) pacienteRef.current.value = agendamento.age_id_paciente;
-            setPacienteIdSelecionado(String(agendamento.age_id_paciente));
+            if (pacienteRef.current && agendamento.age_id_paciente) {
+                pacienteRef.current.value = agendamento.age_id_paciente;
+            }
+            setPacienteIdSelecionado(agendamento.age_id_paciente ? String(agendamento.age_id_paciente) : "");
 
             if (profissionalRef.current) profissionalRef.current.value = agendamento.age_id_profissional;
             if (observacoesRef.current) observacoesRef.current.value = agendamento.age_observacao || "";
@@ -183,7 +186,7 @@ export default function FormAgendamento({ agendamento }) {
 
     function obterDados() {
         return {
-            age_id_paciente: parseInt(pacienteRef.current.value),
+            age_id_paciente: parseInt(pacienteRef.current.value, 10),
             age_id_profissional: parseInt(profissionalRef.current.value),
             age_data: dataRef.current.value,
             age_hora: horaRef.current.value,
@@ -196,7 +199,12 @@ export default function FormAgendamento({ agendamento }) {
     }
 
     function validarDados(dados) {
-        if (!dados.age_id_paciente || !dados.age_id_profissional || !dados.age_data || !dados.age_hora) {
+        if (
+            !dados.age_id_paciente
+            || !dados.age_id_profissional
+            || !dados.age_data
+            || !dados.age_hora
+        ) {
             toast.error("Paciente, Profissional, Data e Horário são obrigatórios.");
             return false;
         }
@@ -230,7 +238,11 @@ export default function FormAgendamento({ agendamento }) {
                 await apiClient.post("/agendamento", dados, { throwHttpErrors: true });
                 toast.success("Agendamento cadastrado com sucesso!");
             }
-            router.push("/adm/agendamentos");
+            if (onSaved) {
+                await onSaved();
+            } else {
+                router.push("/adm/agendamentos");
+            }
         } catch (error) {
             console.log("Erro ao salvar agendamento", error);
             toast.error(error?.response?.data?.msg || error?.message || "Não foi possível salvar o agendamento.");
@@ -238,19 +250,30 @@ export default function FormAgendamento({ agendamento }) {
     }
 
     return (
-        <div className="h-full w-full p-4 sm:p-6">
-            <Toaster position="top-right" />
+        <div className={modalMode ? "fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 sm:p-6" : "h-full w-full p-4 sm:p-6"}>
+            {!modalMode && <Toaster position="top-right" />}
 
-            <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
+            <div className={`flex w-full flex-col overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)] ${modalMode ? "relative z-10 max-h-[95vh] max-w-5xl" : "h-full"}`}>
 
                 {/* Cabeçalho */}
                 <div className="flex flex-col gap-4 bg-[#fefae0] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
-                    <Link
-                        href="/adm/agendamentos"
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555]"
-                    >
-                        <ArrowLeft size={20} />
-                    </Link>
+                    {modalMode ? (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="Fechar edição"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555]"
+                        >
+                            <X size={20} />
+                        </button>
+                    ) : (
+                        <Link
+                            href="/adm/agendamentos"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d8a6a1] text-[#514743] transition hover:bg-white/40 hover:text-[#b89555]"
+                        >
+                            <ArrowLeft size={20} />
+                        </Link>
+                    )}
                     <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="mt-1 text-xl font-semibold text-[#514743]">
@@ -262,7 +285,7 @@ export default function FormAgendamento({ agendamento }) {
                         </div>
                         <button
                             type="submit"
-                            form="form-agendamento"
+                            form={formId}
                             className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] sm:w-auto"
                         >
                             {alterar ? (
@@ -276,7 +299,7 @@ export default function FormAgendamento({ agendamento }) {
 
                 {/* Formulário Principal */}
                 <div className="flex flex-1 flex-col overflow-y-auto">
-                    <form id="form-agendamento" className="flex flex-1 flex-col p-5 sm:p-8" onSubmit={salvarAgendamento}>
+                    <form id={formId} className="flex flex-1 flex-col p-5 sm:p-8" onSubmit={salvarAgendamento}>
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
 
                             {/* Paciente */}
@@ -288,6 +311,7 @@ export default function FormAgendamento({ agendamento }) {
                                     ref={pacienteRef}
                                     defaultValue=""
                                     onChange={handlePacienteChange}
+                                    required
                                     className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d]"
                                 >
                                     <option value="" disabled>Selecione um paciente...</option>

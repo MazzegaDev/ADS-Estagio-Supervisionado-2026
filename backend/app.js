@@ -50,6 +50,7 @@ app.use("/receita-financeira", receitaFinanceiraRouter);
 app.use("/receita-medica", receitaMedicaRouter);
 app.use("/tratamento", tratamentoRouter);
 app.use("/agendamento", agendamentoRouter);
+app.use("/agendamentos", agendamentoRouter);
 app.use("/relatorios", relatorioAgendamentoRouter);
 app.use("/relatorios", relatorioAtendimentoRouter);
 app.use("/atendimento", atendimentoRouter);

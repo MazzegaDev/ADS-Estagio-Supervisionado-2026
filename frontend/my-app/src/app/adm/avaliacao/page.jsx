@@ -302,7 +302,10 @@ export default function AvaliacoesPage() {
                                         {atendimentosVinculados.map((item) => (
                                             <tr key={item.ate_id} className="hover:bg-[#fcf0ee]/50">
                                                 <td className="px-4 py-2.5 font-medium">
-                                                    {formatarData(item.ate_data)}
+                                                    <div>{formatarData(item.ate_data)}</div>
+                                                    <div className="text-[11px] text-[#8b7b76]">
+                                                        Agendado: {formatarData(item.age_data)} às {item.age_hora?.slice(0, 5) || "08:00"}
+                                                    </div>
                                                 </td>
                                                 <td className="px-4 py-2.5 text-[#8b7b76]">
                                                     {item.paciente_nome || "Paciente não informado"}
