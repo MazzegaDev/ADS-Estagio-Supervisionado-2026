@@ -181,3 +181,129 @@ test("consultarConflitosDoDia rejects invalid dates", async () => {
     assert.equal(res.statusCode, 400);
     assert.equal(chamadas.buscarAgendamentosAtivosPorDia.length, 0);
 });
+
+
+test("consultarPorId returns 200 with details and 404 when not found", async () => {
+    const agendamentoItem = {
+        age_id: 15,
+        age_data: "2026-10-30",
+        age_hora: "14:30",
+        age_status: "Agendado",
+        age_tipo_agendamento: "Execução de Serviço",
+        age_observacao: "Observação",
+        age_id_profissional: 3,
+        age_id_paciente: 8,
+        age_id_tratamento: 2,
+        tratamento_nome: "Revitalização",
+        tratamento_valor_total: 400,
+        tratamento_quantidade_sessoes: 4,
+        age_servicos: [1],
+    };
+
+    const repo = {
+        async obter(id) {
+            return id === "15" ? agendamentoItem : null;
+        },
+    };
+    const controller = new AgendamentoController(repo);
+    const res = {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; },
+    };
+
+    await controller.consultarPorId({ params: { id: "15" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.age_id, 15);
+    assert.equal(res.body.tratamento_nome, "Revitalização");
+
+    await controller.consultarPorId({ params: { id: "999" } }, res);
+    assert.equal(res.statusCode, 404);
+    assert.match(res.body.msg, /não encontrado/i);
+});
+
+test("consultar returns 200 and passes status filter to repository", async () => {
+    let statusRecebido = null;
+    const repo = {
+        async listar(status) {
+            statusRecebido = status;
+            return [{ age_id: 1 }];
+        },
+    };
+    const controller = new AgendamentoController(repo);
+    const res = {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; },
+    };
+
+    await controller.consultar({ query: { status: "Agendado" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(statusRecebido, "Agendado");
+});
+
+test("deletar returns 403 blocking physical deletion", async () => {
+    const controller = new AgendamentoController();
+    const res = {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; },
+    };
+
+    await controller.deletar({ params: { id: "10" } }, res);
+    assert.equal(res.statusCode, 403);
+    assert.match(res.body.msg, /não é permitido apagar/i);
+});
+
+test("cadastrar returns 404 when treatment does not exist", async () => {
+    const repo = {
+        async verificarDisponibilidade() { return false; },
+    };
+    const tratamentoRepo = {
+        async consultarTratamentoPorId() { return null; },
+    };
+    const controller = new AgendamentoController(repo, tratamentoRepo);
+    const res = {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; },
+    };
+
+    await controller.cadastrar(
+        { body: { ...corpoValido, age_id_tratamento: 99 } },
+        res
+    );
+
+    assert.equal(res.statusCode, 404);
+    assert.match(res.body.msg, /tratamento vinculado não encontrado/i);
+});
+
+test("cadastrar returns 400 when treatment belongs to another patient", async () => {
+    const repo = {
+        async verificarDisponibilidade() { return false; },
+    };
+    const tratamentoRepo = {
+        async consultarTratamentoPorId() {
+            return { pac_id: 999 };
+        },
+    };
+    const controller = new AgendamentoController(repo, tratamentoRepo);
+    const res = {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; },
+    };
+
+    await controller.cadastrar(
+        { body: { ...corpoValido, age_id_tratamento: 5 } },
+        res
+    );
+
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.msg, /não pertence ao paciente/i);
+});

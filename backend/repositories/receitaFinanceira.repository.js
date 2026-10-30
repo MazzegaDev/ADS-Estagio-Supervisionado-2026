@@ -2,7 +2,9 @@ import Database from "../database/db.js";
 import ReceitaFinanceira from "../entities/receitaFinanceira.entity.js";
 
 export default class ReceitaFinanceiraRepository {
-    constructor() { this.banco = new Database(); }
+    constructor(banco = new Database()) {
+        this.banco = banco;
+    }
 
     async listar() {
         let sql = `
@@ -19,6 +21,58 @@ export default class ReceitaFinanceiraRepository {
         `;
         let rows = await this.banco.ExecutaComando(sql);
         return rows.map(row => ReceitaFinanceira.toMap(row));
+    }
+
+    async consultarAtendimentosRealizados(filtros = {}) {
+        let sql = `
+            SELECT 
+                a.id AS ate_id,
+                a.data AS ate_data,
+                a.horarioInicio AS ate_horarioInicio,
+                a.horarioFim AS ate_horarioFim,
+                a.tipo AS ate_tipo,
+                a.status AS ate_status,
+                p.id AS pac_id,
+                p.nome AS pac_nome,
+                p.cpf AS pac_cpf,
+                t.id AS tra_id,
+                t.nome AS tra_nome,
+                t.valorTotal AS tra_valorTotal,
+                pro.id AS pro_id,
+                pro.nome AS pro_nome,
+                COALESCE(SUM(rf.valor), 0) AS total_recebido
+            FROM atendimento a
+            INNER JOIN agendamento ag ON a.id_agendamento = ag.id
+            INNER JOIN Tratamento t ON a.id_tratamento = t.id
+            INNER JOIN paciente p ON t.id_paciente = p.id
+            LEFT JOIN profissional pro ON ag.id_profissional = pro.id
+            LEFT JOIN Receita_financeira rf ON a.id = rf.id_atendimento
+            WHERE a.status = 'Concluido'
+              AND (ag.status IS NULL OR ag.status != 'Cancelado')
+              AND a.data <= CURRENT_DATE()
+        `;
+        const valores = [];
+
+        if (filtros.pacienteId) {
+            sql += ` AND (p.id = ? OR t.id_paciente = ? OR ag.id_paciente = ?)`;
+            valores.push(filtros.pacienteId, filtros.pacienteId, filtros.pacienteId);
+        }
+        if (filtros.dataInicio) {
+            sql += ` AND a.data >= ?`;
+            valores.push(filtros.dataInicio);
+        }
+        if (filtros.dataFim) {
+            sql += ` AND a.data <= ?`;
+            valores.push(filtros.dataFim);
+        }
+
+        sql += `
+            GROUP BY a.id, a.data, a.horarioInicio, a.horarioFim, a.tipo, a.status, 
+                     p.id, p.nome, p.cpf, t.id, t.nome, t.valorTotal, pro.id, pro.nome
+            ORDER BY a.data DESC, a.id DESC
+        `;
+
+        return await this.banco.ExecutaComando(sql, valores);
     }
 
     async listarPorAtendimento(idAtendimento) {

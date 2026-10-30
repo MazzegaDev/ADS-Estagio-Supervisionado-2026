@@ -4,8 +4,8 @@ import PacienteEntity from "../entities/paciente.entity.js";
 export default class PacienteController {
 	#repo;
 
-	constructor() {
-		this.#repo = new PacienteRepository();
+	constructor(repo = new PacienteRepository()) {
+		this.#repo = repo;
 	}
 
 	async cadastrar(req, res) {
@@ -18,6 +18,9 @@ export default class PacienteController {
 			return res.status(201).json({ msg: "Paciente cadastrado com sucesso" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Já existe um paciente cadastrado com este CPF." });
+			}
 			return res.status(error.statusCode || 500).json({ msg: error.message || "Erro interno no servidor" });
 		}
 	}
@@ -53,6 +56,9 @@ export default class PacienteController {
 			return res.status(200).json({ msg: "Dados atualizados com sucesso" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Já existe outro paciente cadastrado com este CPF." });
+			}
 			return res.status(error.statusCode || 500).json({ msg: error.message || "Erro interno no servidor" });
 		}
 	}
@@ -64,6 +70,9 @@ export default class PacienteController {
 			return res.status(200).json({ msg: "Registro deletado" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_ROW_IS_REFERENCED_2" || error.code === "ER_ROW_IS_REFERENCED") {
+				return res.status(409).json({ msg: "Não é possível excluir o paciente pois possui registros vinculados." });
+			}
 			return res.status(error.statusCode || 500).json({ msg: error.message || "Erro interno no servidor" });
 		}
 	}

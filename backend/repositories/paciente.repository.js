@@ -2,7 +2,7 @@ import Database from "../database/db.js";
 import PacienteEntity from "../entities/paciente.entity.js";
 
 export default class PacienteRepository {
-    constructor() { this.banco = new Database(); }
+    constructor(banco = new Database()) { this.banco = banco; }
 
     async listar() {
         let rows = await this.banco.ExecutaComando("SELECT id, nome, cpf, dataNascimento, telefone, observacoes FROM paciente");

@@ -8,8 +8,8 @@ export default class MedicamentoRepository {
 		this.#banco = db;
 	}
 
-	constructor() {
-		this.#banco = new Database();
+	constructor(banco = new Database()) {
+		this.#banco = banco;
 	}
 
 	async listar() {

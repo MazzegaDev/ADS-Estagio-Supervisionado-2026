@@ -4,8 +4,8 @@ import MedicamentoEntity from "../entities/medicamento.entity.js";
 export default class MedicamentoController {
 	#repo;
 
-	constructor() {
-		this.#repo = new MedicamentoRepository();
+	constructor(repo = new MedicamentoRepository()) {
+		this.#repo = repo;
 	}
 
 	async cadastrar(req, res) {
@@ -87,6 +87,9 @@ export default class MedicamentoController {
 			return res.status(200).json({ msg: "Registro deletado" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_ROW_IS_REFERENCED_2" || error.code === "ER_ROW_IS_REFERENCED") {
+				return res.status(409).json({ msg: "Não é possível excluir o medicamento pois possui receitas vinculadas." });
+			}
 			return res
 				.status(error.statusCode || 500)
 				.json({ msg: error.message || "Erro interno no servidor" });
