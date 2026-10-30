@@ -3,8 +3,12 @@ import Database from "../database/db.js";
 export default class RelatorioAgendamentoRepository {
     #banco;
 
-    constructor() {
-        this.#banco = new Database();
+    set banco(db) {
+        this.#banco = db;
+    }
+
+    constructor(banco = new Database()) {
+        this.#banco = banco;
     }
 
     #criarFiltros({ dataInicio = "", dataFim = "", status = "", idProfissional = "" } = {}) {
@@ -100,16 +104,22 @@ export default class RelatorioAgendamentoRepository {
                 GROUP_CONCAT(DISTINCT s.nome ORDER BY s.nome SEPARATOR ', ') AS servicos_nomes
             FROM agendamento a
             LEFT JOIN paciente p ON a.id_paciente = p.id
-            INNER JOIN profissional prof ON a.id_profissional = prof.id
+            LEFT JOIN profissional prof ON a.id_profissional = prof.id
             LEFT JOIN agendamento_servico ags ON a.id = ags.id_agendamento
             LEFT JOIN servico s ON ags.id_servico = s.id
             ${consulta.where}
             GROUP BY
-                a.id, a.data, a.age_hora, a.status, a.observacao,
-                a.id_profissional, a.id_paciente, p.nome, prof.nome
-            ORDER BY a.data ASC, a.age_hora ASC, a.id ASC
+                a.id,
+                a.data,
+                a.age_hora,
+                a.status,
+                a.observacao,
+                a.id_profissional,
+                a.id_paciente,
+                p.nome,
+                prof.nome
+            ORDER BY a.data DESC, a.age_hora DESC
         `;
-
         return await this.#banco.ExecutaComando(sql, consulta.valores);
     }
 }

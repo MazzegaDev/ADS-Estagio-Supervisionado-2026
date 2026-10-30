@@ -7,13 +7,16 @@ import Database from "../database/db.js";
 export default class ProfissionalController {
 	#repo;
 	#uRepository;
-	constructor() {
-		this.#repo = new ProfissionalRepository();
-		this.#uRepository = new UsuarioRepository();
+	#banco;
+
+	constructor(repo = new ProfissionalRepository(), uRepo = new UsuarioRepository(), banco = new Database()) {
+		this.#repo = repo;
+		this.#uRepository = uRepo;
+		this.#banco = banco;
 	}
 
 	async cadastrar(req, res) {
-		let banco = new Database();
+		let banco = this.#banco;
 		try {
 			const body = req.body;
 			const entidade = new ProfissionalEntity(
@@ -66,13 +69,17 @@ export default class ProfissionalController {
 			return res.status(201).json({ msg: "Profissional cadastrado com sucesso" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Já existe um profissional cadastrado com este CPF." });
+			}
 			return res
 				.status(error.statusCode || 500)
 				.json({ msg: error.message || "Erro interno no servidor" });
 		}
 	}
+
 	async atualizar(req, res) {
-		let banco = new Database();
+		let banco = this.#banco;
 		try {
 			const body = req.body;
 			const proId = Number(body.pro_id);
@@ -147,11 +154,15 @@ export default class ProfissionalController {
 			return res.status(200).json({ msg: "Dados atualizados com sucesso." });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Já existe outro profissional cadastrado com este CPF." });
+			}
 			return res
 				.status(error.statusCode || 500)
 				.json({ msg: error.message || "Erro interno no servidor" });
 		}
 	}
+
 	async consultar(req, res) {
 		try {
 			return res.status(200).json(await this.#repo.listar());
@@ -178,11 +189,7 @@ export default class ProfissionalController {
 
 	async deletar(req, res) {
 		try {
-			/*
-				Verifica se o ID do profissional que desejamos deletar, é igual ao do profissional vinculado ao usuario logado
-			
-			*/
-			if (req.params.id == req.usuarioLogado.pro_id) {
+			if (req.usuarioLogado?.pro_id && req.params.id == req.usuarioLogado.pro_id) {
 				return res
 					.status(400)
 					.json({ msg: "O profissional pertence ao usuario logado e não pode ser excluido" });
@@ -194,6 +201,9 @@ export default class ProfissionalController {
 			return res.status(200).json({ msg: "Registro deletado" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_ROW_IS_REFERENCED_2" || error.code === "ER_ROW_IS_REFERENCED") {
+				return res.status(409).json({ msg: "Não é possível excluir o profissional pois possui registros vinculados." });
+			}
 			return res
 				.status(error.statusCode || 500)
 				.json({ msg: error.message || "Erro interno no servidor" });

@@ -8,8 +8,8 @@ export default class ProfissionalRepository {
 		this.#db = db;
 	}
 
-	constructor() {
-		this.#db = new DataBase();
+	constructor(db = new DataBase()) {
+		this.#db = db;
 	}
 
 	async listar() {

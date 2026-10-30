@@ -9,8 +9,8 @@ export default class UsuarioRepository {
 		this.#db = db;
 	}
 
-	constructor() {
-		this.#db = new DataBase();
+	constructor(db = new DataBase()) {
+		this.#db = db;
 	}
 	async listar() {
 		let rows = await this.#db.ExecutaComando("SELECT id, email, senha, perfil FROM usuario");

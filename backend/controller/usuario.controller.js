@@ -9,14 +9,22 @@ export default class UsuarioController {
 	#repo;
 	#log;
 	#proRepo;
-	constructor() {
-		this.#repo = new UsuarioRepository();
-		this.#log = new Log();
-		this.#proRepo = new ProfissionalRepository();
+	#banco;
+
+	constructor(
+		repo = new UsuarioRepository(),
+		log = new Log(),
+		proRepo = new ProfissionalRepository(),
+		banco = new Database(),
+	) {
+		this.#repo = repo;
+		this.#log = log;
+		this.#proRepo = proRepo;
+		this.#banco = banco;
 	}
 
 	async cadastrarEVincular(req, res) {
-		let banco = new Database();
+		let banco = this.#banco;
 		try {
 			const {
 				usu_email,
@@ -62,7 +70,7 @@ export default class UsuarioController {
 			});
 
 			await this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"CRIAR",
 				"USUARIO | PROFISSIONAL",
 				usuario,
@@ -74,6 +82,9 @@ export default class UsuarioController {
 				.json({ msg: "Profissional e seu usuario foram cadastrado com sucesso" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Email ou CPF já cadastrado no sistema." });
+			}
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -100,7 +111,7 @@ export default class UsuarioController {
 				return res.status(500).json({ msg: "Não foi possivel cadastrar o usuario" });
 			}
 			await this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"CRIAR",
 				"USUARIO",
 				usuario,
@@ -110,6 +121,9 @@ export default class UsuarioController {
 			return res.status(201).json({ msg: "Usuário cadastrado com sucesso" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Já existe um usuário cadastrado com este e-mail." });
+			}
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -201,7 +215,7 @@ export default class UsuarioController {
 			}
 
 			await this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"ATUALIZAR",
 				"USUARIO",
 				usuarioEncontrado.usu_id, // ID do registro
@@ -211,6 +225,9 @@ export default class UsuarioController {
 			return res.status(200).json({ msg: "Usuário atualizado com sucesso" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "Já existe outro usuário com este e-mail." });
+			}
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
@@ -225,7 +242,7 @@ export default class UsuarioController {
 		try {
 			const { id } = req.params;
 
-			if (id == req.usuarioLogado.usu_id) {
+			if (req.usuarioLogado?.usu_id && id == req.usuarioLogado.usu_id) {
 				return res.status(400).json({ msg: "Não pode se auto-excluir" });
 			}
 
@@ -234,7 +251,7 @@ export default class UsuarioController {
 			if (!excluido) return res.status(404).json({ msg: "Registro não encontrado" });
 
 			await this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"EXCLUIR",
 				"USUARIO",
 				id, // ID do registro
@@ -244,6 +261,9 @@ export default class UsuarioController {
 			return res.status(200).json({ msg: "Registro deletado" });
 		} catch (error) {
 			console.log(error);
+			if (error.code === "ER_ROW_IS_REFERENCED_2" || error.code === "ER_ROW_IS_REFERENCED") {
+				return res.status(409).json({ msg: "Não é possível excluir o usuário pois ele está vinculado a um profissional." });
+			}
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,

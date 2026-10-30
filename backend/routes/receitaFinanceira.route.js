@@ -8,6 +8,9 @@ const router = express.Router();
 
 router.post("/", auth.validarToken, (req, res) => ctrl.cadastrar(req, res));
 router.get("/", auth.validarToken, (req, res) => ctrl.consultar(req, res));
+router.get("/atendimentos-realizados", auth.validarToken, (req, res) =>
+	ctrl.consultarAtendimentosRealizados(req, res),
+);
 router.get("/atendimento/:idAtendimento", auth.validarToken, (req, res) =>
 	ctrl.consultarPorAtendimento(req, res),
 );
