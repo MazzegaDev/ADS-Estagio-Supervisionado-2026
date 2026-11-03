@@ -135,7 +135,7 @@ export default class AgendamentoController {
                     return res.status(400).json({ msg: "O tratamento selecionado não pertence ao paciente informado." });
                 }
             }
-
+            //a
             const entidade = new AgendamentoEntity(
                 body.age_id, body.age_data, body.age_status, body.age_observacao, 
                 body.age_id_profissional, body.age_id_paciente, 
