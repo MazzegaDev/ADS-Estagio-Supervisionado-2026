@@ -145,6 +145,16 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/relatorios/atendimentos",
 					icon: FileText,
 				},
+				{
+					name: "Insumos",
+					href: "/adm/relatorios/insumos",
+					icon: Package,
+				},
+				{
+					name: "Financeiro",
+					href: "/adm/relatorios/financeiro",
+					icon: DollarSign,
+				},
 			],
 		},
 		{

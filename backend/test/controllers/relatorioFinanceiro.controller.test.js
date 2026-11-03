@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import Database from "../../database/db.js";
+import RelatorioFinanceiroController from "../../controller/relatorioFinanceiro.controller.js";
+
+after(async () => {
+	await Database.fecharPool();
+});
+
+function criarContextoMock({
+	indicadores = { total: 3, totalReceitas: 1500, totalDespesas: 0, saldoPeriodo: 1500, pendentes: 1 },
+	grafico = [{ periodo: "2026-10-01", rotulo: "01/10", receitas: 500, despesas: 0 }],
+	movimentacoes = [{ mov_id: 1, data: "2026-10-01", valor: 500, status: "Recebido", paciente: { nome: "Ana" } }],
+	repoErro = null,
+} = {}) {
+	const repoMock = {
+		async obterIndicadores(filtros) {
+			if (repoErro) throw repoErro;
+			return indicadores;
+		},
+		async obterGraficoFinanceiro(filtros) {
+			if (repoErro) throw repoErro;
+			return grafico;
+		},
+		async obterMovimentacoesPaginadas(filtros, opcoes) {
+			if (repoErro) throw repoErro;
+			return movimentacoes;
+		},
+		async obterTodasMovimentacoes(filtros, ordenacao) {
+			if (repoErro) throw repoErro;
+			return movimentacoes;
+		},
+	};
+
+	const controller = new RelatorioFinanceiroController(repoMock);
+	return { controller };
+}
+
+function criarMockResposta() {
+	return {
+		statusCode: null,
+		corpo: null,
+		headers: {},
+		status(code) {
+			this.statusCode = code;
+			return this;
+		},
+		json(data) {
+			this.corpo = data;
+			return this;
+		},
+		setHeader(chave, valor) {
+			this.headers[chave] = valor;
+			return this;
+		},
+		send(dados) {
+			this.corpo = dados;
+			return this;
+		},
+	};
+}
+
+test("obterRelatorioFinanceiro rejeita datas inválidas e retorna 400", async () => {
+	const { controller } = criarContextoMock();
+	const res = criarMockResposta();
+	await controller.obterRelatorioFinanceiro({ query: { dataInicio: "31-10-2026" } }, res);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.corpo.msg, /formato válido AAAA-MM-DD/);
+});
+
+test("obterRelatorioFinanceiro retorna indicadores, gráfico e paginação com status 200", async () => {
+	const { controller } = criarContextoMock();
+	const res = criarMockResposta();
+	await controller.obterRelatorioFinanceiro({ query: { dataInicio: "2026-10-01", dataFim: "2026-10-31", pagina: "1", limite: "10" } }, res);
+	assert.equal(res.statusCode, 200);
+	assert.equal(res.corpo.indicadores.total, 3);
+	assert.equal(res.corpo.paginacao.paginaAtual, 1);
+	assert.equal(res.corpo.movimentacoes.length, 1);
+});
+
+test("exportarPdf gera PDF com headers corretos", async () => {
+	const { controller } = criarContextoMock();
+	const res = criarMockResposta();
+	await controller.exportarPdf({ query: { dataInicio: "2026-10-01", dataFim: "2026-10-31" } }, res);
+	assert.equal(res.headers["Content-Type"], "application/pdf");
+	assert.match(res.headers["Content-Disposition"], /attachment; filename="relatorio-financeiro-/);
+	assert.ok(Buffer.isBuffer(res.corpo));
+	assert.ok(res.corpo.length > 500);
+});
