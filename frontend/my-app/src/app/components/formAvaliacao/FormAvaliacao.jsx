@@ -56,8 +56,26 @@ export default function FormAvaliacao({ avaliacao }) {
 
     async function carregarAgendamentos() {
         try {
-            const res = await apiClient.get("/agendamento");
-            if (res) setAgendamentos(res);
+            const [resAgendamentos, resAvaliacoes] = await Promise.all([
+                apiClient.get("/agendamento"),
+                apiClient.get("/avaliacao")
+            ]);
+
+            if (!Array.isArray(resAgendamentos) || !Array.isArray(resAvaliacoes)) {
+                toast.error("Erro ao carregar os agendamentos disponíveis.");
+                return;
+            }
+
+            const agendamentosAvaliados = new Set(
+                resAvaliacoes.map((item) => String(item.ava_id_agendamento))
+            );
+            const agendamentoAtualId = avaliacao?.ava_id_agendamento;
+            setAgendamentos(
+                resAgendamentos.filter((agendamento) => {
+                    const id = String(agendamento.age_id ?? agendamento.id);
+                    return !agendamentosAvaliados.has(id) || id === String(agendamentoAtualId);
+                })
+            );
         } catch (error) {
             toast.error("Erro ao carregar os agendamentos.");
             console.log(error);
