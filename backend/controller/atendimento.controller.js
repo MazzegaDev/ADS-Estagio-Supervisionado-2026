@@ -37,6 +37,10 @@ export default class AtendimentoController {
 				return res.status(404).json({ msg: "Agendamento não encontrado" });
 			}
 
+			if (await this.#atendimentoRepository.consultarPorAgendamento(age_id)) {
+				return res.status(409).json({ msg: "Este agendamento já possui um atendimento cadastrado." });
+			}
+
 			// Usa o tratamento do agendamento apenas quando nenhum tratamento foi selecionado.
 			if (!tra_id && agendamentoEncontrado.age_id_tratamento) {
 				tra_id = agendamentoEncontrado.age_id_tratamento;
@@ -122,6 +126,10 @@ export default class AtendimentoController {
 			return res.status(201).json({ msg: "Atendimento cadastrado" });
 		} catch (error) {
 			console.log(error);
+
+			if (error.code === "ER_DUP_ENTRY" && String(error.message || error.sqlMessage).includes("id_agendamento")) {
+				return res.status(409).json({ msg: "Este agendamento já possui um atendimento cadastrado." });
+			}
 
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({

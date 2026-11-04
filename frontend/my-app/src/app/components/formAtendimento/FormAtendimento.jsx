@@ -50,6 +50,7 @@ export default function FormAtendimento({ atendimento = null }) {
 
 	const editando = Boolean(atendimento);
 	const [agendamentos, setAgendamentos] = useState([]);
+	const [agendamentosComAtendimento, setAgendamentosComAtendimento] = useState([]);
 	const [tratamentos, setTratamentos] = useState([]);
 	const [agendamentoId, setAgendamentoId] = useState("");
 	const [tratamentoId, setTratamentoId] = useState("");
@@ -68,17 +69,28 @@ export default function FormAtendimento({ atendimento = null }) {
 	useEffect(() => {
 		async function carregarOpcoes() {
 			try {
-				const [agendamentosResponse, tratamentosResponse] = await Promise.all([
+				const [agendamentosResponse, tratamentosResponse, atendimentosResponse] = await Promise.all([
 					apiClient.get("/agendamento"),
 					apiClient.get("/tratamento"),
+					apiClient.get("/atendimento"),
 				]);
 
-				if (!Array.isArray(agendamentosResponse) || !Array.isArray(tratamentosResponse)) {
-					throw new Error("As opções de agendamento ou tratamento não foram carregadas.");
+				if (
+					!Array.isArray(agendamentosResponse)
+					|| !Array.isArray(tratamentosResponse)
+					|| !Array.isArray(atendimentosResponse)
+				) {
+					throw new Error("As opções de agendamento, tratamento ou atendimento não foram carregadas.");
 				}
 
 				setAgendamentos(agendamentosResponse);
 				setTratamentos(tratamentosResponse);
+				setAgendamentosComAtendimento(
+					atendimentosResponse
+						.map((item) => item.age_id?.age_id ?? item.age_id)
+						.filter((id) => id != null)
+						.map(String),
+				);
 
 				if (atendimento) {
 					setAgendamentoId(
@@ -123,6 +135,14 @@ export default function FormAtendimento({ atendimento = null }) {
 	const agendamentoSelecionado = agendamentos.find(
 		(agendamento) => String(agendamento.age_id ?? agendamento.id) === agendamentoId,
 	);
+	const agendamentoJaTemAtendimento =
+		!editando && agendamentosComAtendimento.includes(agendamentoId);
+	const agendamentosDisponiveis = agendamentos.filter((agendamento) => {
+		const id = String(agendamento.age_id ?? agendamento.id);
+		return editando
+			|| !agendamentosComAtendimento.includes(id)
+			|| id === String(agendamentoIdParam || "");
+	});
 
 	// Identificar o paciente do atendimento
 	const pacienteId =
@@ -316,7 +336,7 @@ export default function FormAtendimento({ atendimento = null }) {
 						<button
 							type="submit"
 							form="form-atendimento"
-							disabled={salvando || carregandoOpcoes || erroOpcoes || carregandoAvaliacoes || (Boolean(pacienteId) && avaliacoesDoPaciente.length === 0)}
+							disabled={salvando || carregandoOpcoes || erroOpcoes || carregandoAvaliacoes || agendamentoJaTemAtendimento || (Boolean(pacienteId) && avaliacoesDoPaciente.length === 0)}
 							className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
 						>
 							{salvando ? (
@@ -424,7 +444,7 @@ export default function FormAtendimento({ atendimento = null }) {
 										<option value="" disabled>
 											Selecione um agendamento...
 										</option>
-										{agendamentos.map((agendamento) => {
+										{agendamentosDisponiveis.map((agendamento) => {
 											const id = agendamento.age_id ?? agendamento.id;
 											const paciente =
 												agendamento.paciente_nome ||
@@ -444,9 +464,14 @@ export default function FormAtendimento({ atendimento = null }) {
 										})}
 									</select>
 								)}
-								{!agendamentos.length && (
+								{agendamentoJaTemAtendimento && (
 									<p className="text-xs text-[#8b5f5b]">
-										Nenhum agendamento cadastrado.
+										Este agendamento já possui um atendimento cadastrado.
+									</p>
+								)}
+								{!agendamentosDisponiveis.length && !agendamentoJaTemAtendimento && (
+									<p className="text-xs text-[#8b5f5b]">
+										Nenhum agendamento disponível para cadastrar atendimento.
 									</p>
 								)}
 							</div>

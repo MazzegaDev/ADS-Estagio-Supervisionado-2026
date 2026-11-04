@@ -11,6 +11,8 @@ function criarContexto({
 	tratamentoAgendamento = 4,
 	tratamentoSelecionado = 5,
 	pacienteTratamento = 8,
+	agendamentoJaTemAtendimento = false,
+	erroDuplicidadeNoCadastro = null,
 } = {}) {
 	const chamadas = { cadastrar: [] };
 	const agendamentoRepository = {
@@ -27,7 +29,11 @@ function criarContexto({
 		},
 	};
 	const atendimentoRepository = {
+		async consultarPorAgendamento() {
+			return agendamentoJaTemAtendimento;
+		},
 		async cadastrar(atendimento) {
+			if (erroDuplicidadeNoCadastro) throw erroDuplicidadeNoCadastro;
 			chamadas.cadastrar.push(atendimento);
 			return true;
 		},
@@ -97,4 +103,25 @@ test("cadastrar rejeita tratamento pertencente a outro paciente", async () => {
 	assert.equal(res.statusCode, 400);
 	assert.equal(res.body.msg, "O paciente do agendamento deve ser o mesmo do tratamento.");
 	assert.equal(chamadas.cadastrar.length, 0);
+});
+
+test("cadastrar rejeita agendamento que já possui atendimento", async () => {
+	const { controller, req, res, chamadas } = criarContexto({ agendamentoJaTemAtendimento: true });
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 409);
+	assert.equal(res.body.msg, "Este agendamento já possui um atendimento cadastrado.");
+	assert.equal(chamadas.cadastrar.length, 0);
+});
+
+test("cadastrar retorna conflito se outro request inserir o atendimento primeiro", async () => {
+	const erroDuplicidade = new Error("Duplicate entry '12' for key 'atendimento.id_agendamento'");
+	erroDuplicidade.code = "ER_DUP_ENTRY";
+	const { controller, req, res } = criarContexto({ erroDuplicidadeNoCadastro: erroDuplicidade });
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 409);
+	assert.equal(res.body.msg, "Este agendamento já possui um atendimento cadastrado.");
 });

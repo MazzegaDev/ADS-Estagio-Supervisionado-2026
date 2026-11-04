@@ -31,6 +31,14 @@ export default class AtendimentoRepository {
 		return result;
 	}
 
+	async consultarPorAgendamento(idAgendamento) {
+		const rows = await this.#db.ExecutaComando(
+			"SELECT id FROM atendimento WHERE id_agendamento = ? LIMIT 1",
+			[idAgendamento],
+		);
+		return rows.length > 0;
+	}
+
 	async iniciarAtendimento(dados) {
 		let sql = `UPDATE atendimento SET status = ? WHERE id = ?`;
 		let values = [dados.ate_status, dados.ate_id];
