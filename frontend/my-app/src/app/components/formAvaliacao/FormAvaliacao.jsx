@@ -188,8 +188,10 @@ export default function FormAvaliacao({ avaliacao }) {
                                     <select ref={agendamentoRef} defaultValue={agendamentoIdParam || ""} className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none focus:border-[#b9827d]">
                                         <option value="" disabled>Selecione um agendamento...</option>
                                         {agendamentos.map(a => (
-                                            <option key={a.age_id} value={a.age_id}>
-                                                {formatarDataParaVisor(a.age_data)} às {a.age_hora?.slice(0, 5) || "08:00"} - {a.paciente_nome}
+                                            <option key={a.age_id ?? a.id} value={a.age_id ?? a.id}>
+                                                #{a.age_id ?? a.id} · {formatarDataParaVisor(a.age_data)} às {a.age_hora?.slice(0, 5) || "08:00"} · {a.paciente_nome}
+                                                {a.profissional_nome ? ` · ${a.profissional_nome}` : ""}
+                                                {a.age_tipo_agendamento ? ` · ${a.age_tipo_agendamento}` : ""}
                                             </option>
                                         ))}
                                     </select>
