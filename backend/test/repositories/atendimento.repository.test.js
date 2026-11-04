@@ -7,6 +7,31 @@ after(async () => {
 	await Database.fecharPool();
 });
 
+test("consultarPorAgendamento returns appointment attendance types and statuses", async () => {
+	let sqlExecutado = "";
+	let valoresExecutados = [];
+	const repository = new AtendimentoRepository();
+	repository.db = {
+		async ExecutaComando(sql, valores) {
+			sqlExecutado = sql;
+			valoresExecutados = valores;
+			return [
+				{ ate_id: 1, ate_tipo: "Consulta", ate_status: "Concluido" },
+				{ ate_id: 2, ate_tipo: "Retorno", ate_status: "Não iniciado" },
+			];
+		},
+	};
+
+	const atendimentos = await repository.consultarPorAgendamento(12);
+
+	assert.match(sqlExecutado, /tipo AS ate_tipo, status AS ate_status/);
+	assert.match(sqlExecutado, /WHERE id_agendamento = \?/);
+	assert.deepEqual(valoresExecutados, [12]);
+	assert.equal(atendimentos.length, 2);
+	assert.equal(atendimentos[0].ate_tipo, "Consulta");
+	assert.equal(atendimentos[1].ate_status, "Não iniciado");
+});
+
 test("consultarTratamentoSerivosPorIdAtendimento usa o nome case-sensitive da tabela", async () => {
 	let sqlExecutado = "";
 	let valoresExecutados = [];

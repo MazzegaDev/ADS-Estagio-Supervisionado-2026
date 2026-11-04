@@ -11,7 +11,7 @@ function criarContexto({
 	tratamentoAgendamento = 4,
 	tratamentoSelecionado = 5,
 	pacienteTratamento = 8,
-	agendamentoJaTemAtendimento = false,
+	atendimentosExistentes = [],
 	erroDuplicidadeNoCadastro = null,
 } = {}) {
 	const chamadas = { cadastrar: [] };
@@ -30,7 +30,7 @@ function criarContexto({
 	};
 	const atendimentoRepository = {
 		async consultarPorAgendamento() {
-			return agendamentoJaTemAtendimento;
+			return atendimentosExistentes;
 		},
 		async cadastrar(atendimento) {
 			if (erroDuplicidadeNoCadastro) throw erroDuplicidadeNoCadastro;
@@ -105,13 +105,73 @@ test("cadastrar rejeita tratamento pertencente a outro paciente", async () => {
 	assert.equal(chamadas.cadastrar.length, 0);
 });
 
-test("cadastrar rejeita agendamento que já possui atendimento", async () => {
-	const { controller, req, res, chamadas } = criarContexto({ agendamentoJaTemAtendimento: true });
+test("cadastrar rejeita uma segunda consulta para o mesmo agendamento", async () => {
+	const { controller, req, res, chamadas } = criarContexto({
+		atendimentosExistentes: [{ ate_tipo: "Consulta", ate_status: "Concluido" }],
+	});
 
 	await controller.cadastrar(req, res);
 
 	assert.equal(res.statusCode, 409);
 	assert.equal(res.body.msg, "Este agendamento já possui um atendimento cadastrado.");
+	assert.equal(chamadas.cadastrar.length, 0);
+});
+
+test("cadastrar permite retorno após consulta concluída", async () => {
+	const { controller, req, res, chamadas } = criarContexto({
+		atendimentosExistentes: [{ ate_tipo: "Consulta", ate_status: "Concluido" }],
+	});
+	req.body.ate_tipo = "Retorno";
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 201);
+	assert.equal(chamadas.cadastrar.length, 1);
+	assert.equal(chamadas.cadastrar[0].ate_tipo, "Retorno");
+});
+
+test("cadastrar rejeita retorno quando a consulta ainda não foi concluída", async () => {
+	const { controller, req, res, chamadas } = criarContexto({
+		atendimentosExistentes: [{ ate_tipo: "Consulta", ate_status: "Iniciado" }],
+	});
+	req.body.ate_tipo = "Retorno";
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 400);
+	assert.match(res.body.msg, /conclusão de uma consulta/i);
+	assert.equal(chamadas.cadastrar.length, 0);
+});
+
+test("cadastrar rejeita novo retorno quando já existe um retorno não cancelado", async () => {
+	const { controller, req, res, chamadas } = criarContexto({
+		atendimentosExistentes: [
+			{ ate_tipo: "Consulta", ate_status: "Concluido" },
+			{ ate_tipo: "Retorno", ate_status: "Não iniciado" },
+		],
+	});
+	req.body.ate_tipo = "Retorno";
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 409);
+	assert.match(res.body.msg, /retorno cadastrado/i);
+	assert.equal(chamadas.cadastrar.length, 0);
+});
+
+test("cadastrar rejects another return even when the previous return was cancelled", async () => {
+	const { controller, req, res, chamadas } = criarContexto({
+		atendimentosExistentes: [
+			{ ate_tipo: "Consulta", ate_status: "Concluido" },
+			{ ate_tipo: "Retorno", ate_status: "Cancelado" },
+		],
+	});
+	req.body.ate_tipo = "Retorno";
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 409);
+	assert.match(res.body.msg, /retorno cadastrado/i);
 	assert.equal(chamadas.cadastrar.length, 0);
 });
 

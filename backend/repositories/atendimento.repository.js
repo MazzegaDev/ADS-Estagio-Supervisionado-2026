@@ -32,11 +32,10 @@ export default class AtendimentoRepository {
 	}
 
 	async consultarPorAgendamento(idAgendamento) {
-		const rows = await this.#db.ExecutaComando(
-			"SELECT id FROM atendimento WHERE id_agendamento = ? LIMIT 1",
+		return await this.#db.ExecutaComando(
+			"SELECT id AS ate_id, tipo AS ate_tipo, status AS ate_status FROM atendimento WHERE id_agendamento = ? ORDER BY id ASC",
 			[idAgendamento],
 		);
-		return rows.length > 0;
 	}
 
 	async iniciarAtendimento(dados) {

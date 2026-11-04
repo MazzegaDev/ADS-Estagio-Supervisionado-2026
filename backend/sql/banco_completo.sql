@@ -182,7 +182,7 @@ CREATE TABLE avaliacao (
   resultado varchar(300) DEFAULT NULL,
   id_agendamento int NOT NULL,
   PRIMARY KEY (id),
-  UNIQUE KEY id_agendamento (id_agendamento),
+  UNIQUE KEY id_agendamento_tipo (id_agendamento, tipo),
   CONSTRAINT avaliacao_ibfk_1 FOREIGN KEY (id_agendamento) REFERENCES agendamento (id) ON DELETE CASCADE
 );
 

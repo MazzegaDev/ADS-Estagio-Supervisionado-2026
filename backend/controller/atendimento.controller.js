@@ -32,12 +32,36 @@ export default class AtendimentoController {
 				return res.status(400).json({ msg: "Crie uma avaliação para este paciente antes de iniciar o atendimento." });
 			}
 
+			if (!["Consulta", "Retorno"].includes(ate_tipo)) {
+				return res.status(400).json({ msg: "Informe um tipo de atendimento válido." });
+			}
+
 			const agendamentoEncontrado = await this.#agendamentoRepository.obter(age_id);
 			if (!agendamentoEncontrado) {
 				return res.status(404).json({ msg: "Agendamento não encontrado" });
 			}
 
-			if (await this.#atendimentoRepository.consultarPorAgendamento(age_id)) {
+			const atendimentosExistentes =
+				await this.#atendimentoRepository.consultarPorAgendamento(age_id);
+			const consultaConcluida = atendimentosExistentes.some(
+				(item) => item.ate_tipo === "Consulta" && item.ate_status === "Concluido",
+			);
+			const retornoExistente = atendimentosExistentes.some(
+				(item) => item.ate_tipo === "Retorno",
+			);
+
+			if (ate_tipo === "Retorno") {
+				if (!consultaConcluida) {
+					return res.status(400).json({
+						msg: "Só é possível cadastrar um retorno após a conclusão de uma consulta.",
+					});
+				}
+				if (retornoExistente) {
+					return res.status(409).json({
+						msg: "Este agendamento já possui um retorno cadastrado.",
+					});
+				}
+			} else if (atendimentosExistentes.length > 0) {
 				return res.status(409).json({ msg: "Este agendamento já possui um atendimento cadastrado." });
 			}
 

@@ -50,7 +50,7 @@ export default function FormAtendimento({ atendimento = null }) {
 
 	const editando = Boolean(atendimento);
 	const [agendamentos, setAgendamentos] = useState([]);
-	const [agendamentosComAtendimento, setAgendamentosComAtendimento] = useState([]);
+	const [atendimentosExistentes, setAtendimentosExistentes] = useState([]);
 	const [tratamentos, setTratamentos] = useState([]);
 	const [agendamentoId, setAgendamentoId] = useState("");
 	const [tratamentoId, setTratamentoId] = useState("");
@@ -85,12 +85,7 @@ export default function FormAtendimento({ atendimento = null }) {
 
 				setAgendamentos(agendamentosResponse);
 				setTratamentos(tratamentosResponse);
-				setAgendamentosComAtendimento(
-					atendimentosResponse
-						.map((item) => item.age_id?.age_id ?? item.age_id)
-						.filter((id) => id != null)
-						.map(String),
-				);
+				setAtendimentosExistentes(atendimentosResponse);
 
 				if (atendimento) {
 					setAgendamentoId(
@@ -136,12 +131,40 @@ export default function FormAtendimento({ atendimento = null }) {
 		(agendamento) => String(agendamento.age_id ?? agendamento.id) === agendamentoId,
 	);
 	const agendamentoJaTemAtendimento =
-		!editando && agendamentosComAtendimento.includes(agendamentoId);
+		!editando &&
+		agendamentosExistentes.some((item) =>
+			String(item.age_id?.age_id ?? item.age_id) === agendamentoId,
+		);
+	const atendimentosDoAgendamento = agendamentosExistentes.filter(
+		(item) => String(item.age_id?.age_id ?? item.age_id) === agendamentoId,
+	);
+	const consultaConcluida = atendimentosDoAgendamento.some(
+		(item) => item.ate_tipo === "Consulta" && item.ate_status === "Concluido",
+	);
+	const retornoExistente = atendimentosDoAgendamento.some(
+		(item) => item.ate_tipo === "Retorno",
+	);
+	const retornoPermitido = consultaConcluida && !retornoExistente;
+	const atendimentoBloqueado =
+		!editando &&
+		(tipo === "Retorno"
+			? !retornoPermitido
+			: agendamentoJaTemAtendimento);
 	const agendamentosDisponiveis = agendamentos.filter((agendamento) => {
 		const id = String(agendamento.age_id ?? agendamento.id);
-		return editando
-			|| !agendamentosComAtendimento.includes(id)
-			|| id === String(agendamentoIdParam || "");
+		if (editando || id === String(agendamentoIdParam || "")) return true;
+
+		const atendimentos = atendimentosExistentes.filter(
+			(item) => String(item.age_id?.age_id ?? item.age_id) === id,
+		);
+		return atendimentos.length === 0 || (
+			atendimentos.some(
+				(item) => item.ate_tipo === "Consulta" && item.ate_status === "Concluido",
+			) &&
+			!atendimentos.some(
+				(item) => item.ate_tipo === "Retorno",
+			)
+		);
 	});
 
 	// Identificar o paciente do atendimento
@@ -336,7 +359,7 @@ export default function FormAtendimento({ atendimento = null }) {
 						<button
 							type="submit"
 							form="form-atendimento"
-							disabled={salvando || carregandoOpcoes || erroOpcoes || carregandoAvaliacoes || agendamentoJaTemAtendimento || (Boolean(pacienteId) && avaliacoesDoPaciente.length === 0)}
+							disabled={salvando || carregandoOpcoes || erroOpcoes || carregandoAvaliacoes || atendimentoBloqueado || (Boolean(pacienteId) && avaliacoesDoPaciente.length === 0)}
 							className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
 						>
 							{salvando ? (
@@ -464,7 +487,17 @@ export default function FormAtendimento({ atendimento = null }) {
 										})}
 									</select>
 								)}
-								{agendamentoJaTemAtendimento && (
+								{!editando && agendamentoId && tipo === "Retorno" && !consultaConcluida && (
+									<p className="text-xs text-[#8b5f5b]">
+										Para cadastrar um retorno, este agendamento precisa ter uma consulta concluída.
+									</p>
+								)}
+								{!editando && agendamentoId && tipo === "Retorno" && consultaConcluida && retornoExistente && (
+									<p className="text-xs text-[#8b5f5b]">
+										Este agendamento já possui um retorno cadastrado.
+									</p>
+								)}
+								{!editando && tipo !== "Retorno" && agendamentoJaTemAtendimento && (
 									<p className="text-xs text-[#8b5f5b]">
 										Este agendamento já possui um atendimento cadastrado.
 									</p>
