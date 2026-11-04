@@ -15,6 +15,20 @@ function obterDataAtualLocal() {
     return `${ano}-${mes}-${dia}`;
 }
 
+function formatarData(data) {
+    if (!data) return "Data não informada";
+    const dataString = String(data);
+    const dataPartes = dataString.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return dataPartes ? `${dataPartes[3]}/${dataPartes[2]}/${dataPartes[1]}` : dataString;
+}
+
+function formatarMoeda(valor) {
+    return (Number(valor) || 0).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+    });
+}
+
 export default function FormReceitaFinanceira({ receita }) {
     const [alterar, setAlterar] = useState(false);
     const router = useRouter();
@@ -22,11 +36,15 @@ export default function FormReceitaFinanceira({ receita }) {
     const atendimentoParam = searchParams ? searchParams.get("atendimentoId") : null;
     const origemAtendimento = Boolean(atendimentoParam);
     const [atendimentoOrigemId, setAtendimentoOrigemId] = useState(atendimentoParam || "");
+    const [atendimentoId, setAtendimentoId] = useState(atendimentoParam || "");
+    const [atendimentosDisponiveis, setAtendimentosDisponiveis] = useState([]);
+    const [carregandoAtendimentos, setCarregandoAtendimentos] = useState(false);
+    const [erroAtendimentos, setErroAtendimentos] = useState(false);
+    const [tentativaCarregamentoAtendimentos, setTentativaCarregamentoAtendimentos] = useState(0);
 
     const dataRef = useRef(null);
     const valorRef = useRef(null);
     const pagamentoRef = useRef(null);
-    const atendimentoIdRef = useRef(null);
 
     useEffect(() => {
         if (receita) {
@@ -35,8 +53,8 @@ export default function FormReceitaFinanceira({ receita }) {
             if (dataRef.current) dataRef.current.value = dataFormatada;
             if (valorRef.current) valorRef.current.value = receita.rece_valor;
             if (pagamentoRef.current) pagamentoRef.current.value = receita.rece_pagamento;
-            if (atendimentoIdRef.current) atendimentoIdRef.current.value = receita.ate_id;
             setAtendimentoOrigemId(String(receita.ate_id || ""));
+            setAtendimentoId(String(receita.ate_id || ""));
             setAlterar(true);
         } else {
             // Novo cadastro: inicializa a data com a data atual local
@@ -45,23 +63,46 @@ export default function FormReceitaFinanceira({ receita }) {
             }
             if (atendimentoParam) {
                 setAtendimentoOrigemId(String(atendimentoParam));
-                if (atendimentoIdRef.current) {
-                    atendimentoIdRef.current.value = atendimentoParam;
-                }
+                setAtendimentoId(String(atendimentoParam));
             }
         }
     }, [receita, atendimentoParam]);
 
-    function obterDados() {
-        const idAtendimento = origemAtendimento
-            ? Number(atendimentoOrigemId || atendimentoParam)
-            : Number(atendimentoIdRef.current?.value || atendimentoOrigemId || 0);
+    useEffect(() => {
+        if (receita || origemAtendimento) return;
 
+        let cancelado = false;
+        async function carregarAtendimentosDisponiveis() {
+            setCarregandoAtendimentos(true);
+            setErroAtendimentos(false);
+            try {
+                const resposta = await apiClient.get("/receita-financeira/atendimentos-realizados");
+                if (!Array.isArray(resposta)) {
+                    throw new Error("A lista de atendimentos disponíveis não foi carregada.");
+                }
+                if (!cancelado) setAtendimentosDisponiveis(resposta);
+            } catch (error) {
+                if (cancelado) return;
+                console.error("Erro ao carregar atendimentos disponíveis para receita financeira", error);
+                setErroAtendimentos(true);
+                toast.error("Não foi possível carregar os atendimentos disponíveis.");
+            } finally {
+                if (!cancelado) setCarregandoAtendimentos(false);
+            }
+        }
+
+        carregarAtendimentosDisponiveis();
+        return () => {
+            cancelado = true;
+        };
+    }, [receita, origemAtendimento, tentativaCarregamentoAtendimentos]);
+
+    function obterDados() {
         return {
             rece_data: dataRef.current?.value || obterDataAtualLocal(),
             rece_valor: valorRef.current ? Number(valorRef.current.value) : 0,
             rece_pagamento: pagamentoRef.current ? pagamentoRef.current.value.trim() : "",
-            ate_id: idAtendimento,
+            ate_id: Number(atendimentoId || atendimentoOrigemId || atendimentoParam || 0),
         };
     }
 
@@ -135,6 +176,7 @@ export default function FormReceitaFinanceira({ receita }) {
                         <button
                             type="submit"
                             form="form-receita"
+                            disabled={carregandoAtendimentos || erroAtendimentos}
                             className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#b9827d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a66f6b] focus:outline-none focus:ring-2 focus:ring-[#d8a6a1] sm:w-auto"
                         >
                             {alterar ? (
@@ -191,20 +233,46 @@ export default function FormReceitaFinanceira({ receita }) {
                                 </select>
                             </div>
 
-                            {!origemAtendimento ? (
+                            {!origemAtendimento && !receita ? (
                                 <div className="flex flex-col gap-2">
                                     <label htmlFor="atendimento-id" className="text-sm font-semibold text-[#514743]">
-                                        ID do atendimento
+                                        Atendimento
                                     </label>
-                                    <input
+                                    <select
                                         id="atendimento-id"
-                                        type="number"
-                                        min="1"
-                                        step="1"
-                                        ref={atendimentoIdRef}
-                                        placeholder="Digite o ID do atendimento"
+                                        required
+                                        value={atendimentoId}
+                                        onChange={(event) => setAtendimentoId(event.target.value)}
+                                        disabled={carregandoAtendimentos || erroAtendimentos}
                                         className="w-full rounded-lg border border-[#eadbd7] bg-[#fcf0ee] px-4 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:bg-white"
-                                    />
+                                    >
+                                        <option value="">
+                                            {carregandoAtendimentos
+                                                ? "Carregando atendimentos..."
+                                                : erroAtendimentos
+                                                    ? "Não foi possível carregar atendimentos"
+                                                    : "Selecione um atendimento..."}
+                                        </option>
+                                        {atendimentosDisponiveis.map((item) => (
+                                            <option key={item.ate_id} value={item.ate_id}>
+                                                {`#${item.ate_id} · ${formatarData(item.ate_data)} · ${item.pac_nome || "Paciente não informado"} · ${item.tra_nome || item.ate_tipo || "Atendimento"} · Recebido: ${formatarMoeda(item.total_recebido)}`}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {!carregandoAtendimentos && !erroAtendimentos && !atendimentosDisponiveis.length && (
+                                        <span className="text-xs text-[#8b7b76]">
+                                            Nenhum atendimento concluído disponível para lançamento.
+                                        </span>
+                                    )}
+                                    {erroAtendimentos && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setTentativaCarregamentoAtendimentos((tentativa) => tentativa + 1)}
+                                            className="w-fit text-xs font-semibold text-[#8b5f5b] underline"
+                                        >
+                                            Tentar novamente
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="flex flex-col justify-center rounded-lg border border-[#c9d9ed] bg-[#edf4fc] px-4 py-3 text-sm text-[#45698d]">
