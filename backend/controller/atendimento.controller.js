@@ -10,11 +10,16 @@ export default class AtendimentoController {
 	#atendimentoRepository;
 	#avaliacaoRepository;
 
-	constructor() {
-		this.#agendamentoRepository = new AgendamentoRepository();
-		this.#tratamentoRepository = new TratamentoRepository();
-		this.#atendimentoRepository = new AtendimentoRepository();
-		this.#avaliacaoRepository = new AvaliacaoRepository();
+	constructor(
+		agendamentoRepository = new AgendamentoRepository(),
+		tratamentoRepository = new TratamentoRepository(),
+		atendimentoRepository = new AtendimentoRepository(),
+		avaliacaoRepository = new AvaliacaoRepository(),
+	) {
+		this.#agendamentoRepository = agendamentoRepository;
+		this.#tratamentoRepository = tratamentoRepository;
+		this.#atendimentoRepository = atendimentoRepository;
+		this.#avaliacaoRepository = avaliacaoRepository;
 	}
 
 	async cadastrar(req, res) {
@@ -32,11 +37,9 @@ export default class AtendimentoController {
 				return res.status(404).json({ msg: "Agendamento não encontrado" });
 			}
 
-			// Se o agendamento já possuir tratamento vinculado e nenhum foi enviado, utiliza o do agendamento
+			// Usa o tratamento do agendamento apenas quando nenhum tratamento foi selecionado.
 			if (!tra_id && agendamentoEncontrado.age_id_tratamento) {
 				tra_id = agendamentoEncontrado.age_id_tratamento;
-			} else if (tra_id && agendamentoEncontrado.age_id_tratamento && String(tra_id) !== String(agendamentoEncontrado.age_id_tratamento)) {
-				return res.status(400).json({ msg: "O tratamento selecionado não corresponde ao tratamento vinculado ao agendamento." });
 			}
 
 			const tratamentoEncontrado =

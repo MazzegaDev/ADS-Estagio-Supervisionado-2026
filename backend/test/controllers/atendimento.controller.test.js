@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import Database from "../../database/db.js";
+import AtendimentoController from "../../controller/atendimento.controller.js";
+
+after(async () => {
+	await Database.fecharPool();
+});
+
+function criarContexto({
+	tratamentoAgendamento = 4,
+	tratamentoSelecionado = 5,
+	pacienteTratamento = 8,
+} = {}) {
+	const chamadas = { cadastrar: [] };
+	const agendamentoRepository = {
+		async obter(id) {
+			return {
+				age_id_paciente: 8,
+				age_id_tratamento: id === 12 ? tratamentoAgendamento : null,
+			};
+		},
+	};
+	const tratamentoRepository = {
+		async consultarTratamentoPorId(id) {
+			return { tra_id: id, id_paciente: pacienteTratamento };
+		},
+	};
+	const atendimentoRepository = {
+		async cadastrar(atendimento) {
+			chamadas.cadastrar.push(atendimento);
+			return true;
+		},
+	};
+	const avaliacaoRepository = {
+		async obter() {
+			return { ava_id_agendamento: 21 };
+		},
+	};
+	const controller = new AtendimentoController(
+		agendamentoRepository,
+		tratamentoRepository,
+		atendimentoRepository,
+		avaliacaoRepository,
+	);
+	const res = {
+		statusCode: 200,
+		body: null,
+		status(code) {
+			this.statusCode = code;
+			return this;
+		},
+		json(body) {
+			this.body = body;
+			return this;
+		},
+	};
+	const req = {
+		body: {
+			age_id: 12,
+			tra_id: tratamentoSelecionado,
+			ava_id: 9,
+			ate_data: "2026-11-04",
+			ate_tipo: "Consulta",
+		},
+	};
+
+	return { controller, req, res, chamadas };
+}
+
+test("cadastrar aceita outro tratamento do mesmo paciente", async () => {
+	const { controller, req, res, chamadas } = criarContexto();
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 201);
+	assert.equal(chamadas.cadastrar.length, 1);
+	assert.equal(chamadas.cadastrar[0].tra_id, 5);
+});
+
+test("cadastrar usa o tratamento do agendamento quando nenhum foi selecionado", async () => {
+	const { controller, req, res, chamadas } = criarContexto({ tratamentoSelecionado: null });
+	delete req.body.tra_id;
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 201);
+	assert.equal(chamadas.cadastrar.length, 1);
+	assert.equal(chamadas.cadastrar[0].tra_id, 4);
+});
+
+test("cadastrar rejeita tratamento pertencente a outro paciente", async () => {
+	const { controller, req, res, chamadas } = criarContexto({ pacienteTratamento: 19 });
+
+	await controller.cadastrar(req, res);
+
+	assert.equal(res.statusCode, 400);
+	assert.equal(res.body.msg, "O paciente do agendamento deve ser o mesmo do tratamento.");
+	assert.equal(chamadas.cadastrar.length, 0);
+});
