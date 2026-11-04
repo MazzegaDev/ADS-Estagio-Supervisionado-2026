@@ -126,7 +126,8 @@ export default class RelatorioInsumoRepository {
 			LEFT JOIN atendimento a ON a.id_agendamento = ag.id
 			LEFT JOIN Tratamento t ON t.id = a.id_tratamento
 			LEFT JOIN paciente p ON p.id = t.id_paciente
-			${consulta.where}
+			WHERE a.data IS NOT NULL
+			${consulta.where ? `AND ${consulta.where.replace(/^WHERE /, "")}` : ""}
 			GROUP BY DATE_FORMAT(a.data, '%Y-%m-%d')
 			ORDER BY periodo ASC
 		`;
