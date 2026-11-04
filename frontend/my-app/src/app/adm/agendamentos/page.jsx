@@ -24,6 +24,7 @@ import {
 export default function AgendamentosPage() {
     const router = useRouter();
     const [agendamentos, setAgendamentos] = useState([]);
+    const [atualizandoStatus, setAtualizandoStatus] = useState({});
     const [profissionais, setProfissionais] = useState([]);
     const [avaliacoes, setAvaliacoes] = useState([]);
     const [carregando, setCarregando] = useState(true);
@@ -123,6 +124,30 @@ export default function AgendamentosPage() {
         }
     }
 
+    async function handleAlterarStatus(agendamento, status) {
+        if (status === agendamento.age_status || atualizandoStatus[agendamento.age_id]) return;
+
+        setAtualizandoStatus((atuais) => ({ ...atuais, [agendamento.age_id]: true }));
+        try {
+            const resposta = await apiClient.patch(
+                `/agendamento/${agendamento.age_id}/status`,
+                { age_status: status }
+            );
+            if (resposta) {
+                setAgendamentos((atuais) => atuais.map((item) =>
+                    item.age_id === agendamento.age_id ? { ...item, age_status: status } : item
+                ));
+                toast.success("Status do agendamento atualizado.");
+            }
+        } finally {
+            setAtualizandoStatus((atuais) => {
+                const proximos = { ...atuais };
+                delete proximos[agendamento.age_id];
+                return proximos;
+            });
+        }
+    }
+
     function extrairDataStr(dataISO) {
         if (!dataISO) return "";
         if (dataISO.includes("T")) {
@@ -176,6 +201,15 @@ export default function AgendamentosPage() {
         };
 
         return statusCanonico[statusNormalizado] || statusNormalizado;
+    }
+
+    function statusParaSelecao(status) {
+        const statusNormalizado = normalizarStatus(status);
+        if (statusNormalizado === "concluido") return "Finalizado";
+        if (["agendado", "cancelado", "pendente", "faltou"].includes(statusNormalizado)) {
+            return statusNormalizado[0].toUpperCase() + statusNormalizado.slice(1);
+        }
+        return status;
     }
 
     function getEtiquetaProximidade(dataISO) {
@@ -478,6 +512,7 @@ export default function AgendamentosPage() {
                                 {agendamentosFiltrados.map((obj) => {
                                     const proximidade = getEtiquetaProximidade(obj.age_data);
                                     const isAtrasado = verificarAtraso(obj.age_data, obj.age_status); // Demanda 2
+                                    const statusAtual = isAtrasado ? "pendente" : normalizarStatus(obj.age_status);
 
                                     return (
                                         <tr className={`text-sm transition-colors ${isAtrasado ? "bg-[#fff0f0] border-l-4 border-[#d32f2f]" : "bg-white hover:bg-[#fcf0ee]"}`} key={obj.age_id}>
@@ -540,15 +575,25 @@ export default function AgendamentosPage() {
                                             </td>
 
                                             <td className="px-5 py-4">
-                                                <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                                                    isAtrasado ? "bg-orange-100 text-orange-800" :
-                                                    obj.age_status === "Pendente" ? "bg-orange-100 text-orange-800" :
-                                                    obj.age_status === "Agendado" ? "bg-blue-100 text-blue-700" :
-                                                    obj.age_status === "Cancelado" || obj.age_status === "Faltou" ? "bg-red-100 text-red-700" :
-                                                    "bg-green-100 text-green-700"
-                                                }`}>
-                                                    {isAtrasado ? "Pendente" : obj.age_status}
-                                                </span>
+                                                <select
+                                                    aria-label={`Alterar status do agendamento de ${obj.paciente_nome || "paciente"}`}
+                                                    title="Alterar status rapidamente"
+                                                    value={isAtrasado ? "Pendente" : statusParaSelecao(obj.age_status)}
+                                                    disabled={Boolean(atualizandoStatus[obj.age_id])}
+                                                    onChange={(event) => handleAlterarStatus(obj, event.target.value)}
+                                                    className={`rounded-full border-0 px-3 py-1 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-[#b9827d]/40 disabled:cursor-wait disabled:opacity-60 ${
+                                                        statusAtual === "pendente" ? "bg-orange-100 text-orange-800" :
+                                                        statusAtual === "agendado" ? "bg-blue-100 text-blue-700" :
+                                                        statusAtual === "cancelado" || statusAtual === "faltou" ? "bg-red-100 text-red-700" :
+                                                        "bg-green-100 text-green-700"
+                                                    }`}
+                                                >
+                                                    <option value="Agendado">Agendado</option>
+                                                    <option value="Finalizado">Concluído</option>
+                                                    <option value="Pendente">Pendente</option>
+                                                    <option value="Cancelado">Cancelado</option>
+                                                    <option value="Faltou">Faltou</option>
+                                                </select>
                                             </td>
 
                                             <td className="px-5 py-4">
@@ -581,10 +626,10 @@ export default function AgendamentosPage() {
                                                         <Activity size={16} />
                                                     </button>
 
-                                                    {/* Editar status */}
+                                                    {/* Editar agendamento */}
                                                     <Link 
                                                         href={`/adm/agendamentos/alterar/${obj.age_id}`} 
-                                                        title="Editar status do agendamento"
+                                                        title="Editar agendamento"
                                                         className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#eadbd7] text-[#b89555] transition hover:border-[#d8a6a1] hover:bg-[#fcf0ee]"
                                                     >
                                                         <Pencil size={16} />

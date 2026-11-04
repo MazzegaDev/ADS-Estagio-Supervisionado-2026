@@ -16,7 +16,13 @@ const corpoValido = {
 };
 
 function criarContexto({ ocupado = true } = {}) {
-    const chamadas = { verificarDisponibilidade: [], buscarAgendamentosAtivosPorDia: [], gravar: [], atualizar: [] };
+    const chamadas = {
+        verificarDisponibilidade: [],
+        buscarAgendamentosAtivosPorDia: [],
+        gravar: [],
+        atualizar: [],
+        atualizarStatus: [],
+    };
     const repository = {
         async verificarDisponibilidade(...args) {
             chamadas.verificarDisponibilidade.push(args);
@@ -30,10 +36,20 @@ function criarContexto({ ocupado = true } = {}) {
             chamadas.gravar.push(entidade);
         },
         async obter() {
-            return { age_id: 15 };
+            return {
+                age_id: 15,
+                age_data: "2026-10-30",
+                age_hora: "14:30",
+                age_id_profissional: 3,
+                age_id_paciente: 8,
+                age_tipo_agendamento: "Execução de Serviço",
+            };
         },
         async atualizar(entidade) {
             chamadas.atualizar.push(entidade);
+        },
+        async atualizarStatus(...args) {
+            chamadas.atualizarStatus.push(args);
         },
     };
     const tratamentoRepository = {
@@ -155,6 +171,57 @@ test("atualizar permits cancelling an appointment even when its slot is occupied
     assert.equal(res.statusCode, 200);
     assert.equal(chamadas.verificarDisponibilidade.length, 0);
     assert.equal(chamadas.atualizar.length, 1);
+});
+
+test("atualizarStatus persists a valid status after checking availability", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: false });
+
+    await controller.atualizarStatus(
+        { params: { id: "15" }, body: { age_status: "Finalizado" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(chamadas.verificarDisponibilidade, [[3, "2026-10-30", "14:30", 15, "Execução de Serviço"]]);
+    assert.deepEqual(chamadas.atualizarStatus, [[15, "Finalizado"]]);
+});
+
+test("atualizarStatus rejects invalid statuses without persisting", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: false });
+
+    await controller.atualizarStatus(
+        { params: { id: "15" }, body: { age_status: "Inválido" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(chamadas.verificarDisponibilidade.length, 0);
+    assert.equal(chamadas.atualizarStatus.length, 0);
+});
+
+test("atualizarStatus returns a conflict when an active status occupies the time", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: true });
+
+    await controller.atualizarStatus(
+        { params: { id: "15" }, body: { age_status: "Agendado" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 409);
+    assert.equal(chamadas.atualizarStatus.length, 0);
+});
+
+test("atualizarStatus allows cancelling an appointment even when its slot is occupied", async () => {
+    const { controller, res, chamadas } = criarContexto({ ocupado: true });
+
+    await controller.atualizarStatus(
+        { params: { id: "15" }, body: { age_status: "Cancelado" } },
+        res
+    );
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(chamadas.verificarDisponibilidade.length, 0);
+    assert.deepEqual(chamadas.atualizarStatus, [[15, "Cancelado"]]);
 });
 
 test("consultarConflitosDoDia returns active appointments for valid professional and date", async () => {

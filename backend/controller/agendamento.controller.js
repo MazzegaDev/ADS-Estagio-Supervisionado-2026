@@ -120,6 +120,42 @@ export default class AgendamentoController {
         }
     }
 
+    async atualizarStatus(req, res) {
+        try {
+            const id = Number(req.params.id);
+            const status = req.body?.age_status;
+            const statusPermitidos = ["Agendado", "Cancelado", "Finalizado", "Pendente", "Faltou"];
+
+            if (!Number.isInteger(id) || id <= 0 || !statusPermitidos.includes(status)) {
+                return res.status(400).json({ msg: "Agendamento e status válidos são obrigatórios." });
+            }
+
+            const agendamento = await this.#repo.obter(id);
+            if (!agendamento) return res.status(404).json({ msg: "Registro não encontrado" });
+
+            if (!["Cancelado", "Faltou"].includes(status)) {
+                const ocupado = await this.#repo.verificarDisponibilidade(
+                    agendamento.age_id_profissional,
+                    agendamento.age_data,
+                    agendamento.age_hora,
+                    id,
+                    agendamento.age_tipo_agendamento
+                );
+                if (ocupado) {
+                    return res.status(409).json({
+                        msg: "Este profissional já possui um agendamento ou bloqueio ativo para este horário."
+                    });
+                }
+            }
+
+            await this.#repo.atualizarStatus(id, status);
+            return res.status(200).json({ msg: "Status do agendamento atualizado com sucesso." });
+        } catch (error) {
+            console.log(error);
+            return res.status(500).json({ msg: "Erro interno no servidor" });
+        }
+    }
+
     async atualizar(req, res) {
         try {
             const body = req.body;

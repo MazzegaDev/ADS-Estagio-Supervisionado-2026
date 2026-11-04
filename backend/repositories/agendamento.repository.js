@@ -194,6 +194,13 @@ export default class AgendamentoRepository {
         return true;
     }
 
+    async atualizarStatus(id, status) {
+        return await this.banco.ExecutaComandoNonQuery(
+            "UPDATE agendamento SET status = ? WHERE id = ?",
+            [status, id]
+        );
+    }
+
     async excluir(id) {
         return await this.banco.ExecutaComandoNonQuery("DELETE FROM agendamento WHERE id = ?", [id]);
     }

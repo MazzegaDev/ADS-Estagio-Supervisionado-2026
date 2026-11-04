@@ -95,3 +95,20 @@ test("buscarAgendamentosAtivosPorDia returns patient details and excludes inacti
     assert.match(query, /ORDER BY a\.age_hora ASC/);
     assert.deepEqual(valores, [3, "2026-11-10"]);
 });
+
+test("atualizarStatus changes only the appointment status", async () => {
+    const repository = new AgendamentoRepository();
+    let query;
+    let valores;
+    repository.banco = {
+        async ExecutaComandoNonQuery(sql, params) {
+            query = sql;
+            valores = params;
+        },
+    };
+
+    await repository.atualizarStatus(15, "Cancelado");
+
+    assert.equal(query, "UPDATE agendamento SET status = ? WHERE id = ?");
+    assert.deepEqual(valores, ["Cancelado", 15]);
+});
