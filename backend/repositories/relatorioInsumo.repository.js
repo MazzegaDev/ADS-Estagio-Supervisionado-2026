@@ -32,7 +32,7 @@ export default class RelatorioInsumoRepository {
 		}
 
 		if (dataFim) {
-			filtros.push("a.data <= ?");
+			filtros.push("a.data < DATE_ADD(?, INTERVAL 1 DAY)");
 			valores.push(dataFim);
 		}
 
@@ -103,7 +103,10 @@ export default class RelatorioInsumoRepository {
 			${consulta.where}
 		`;
 
-		const [resultado] = await this.#banco.ExecutaComando(sql, consulta.valores);
+		const valores = whereSubquery
+			? [...consulta.valores, ...consulta.valores]
+			: consulta.valores;
+		const [resultado] = await this.#banco.ExecutaComando(sql, valores);
 		return {
 			totalInsumos: Number(resultado?.totalInsumos ?? 0),
 			totalUnidadesUtilizadas: Number(resultado?.totalUnidades ?? 0),

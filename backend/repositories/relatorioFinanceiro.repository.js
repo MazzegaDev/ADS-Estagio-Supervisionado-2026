@@ -35,7 +35,7 @@ export default class RelatorioFinanceiroRepository {
 		}
 
 		if (dataFim) {
-			filtros.push("rf.data <= ?");
+			filtros.push("rf.data < DATE_ADD(?, INTERVAL 1 DAY)");
 			valores.push(dataFim);
 		}
 
