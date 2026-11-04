@@ -1,14 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CreditCard, DollarSign, Download, RefreshCw, Wallet } from "lucide-react";
+import { CreditCard, DollarSign, Download, RefreshCw, Wallet } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
-
-function extrairDataStr(data) {
-	if (!data) return "";
-	const match = String(data).match(/^(\d{4}-\d{2}-\d{2})/);
-	return match ? match[1] : "";
-}
 
 function formatarMoeda(valor) {
 	return (Number(valor) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -20,8 +14,6 @@ export default function RelatorioFinanceiroPage() {
 		return Math.min(100, (Number(valor || 0) / maxValor) * 100);
 	};
 
-	const [filtros, setFiltros] = useState({ dataInicio: "", dataFim: "" });
-	const [filtrosAplicados, setFiltrosAplicados] = useState({ dataInicio: "", dataFim: "" });
 	const [resultado, setResultado] = useState({
 		indicadores: {},
 		grafico: [],
@@ -35,17 +27,12 @@ export default function RelatorioFinanceiroPage() {
 	async function carregarRelatorio() {
 		setCarregando(true);
 		setErro("");
-		const filtrosConsulta = { ...filtros };
-		const params = new URLSearchParams();
-		if (filtrosConsulta.dataInicio) params.set("dataInicio", filtrosConsulta.dataInicio);
-		if (filtrosConsulta.dataFim) params.set("dataFim", filtrosConsulta.dataFim);
 		try {
 			const [resposta, receitasResposta] = await Promise.all([
-				apiClient.get(`/relatorios/financeiro?${params.toString()}`),
+				apiClient.get("/relatorios/financeiro"),
 				apiClient.get("/receita-financeira"),
 			]);
 			setReceitas(Array.isArray(receitasResposta) ? receitasResposta : []);
-			setFiltrosAplicados(filtrosConsulta);
 			if (!resposta) {
 				setResultado({ indicadores: {}, grafico: [], movimentacoes: [], paginacao: {} });
 				return;
@@ -64,13 +51,7 @@ export default function RelatorioFinanceiroPage() {
 	}
 
 	const totais = useMemo(() => {
-		const receitasFiltradas = receitas.filter((receita) => {
-			const data = extrairDataStr(receita.rece_data);
-			return (!filtrosAplicados.dataInicio || data >= filtrosAplicados.dataInicio)
-				&& (!filtrosAplicados.dataFim || data <= filtrosAplicados.dataFim);
-		});
-
-		return receitasFiltradas.reduce((acumulado, receita) => {
+		return receitas.reduce((acumulado, receita) => {
 			const valor = Number(receita.rece_valor) || 0;
 			const pagamento = String(receita.rece_pagamento || "").toLowerCase();
 			acumulado.total += valor;
@@ -83,14 +64,11 @@ export default function RelatorioFinanceiroPage() {
 			) acumulado.cartao += valor;
 			else if (pagamento.includes("dinheiro")) acumulado.dinheiro += valor;
 			return acumulado;
-		}, { total: 0, pix: 0, cartao: 0, dinheiro: 0, quantidade: receitasFiltradas.length });
-	}, [receitas, filtrosAplicados.dataInicio, filtrosAplicados.dataFim]);
+		}, { total: 0, pix: 0, cartao: 0, dinheiro: 0, quantidade: receitas.length });
+	}, [receitas]);
 
 	async function exportarRelatorioPDF() {
-		const params = new URLSearchParams();
-		if (filtros.dataInicio) params.set("dataInicio", filtros.dataInicio);
-		if (filtros.dataFim) params.set("dataFim", filtros.dataFim);
-		const resposta = await apiClient.getBlob(`/relatorios/financeiro/pdf?${params.toString()}`);
+		const resposta = await apiClient.getBlob("/relatorios/financeiro/pdf");
 		if (!resposta || !resposta.blob) return;
 		const url = window.URL.createObjectURL(resposta.blob);
 		const link = document.createElement("a");
@@ -127,37 +105,6 @@ export default function RelatorioFinanceiroPage() {
 					>
 						<Download size={16} />
 						Exportar PDF
-					</button>
-				</div>
-			</div>
-
-			<div className="grid gap-4 rounded-2xl border border-[#eadbd7] bg-white p-5 md:grid-cols-4">
-				<label className="text-sm font-medium text-[#514743]">
-					<span className="mb-1 block">Data inicial</span>
-					<input
-						type="date"
-						value={filtros.dataInicio}
-						onChange={(event) => setFiltros((prev) => ({ ...prev, dataInicio: event.target.value }))}
-						className="w-full rounded-lg border border-[#eadbd7] bg-[#fffaf9] px-3 py-2 outline-none"
-					/>
-				</label>
-				<label className="text-sm font-medium text-[#514743]">
-					<span className="mb-1 block">Data final</span>
-					<input
-						type="date"
-						value={filtros.dataFim}
-						onChange={(event) => setFiltros((prev) => ({ ...prev, dataFim: event.target.value }))}
-						className="w-full rounded-lg border border-[#eadbd7] bg-[#fffaf9] px-3 py-2 outline-none"
-					/>
-				</label>
-				<div className="flex items-end">
-					<button
-						type="button"
-						onClick={carregarRelatorio}
-						className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#f0d5a8] px-3 py-2.5 font-semibold text-[#514743]"
-					>
-						<CalendarDays size={16} />
-						Aplicar filtros
 					</button>
 				</div>
 			</div>
@@ -253,7 +200,7 @@ export default function RelatorioFinanceiroPage() {
 						))}
 					</div>
 				) : (
-					<p className="text-sm text-[#8b7b76]">Nenhum dado disponível para o período selecionado.</p>
+					<p className="text-sm text-[#8b7b76]">Nenhum dado financeiro disponível.</p>
 				)}
 			</div>
 

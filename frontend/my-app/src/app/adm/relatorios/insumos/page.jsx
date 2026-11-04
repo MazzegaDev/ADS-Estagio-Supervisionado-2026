@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, Download, Package, RefreshCw } from "lucide-react";
+import { Download, Package, RefreshCw } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
 
 export default function RelatorioInsumosPage() {
@@ -10,7 +10,6 @@ export default function RelatorioInsumosPage() {
 		return Math.min(100, (Number(valor || 0) / maxValor) * 100);
 	};
 
-	const [filtros, setFiltros] = useState({ dataInicio: "", dataFim: "" });
 	const [resultado, setResultado] = useState({
 		indicadores: {},
 		grafico: [],
@@ -23,11 +22,8 @@ export default function RelatorioInsumosPage() {
 	async function carregarRelatorio() {
 		setCarregando(true);
 		setErro("");
-		const params = new URLSearchParams();
-		if (filtros.dataInicio) params.set("dataInicio", filtros.dataInicio);
-		if (filtros.dataFim) params.set("dataFim", filtros.dataFim);
 		try {
-			const resposta = await apiClient.get(`/relatorios/insumos?${params.toString()}`);
+			const resposta = await apiClient.get("/relatorios/insumos");
 			if (!resposta) {
 				setResultado({ indicadores: {}, grafico: [], insumos: [], paginacao: {} });
 				return;
@@ -46,10 +42,7 @@ export default function RelatorioInsumosPage() {
 	}
 
 	async function exportarRelatorioPDF() {
-		const params = new URLSearchParams();
-		if (filtros.dataInicio) params.set("dataInicio", filtros.dataInicio);
-		if (filtros.dataFim) params.set("dataFim", filtros.dataFim);
-		const resposta = await apiClient.getBlob(`/relatorios/insumos/pdf?${params.toString()}`);
+		const resposta = await apiClient.getBlob("/relatorios/insumos/pdf");
 		if (!resposta || !resposta.blob) return;
 		const url = window.URL.createObjectURL(resposta.blob);
 		const link = document.createElement("a");
@@ -86,37 +79,6 @@ export default function RelatorioInsumosPage() {
 					>
 						<Download size={16} />
 						Exportar PDF
-					</button>
-				</div>
-			</div>
-
-			<div className="grid gap-4 rounded-2xl border border-[#eadbd7] bg-white p-5 md:grid-cols-4">
-				<label className="text-sm font-medium text-[#514743]">
-					<span className="mb-1 block">Data inicial</span>
-					<input
-						type="date"
-						value={filtros.dataInicio}
-						onChange={(event) => setFiltros((prev) => ({ ...prev, dataInicio: event.target.value }))}
-						className="w-full rounded-lg border border-[#eadbd7] bg-[#fffaf9] px-3 py-2 outline-none"
-					/>
-				</label>
-				<label className="text-sm font-medium text-[#514743]">
-					<span className="mb-1 block">Data final</span>
-					<input
-						type="date"
-						value={filtros.dataFim}
-						onChange={(event) => setFiltros((prev) => ({ ...prev, dataFim: event.target.value }))}
-						className="w-full rounded-lg border border-[#eadbd7] bg-[#fffaf9] px-3 py-2 outline-none"
-					/>
-				</label>
-				<div className="flex items-end">
-					<button
-						type="button"
-						onClick={carregarRelatorio}
-						className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#f0d5a8] px-3 py-2.5 font-semibold text-[#514743]"
-					>
-						<CalendarDays size={16} />
-						Aplicar filtros
 					</button>
 				</div>
 			</div>
@@ -160,7 +122,7 @@ export default function RelatorioInsumosPage() {
 						))}
 					</div>
 				) : (
-					<p className="text-sm text-[#8b7b76]">Nenhum dado disponível para o período selecionado.</p>
+					<p className="text-sm text-[#8b7b76]">Nenhum dado de utilização disponível.</p>
 				)}
 			</div>
 
