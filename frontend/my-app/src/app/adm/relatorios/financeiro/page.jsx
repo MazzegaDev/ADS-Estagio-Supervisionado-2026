@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CalendarDays, DollarSign, Download, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, CreditCard, DollarSign, Download, RefreshCw, Wallet } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+
+function extrairDataStr(data) {
+	if (!data) return "";
+	const match = String(data).match(/^(\d{4}-\d{2}-\d{2})/);
+	return match ? match[1] : "";
+}
+
+function formatarMoeda(valor) {
+	return (Number(valor) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
 
 export default function RelatorioFinanceiroPage() {
 	const calcularPercentual = (valor, itens) => {
@@ -11,23 +21,31 @@ export default function RelatorioFinanceiroPage() {
 	};
 
 	const [filtros, setFiltros] = useState({ dataInicio: "", dataFim: "" });
+	const [filtrosAplicados, setFiltrosAplicados] = useState({ dataInicio: "", dataFim: "" });
 	const [resultado, setResultado] = useState({
 		indicadores: {},
 		grafico: [],
 		movimentacoes: [],
 		paginacao: {},
 	});
+	const [receitas, setReceitas] = useState([]);
 	const [carregando, setCarregando] = useState(false);
 	const [erro, setErro] = useState("");
 
 	async function carregarRelatorio() {
 		setCarregando(true);
 		setErro("");
+		const filtrosConsulta = { ...filtros };
 		const params = new URLSearchParams();
-		if (filtros.dataInicio) params.set("dataInicio", filtros.dataInicio);
-		if (filtros.dataFim) params.set("dataFim", filtros.dataFim);
+		if (filtrosConsulta.dataInicio) params.set("dataInicio", filtrosConsulta.dataInicio);
+		if (filtrosConsulta.dataFim) params.set("dataFim", filtrosConsulta.dataFim);
 		try {
-			const resposta = await apiClient.get(`/relatorios/financeiro?${params.toString()}`);
+			const [resposta, receitasResposta] = await Promise.all([
+				apiClient.get(`/relatorios/financeiro?${params.toString()}`),
+				apiClient.get("/receita-financeira"),
+			]);
+			setReceitas(Array.isArray(receitasResposta) ? receitasResposta : []);
+			setFiltrosAplicados(filtrosConsulta);
 			if (!resposta) {
 				setResultado({ indicadores: {}, grafico: [], movimentacoes: [], paginacao: {} });
 				return;
@@ -44,6 +62,29 @@ export default function RelatorioFinanceiroPage() {
 			setCarregando(false);
 		}
 	}
+
+	const totais = useMemo(() => {
+		const receitasFiltradas = receitas.filter((receita) => {
+			const data = extrairDataStr(receita.rece_data);
+			return (!filtrosAplicados.dataInicio || data >= filtrosAplicados.dataInicio)
+				&& (!filtrosAplicados.dataFim || data <= filtrosAplicados.dataFim);
+		});
+
+		return receitasFiltradas.reduce((acumulado, receita) => {
+			const valor = Number(receita.rece_valor) || 0;
+			const pagamento = String(receita.rece_pagamento || "").toLowerCase();
+			acumulado.total += valor;
+			if (pagamento.includes("pix")) acumulado.pix += valor;
+			else if (
+				pagamento.includes("cartão")
+				|| pagamento.includes("cartao")
+				|| pagamento.includes("crédito")
+				|| pagamento.includes("débito")
+			) acumulado.cartao += valor;
+			else if (pagamento.includes("dinheiro")) acumulado.dinheiro += valor;
+			return acumulado;
+		}, { total: 0, pix: 0, cartao: 0, dinheiro: 0, quantidade: receitasFiltradas.length });
+	}, [receitas, filtrosAplicados.dataInicio, filtrosAplicados.dataFim]);
 
 	async function exportarRelatorioPDF() {
 		const params = new URLSearchParams();
@@ -125,19 +166,71 @@ export default function RelatorioFinanceiroPage() {
 				<div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</div>
 			)}
 
-			<div className="grid gap-4 md:grid-cols-4">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{[
-					{ label: "Receitas", value: `R$ ${Number(resultado?.indicadores?.totalReceitas || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
-					{ label: "Despesas", value: `R$ ${Number(resultado?.indicadores?.totalDespesas || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
-					{ label: "Saldo", value: `R$ ${Number(resultado?.indicadores?.saldoPeriodo || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
-					{ label: "Pendentes", value: resultado?.indicadores?.pendentes ?? 0 },
+					{
+						label: "Total Faturado",
+						value: formatarMoeda(totais.total),
+						detalhe: `${totais.quantidade} ${totais.quantidade === 1 ? "recebimento" : "recebimentos"}`,
+						icon: DollarSign,
+						iconClass: "bg-[#f3e1de] text-[#b9827d]",
+						valueClass: "text-[#514743]",
+					},
+					{
+						label: "Recebido em PIX",
+						value: formatarMoeda(totais.pix),
+						detalhe: totais.total > 0 ? `${((totais.pix / totais.total) * 100).toFixed(0)}% do total` : "0% do total",
+						icon: Wallet,
+						iconClass: "bg-[#edf6ef] text-[#4d7657]",
+						valueClass: "text-[#4d7657]",
+					},
+					{
+						label: "Cartões (Crédito/Débito)",
+						value: formatarMoeda(totais.cartao),
+						detalhe: totais.total > 0 ? `${((totais.cartao / totais.total) * 100).toFixed(0)}% do total` : "0% do total",
+						icon: CreditCard,
+						iconClass: "bg-[#edf4fc] text-[#45698d]",
+						valueClass: "text-[#45698d]",
+					},
+					{
+						label: "Dinheiro em Espécie",
+						value: formatarMoeda(totais.dinheiro),
+						detalhe: totais.total > 0 ? `${((totais.dinheiro / totais.total) * 100).toFixed(0)}% do total` : "0% do total",
+						icon: DollarSign,
+						iconClass: "bg-[#fff5df] text-[#91651c]",
+						valueClass: "text-[#91651c]",
+					},
+					{
+						label: "Despesas",
+						value: formatarMoeda(resultado?.indicadores?.totalDespesas),
+						icon: DollarSign,
+						iconClass: "bg-[#f3e1de] text-[#b9827d]",
+						valueClass: "text-[#514743]",
+					},
+					{
+						label: "Saldo",
+						value: formatarMoeda(resultado?.indicadores?.saldoPeriodo),
+						icon: DollarSign,
+						iconClass: "bg-[#f3e1de] text-[#b9827d]",
+						valueClass: "text-[#514743]",
+					},
+					{
+						label: "Pendentes",
+						value: resultado?.indicadores?.pendentes ?? 0,
+						icon: DollarSign,
+						iconClass: "bg-[#f3e1de] text-[#b9827d]",
+						valueClass: "text-[#514743]",
+					},
 				].map((card) => (
 					<div key={card.label} className="rounded-2xl border border-[#eadbd7] bg-white p-4 shadow-sm">
 						<div className="flex items-center justify-between">
 							<span className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76]">{card.label}</span>
-							<DollarSign size={16} className="text-[#b9827d]" />
+							<div className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.iconClass}`}>
+								<card.icon size={18} />
+							</div>
 						</div>
-						<p className="mt-4 text-lg font-bold text-[#514743]">{card.value}</p>
+						<p className={`mt-3 text-xl font-bold ${card.valueClass}`}>{card.value}</p>
+						{card.detalhe && <p className="mt-1 text-xs text-[#8b7b76]">{card.detalhe}</p>}
 					</div>
 				))}
 			</div>

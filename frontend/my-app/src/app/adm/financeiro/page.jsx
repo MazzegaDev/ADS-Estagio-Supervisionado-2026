@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../../../utils/apiClient";
 import {
 	Calendar,
-	CreditCard,
 	DollarSign,
 	Eye,
 	Filter,
@@ -14,7 +13,6 @@ import {
 	SquarePlus,
 	Trash2,
 	User,
-	Wallet,
 	X,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
@@ -124,25 +122,6 @@ export default function FinanceiroPage() {
 		});
 	}, [receitas, buscaTexto, formaPagamentoFiltro, filtroData]);
 
-	// Estatísticas de resumo financeiro
-	const totais = useMemo(() => {
-		let total = 0;
-		let pix = 0;
-		let cartao = 0;
-		let dinheiro = 0;
-
-		for (const r of receitasFiltradas) {
-			const val = Number(r.rece_valor) || 0;
-			total += val;
-			const pag = String(r.rece_pagamento || "").toLowerCase();
-			if (pag.includes("pix")) pix += val;
-			else if (pag.includes("cartão") || pag.includes("cartao") || pag.includes("crédito") || pag.includes("débito")) cartao += val;
-			else if (pag.includes("dinheiro")) dinheiro += val;
-		}
-
-		return { total, pix, cartao, dinheiro };
-	}, [receitasFiltradas]);
-
 	const temFiltroAtivo = Boolean(buscaTexto || formaPagamentoFiltro || filtroData);
 
 	function limparFiltros() {
@@ -170,77 +149,6 @@ export default function FinanceiroPage() {
 				onConfirmar={confirmarExclusao}
 				onCancelar={() => setItemParaExcluir(null)}
 			/>
-
-			{/* Resumo Financeiro (KPIs) */}
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<div className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.05)]">
-					<div className="flex items-center justify-between">
-						<span className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76]">
-							Total Faturado
-						</span>
-						<div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3e1de] text-[#b9827d]">
-							<DollarSign size={18} />
-						</div>
-					</div>
-					<p className="mt-3 text-2xl font-bold text-[#514743]">
-						{formatarMoeda(totais.total)}
-					</p>
-					<p className="mt-1 text-xs text-[#8b7b76]">
-						{receitasFiltradas.length} {receitasFiltradas.length === 1 ? "recebimento" : "recebimentos"}
-					</p>
-				</div>
-
-				<div className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.05)]">
-					<div className="flex items-center justify-between">
-						<span className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76]">
-							Recebido em PIX
-						</span>
-						<div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#edf6ef] text-[#4d7657]">
-							<Wallet size={18} />
-						</div>
-					</div>
-					<p className="mt-3 text-2xl font-bold text-[#4d7657]">
-						{formatarMoeda(totais.pix)}
-					</p>
-					<p className="mt-1 text-xs text-[#8b7b76]">
-						{totais.total > 0 ? `${((totais.pix / totais.total) * 100).toFixed(0)}% do total` : "0% do total"}
-					</p>
-				</div>
-
-				<div className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.05)]">
-					<div className="flex items-center justify-between">
-						<span className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76]">
-							Cartões (Crédito/Débito)
-						</span>
-						<div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#edf4fc] text-[#45698d]">
-							<CreditCard size={18} />
-						</div>
-					</div>
-					<p className="mt-3 text-2xl font-bold text-[#45698d]">
-						{formatarMoeda(totais.cartao)}
-					</p>
-					<p className="mt-1 text-xs text-[#8b7b76]">
-						{totais.total > 0 ? `${((totais.cartao / totais.total) * 100).toFixed(0)}% do total` : "0% do total"}
-					</p>
-				</div>
-
-				<div className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-[0_10px_30px_rgba(81,71,67,0.05)]">
-					<div className="flex items-center justify-between">
-						<span className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76]">
-							Dinheiro em Espécie
-						</span>
-						<div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#fff5df] text-[#91651c]">
-							<DollarSign size={18} />
-						</div>
-					</div>
-					<p className="mt-3 text-2xl font-bold text-[#91651c]">
-						{formatarMoeda(totais.dinheiro)}
-					</p>
-					<p className="mt-1 text-xs text-[#8b7b76]">
-						{totais.total > 0 ? `${((totais.dinheiro / totais.total) * 100).toFixed(0)}% do total` : "0% do total"}
-					</p>
-				</div>
-			</div>
 
 			<div className="overflow-hidden rounded-xl border border-[#eadbd7] bg-white shadow-[0_10px_30px_rgba(81,71,67,0.07)]">
 				<div className="bg-[#f3e1de] px-5 py-4">
