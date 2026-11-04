@@ -19,7 +19,8 @@ export default class AtendimentoController {
 
 	async cadastrar(req, res) {
 		try {
-			const { ate_observacao, ate_data, ate_tipo, age_id, tra_id, ava_id, id_avaliacao } = req.body;
+			const { ate_observacao, ate_data, ate_tipo, age_id, ava_id, id_avaliacao } = req.body;
+			let { tra_id } = req.body;
 			const avaliacaoId = ava_id || id_avaliacao;
 
 			if (!avaliacaoId) {
