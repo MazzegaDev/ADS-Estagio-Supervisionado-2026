@@ -132,10 +132,10 @@ export default function FormAtendimento({ atendimento = null }) {
 	);
 	const agendamentoJaTemAtendimento =
 		!editando &&
-		agendamentosExistentes.some((item) =>
+		atendimentosExistentes.some((item) =>
 			String(item.age_id?.age_id ?? item.age_id) === agendamentoId,
 		);
-	const atendimentosDoAgendamento = agendamentosExistentes.filter(
+	const atendimentosDoAgendamento = atendimentosExistentes.filter(
 		(item) => String(item.age_id?.age_id ?? item.age_id) === agendamentoId,
 	);
 	const consultaConcluida = atendimentosDoAgendamento.some(

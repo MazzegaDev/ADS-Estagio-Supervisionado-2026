@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState, useContext } from "react";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
@@ -204,7 +205,14 @@ function AdminLayoutContent({ children }) {
 				{/* Logo */}
 				<div className="flex h-[62px] items-center border-[#eadbd7] px-5">
 					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fff8f7]">
-						<Stethoscope size={23} strokeWidth={1.8} className="text-[#b89555]" />
+						<Image
+							src="/favicon.ico"
+							alt="Logo da Clínica Pro"
+							width={32}
+							height={32}
+							unoptimized
+							className="h-8 w-8 object-contain"
+						/>
 					</div>
 
 					<div className="ml-3">
