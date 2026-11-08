@@ -36,3 +36,69 @@ test("relatório financeiro aplica intervalo inclusivo em indicadores, gráfico 
 		assert.deepEqual(consulta.valores, ["2026-11-01", "2026-11-04"]);
 	}
 });
+
+test("filtros de forma, paciente, tratamento, serviço e atendimento são parametrizados sem duplicar receitas", async () => {
+	let consultaExecutada;
+	const banco = {
+		async ExecutaComando(sql, valores) {
+			consultaExecutada = { sql, valores };
+			return [{ total: 1, totalReceitas: 100, totalAtendimentos: 1, totalPacientes: 1 }];
+		},
+	};
+	const repository = new RelatorioFinanceiroRepository(banco);
+	await repository.obterIndicadores({
+		dataInicio: "2026-01-01",
+		dataFim: "2026-01-31",
+		idPaciente: "2",
+		idTratamento: "3",
+		idServico: "4",
+		idAtendimento: "5",
+		formaPagamento: "PIX",
+	});
+
+	assert.match(consultaExecutada.sql, /EXISTS\s*\(\s*SELECT 1\s+FROM agendamento_servico/);
+	assert.doesNotMatch(consultaExecutada.sql, /JOIN agendamento_servico/);
+	assert.match(consultaExecutada.sql, /rf\.pagamento = \?/);
+	assert.deepEqual(consultaExecutada.valores, [
+		"2026-01-01",
+		"2026-01-31",
+		"2",
+		"3",
+		"4",
+		"5",
+		"PIX",
+	]);
+});
+
+test("indicadores não estimam despesas, quitação ou pendências ausentes do modelo", async () => {
+	const repository = new RelatorioFinanceiroRepository({
+		async ExecutaComando() {
+			return [{ total: 2, totalReceitas: 300, totalAtendimentos: 1, totalPacientes: 1 }];
+		},
+	});
+	const indicadores = await repository.obterIndicadores();
+
+	assert.equal(indicadores.totalReceitas, 300);
+	assert.equal(indicadores.ticketMedioAtendimento, 300);
+	assert.equal(indicadores.totalDespesas, null);
+	assert.equal(indicadores.saldoPeriodo, null);
+	assert.equal(indicadores.pendentes, null);
+});
+
+test("gráfico completa meses sem movimentações com zero", async () => {
+	const repository = new RelatorioFinanceiroRepository({
+		async ExecutaComando() {
+			return [
+				{ periodo: "2026-01-01", receitas: 100 },
+				{ periodo: "2026-03-01", receitas: 300 },
+			];
+		},
+	});
+	const grafico = await repository.obterGraficoFinanceiro({
+		dataInicio: "2026-01-15",
+		dataFim: "2026-03-20",
+	});
+
+	assert.deepEqual(grafico.map((item) => item.receitas), [100, 0, 300]);
+	assert.deepEqual(grafico.map((item) => item.periodo), ["2026-01-01", "2026-02-01", "2026-03-01"]);
+});
