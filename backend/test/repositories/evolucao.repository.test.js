@@ -72,6 +72,7 @@ test("listarPorPaciente filters by patient, sorts newest first, and maps the res
 			foto_id: 7,
 			foto_caminho: "imagem.webp",
 			descricao: "Antes do procedimento",
+			foto_legenda: "Edema antes do tratamento",
 			foto_tipo: "ANTES",
 			prog_id: 2,
 		}],
@@ -88,6 +89,7 @@ test("listarPorPaciente filters by patient, sorts newest first, and maps the res
 	assert.equal(results[0].prog_descricao, "Mais recente");
 	assert.equal(results[0].fotos[0].foto_id, 7);
 	assert.equal(results[0].fotos[0].foto_tipo, "ANTES");
+	assert.equal(results[0].fotos[0].legenda, "Edema antes do tratamento");
 	assert.match(db.commands[1].sql, /FROM foto/);
 });
 
@@ -148,14 +150,14 @@ test("registrarFotos inserts all before/after photos in one transaction", async 
 	db.nextInsertId = 31;
 	const repository = new EvolucaoRepository(db);
 	const fotos = [
-		{ foto_caminho: "antes.jpg", descricao: "Antes", foto_tipo: "ANTES", prog_id: 6 },
-		{ foto_caminho: "depois.jpg", descricao: "Depois", foto_tipo: "DEPOIS", prog_id: 6 },
+		{ foto_caminho: "antes.jpg", descricao: "Antes", legenda: "Antes do procedimento", foto_tipo: "ANTES", prog_id: 6 },
+		{ foto_caminho: "depois.jpg", descricao: "Depois", legenda: "Depois do procedimento", foto_tipo: "DEPOIS", prog_id: 6 },
 	];
 
 	assert.deepEqual(await repository.registrarFotos(fotos), [31, 31]);
 	assert.equal(db.commands.length, 2);
-	assert.ok(db.commands.every(({ sql }) => /INSERT INTO foto/.test(sql)));
-	assert.deepEqual(db.commands[1].values, ["depois.jpg", "Depois", "DEPOIS", 6]);
+	assert.ok(db.commands.every(({ sql }) => /INSERT INTO foto .*legenda/.test(sql)));
+	assert.deepEqual(db.commands[1].values, ["depois.jpg", "Depois", "Depois do procedimento", "DEPOIS", 6]);
 });
 
 test("obterFotoPorId maps the photo and excluirFoto deletes by id", async () => {

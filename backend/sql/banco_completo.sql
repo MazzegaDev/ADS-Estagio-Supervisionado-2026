@@ -260,6 +260,7 @@ CREATE TABLE foto (
   id int NOT NULL AUTO_INCREMENT,
   caminho varchar(255) NOT NULL,
   descricao varchar(255) DEFAULT NULL,
+  legenda varchar(255) DEFAULT NULL,
   tipo varchar(30) NOT NULL,
   id_progressao int NOT NULL,
   PRIMARY KEY (id),
