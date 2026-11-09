@@ -156,6 +156,11 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/relatorios/financeiro",
 					icon: DollarSign,
 				},
+				{
+					name: "Pacientes",
+					href: "/adm/relatorios/pacientes",
+					icon: Users,
+				},
 			],
 		},
 		{
