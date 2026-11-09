@@ -1,0 +1,2 @@
+ALTER TABLE foto
+  ADD COLUMN legenda VARCHAR(255) NULL AFTER descricao;

@@ -65,6 +65,7 @@ test("FotoEntity maps the database description and keeps it optional", () => {
 		id: 4,
 		caminho: "/uploads/foto.jpg",
 		descricao: "Antes do procedimento",
+		legenda: "Aspecto inicial observado",
 		tipo: "ANTES",
 		id_progressao: 12,
 	});
@@ -72,6 +73,7 @@ test("FotoEntity maps the database description and keeps it optional", () => {
 	assert.equal(foto.foto_id, 4);
 	assert.equal(foto.foto_caminho, "/uploads/foto.jpg");
 	assert.equal(foto.descricao, "Antes do procedimento");
+	assert.equal(foto.legenda, "Aspecto inicial observado");
 	assert.equal(foto.foto_tipo, "ANTES");
 	assert.equal(foto.prog_id, 12);
 	assert.equal(foto.validar(), true);

@@ -325,8 +325,25 @@ test("adicionarFotos validates the evolution and image signatures before saving"
 		await controller.adicionarFotos({
 			params: { id: "12" },
 			files: { antes: [{ buffer: Buffer.from("not an image") }] },
+			body: { "legendasAntes[]": ["Foto antes"] },
 		}, res);
 		assert.equal(res.statusCode, 400);
+	});
+
+	await t.test("requires a non-empty caption for every image", async () => {
+		const { controller, res } = criarContexto({ evolucao });
+		await controller.adicionarFotos({
+			params: { id: "12" },
+			files: {
+				antes: [
+					{ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) },
+					{ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) },
+				],
+			},
+			body: { "legendasAntes[]": ["Primeira legenda"] },
+		}, res);
+		assert.equal(res.statusCode, 400);
+		assert.equal(res.body.msg, "Informe uma legenda de até 255 caracteres para cada foto.");
 	});
 
 	await t.test("valid before and after images", async () => {
@@ -337,10 +354,18 @@ test("adicionarFotos validates the evolution and image signatures before saving"
 				antes: [{ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) }],
 				depois: [{ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) }],
 			},
+			body: {
+				"legendasAntes[]": ["Redução de edema"],
+				"legendasDepois[]": ["Resultado após procedimento"],
+			},
 		}, res);
 		assert.equal(res.statusCode, 201);
 		assert.deepEqual(res.body.fotos.map((foto) => foto.foto_tipo), ["ANTES", "DEPOIS"]);
 		assert.deepEqual(res.body.fotos.map((foto) => foto.prog_id), [12, 12]);
+		assert.deepEqual(res.body.fotos.map((foto) => foto.legenda), [
+			"Redução de edema",
+			"Resultado após procedimento",
+		]);
 	});
 });
 
@@ -374,6 +399,10 @@ test("adicionarFotos removes already-written files if storage fails partway thro
 			files: {
 				antes: [{ buffer: Buffer.from([1]) }],
 				depois: [{ buffer: Buffer.from([2]) }],
+			},
+			body: {
+				"legendasAntes[]": ["Foto antes"],
+				"legendasDepois[]": ["Foto depois"],
 			},
 		}, res);
 	} finally {
