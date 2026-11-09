@@ -161,6 +161,11 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/relatorios/pacientes",
 					icon: Users,
 				},
+				{
+					name: "Avaliações",
+					href: "/adm/relatorios/avaliacoes",
+					icon: ClipboardCheck,
+				},
 			],
 		},
 		{
