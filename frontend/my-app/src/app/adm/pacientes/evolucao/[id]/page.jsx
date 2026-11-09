@@ -43,7 +43,25 @@ function validarArquivosFoto(arquivos) {
 	return "";
 }
 
-function PrevisualizacaoFotos({ arquivos, aoRemover, desabilitado = false }) {
+function validarLegendasFoto(arquivos, legendas) {
+	if (legendas.length !== arquivos.length) {
+		return "Informe uma legenda para cada foto selecionada.";
+	}
+	if (legendas.some((legenda) =>
+		typeof legenda !== "string" || !legenda.trim() || legenda.trim().length > 255,
+	)) {
+		return "Preencha uma legenda de até 255 caracteres para cada foto.";
+	}
+	return "";
+}
+
+function PrevisualizacaoFotos({
+	arquivos,
+	legendas = [],
+	aoAlterarLegenda,
+	aoRemover,
+	desabilitado = false,
+}) {
 	const [miniaturas, setMiniaturas] = useState([]);
 
 	useEffect(() => {
@@ -79,6 +97,17 @@ function PrevisualizacaoFotos({ arquivos, aoRemover, desabilitado = false }) {
 					<p className="truncate px-2 py-1.5 text-[11px] text-[#514743]" title={arquivo.name}>
 						{arquivo.name}
 					</p>
+					<input
+						type="text"
+						required
+						maxLength={255}
+						disabled={desabilitado}
+						value={legendas[indice] ?? ""}
+						onChange={(event) => aoAlterarLegenda(indice, event.target.value)}
+						aria-label={`Legenda da foto ${arquivo.name}`}
+						placeholder="Legenda ou detalhe da foto..."
+						className="w-full border-t border-[#eadbd7] px-2 py-2 text-xs text-[#514743] outline-none focus:ring-2 focus:ring-inset focus:ring-[#b9827d]/30 disabled:bg-gray-100"
+					/>
 				</div>
 			))}
 		</div>
@@ -124,13 +153,13 @@ function FotoEvolucao({ foto, aoExcluir, aoAmpliar, excluindo }) {
 			{url ? (
 				<button
 					type="button"
-					onClick={() => aoAmpliar(url, foto.descricao || `Foto ${foto.foto_tipo.toLowerCase()}`)}
-					aria-label={`Ampliar foto: ${foto.descricao || foto.foto_tipo}`}
+					onClick={() => aoAmpliar(url, foto.legenda || foto.descricao || `Foto ${foto.foto_tipo.toLowerCase()}`)}
+					aria-label={`Ampliar foto: ${foto.legenda || foto.descricao || foto.foto_tipo}`}
 					className="block w-full cursor-zoom-in"
 				>
 					<img
 						src={url}
-						alt={foto.descricao || `Foto ${foto.foto_tipo.toLowerCase()}`}
+						alt={foto.legenda || foto.descricao || `Foto ${foto.foto_tipo.toLowerCase()}`}
 						className="h-48 w-full rounded-t-lg object-cover transition hover:opacity-90"
 					/>
 				</button>
@@ -139,6 +168,9 @@ function FotoEvolucao({ foto, aoExcluir, aoAmpliar, excluindo }) {
 					{erro ? "Não foi possível carregar a foto." : "Carregando foto..."}
 				</div>
 			)}
+			<p className="break-words px-2 pt-2 text-sm text-[#514743]">
+				{foto.legenda || "Legenda não informada"}
+			</p>
 			<div className="flex items-center justify-between gap-2 p-2">
 				<p className="truncate text-xs text-[#8b7b76]">{foto.descricao || "Foto clínica"}</p>
 				<button
@@ -171,6 +203,8 @@ export default function EvolucaoPacientePage({ params }) {
 	const [descricao, setDescricao] = useState("");
 	const [arquivosFotos, setArquivosFotos] = useState({});
 	const [fotosNovas, setFotosNovas] = useState({ antes: [], depois: [] });
+	const [legendasNovas, setLegendasNovas] = useState({ antes: [], depois: [] });
+	const [legendasFotos, setLegendasFotos] = useState({});
 	const [evolucaoPendenteFotosId, setEvolucaoPendenteFotosId] = useState(null);
 	const [enviandoFotosId, setEnviandoFotosId] = useState(null);
 	const [excluindoFotoId, setExcluindoFotoId] = useState(null);
@@ -212,6 +246,7 @@ export default function EvolucaoPacientePage({ params }) {
 		setProfissionalId("");
 		setDescricao("");
 		setFotosNovas({ antes: [], depois: [] });
+		setLegendasNovas({ antes: [], depois: [] });
 		setEvolucaoPendenteFotosId(null);
 		setErrosFotos({});
 	}
@@ -231,11 +266,20 @@ export default function EvolucaoPacientePage({ params }) {
 			toast.error("Corrija os arquivos de imagem inválidos antes de salvar.");
 			return;
 		}
+		if (!editandoId) {
+			const erroLegenda =
+				(fotosNovas.antes.length && validarLegendasFoto(fotosNovas.antes, legendasNovas.antes)) ||
+				(fotosNovas.depois.length && validarLegendasFoto(fotosNovas.depois, legendasNovas.depois));
+			if (erroLegenda) {
+				toast.error(erroLegenda);
+				return;
+			}
+		}
 		if (evolucaoPendenteFotosId) {
 			salvandoRef.current = true;
 			setSalvando(true);
 			try {
-				await enviarFotos(evolucaoPendenteFotosId, fotosNovas);
+				await enviarFotos(evolucaoPendenteFotosId, fotosNovas, legendasNovas);
 				toast.success("Fotos adicionadas à evolução com sucesso.");
 				limparFormulario();
 				await carregarDados();
@@ -280,7 +324,7 @@ export default function EvolucaoPacientePage({ params }) {
 				if (fotosNovas.antes.length || fotosNovas.depois.length) {
 					setEvolucaoPendenteFotosId(idCriado);
 					try {
-						await enviarFotos(idCriado, fotosNovas);
+						await enviarFotos(idCriado, fotosNovas, legendasNovas);
 						toast.success("Fotos adicionadas à evolução com sucesso.");
 						limparFormulario();
 					} catch (error) {
@@ -331,6 +375,13 @@ export default function EvolucaoPacientePage({ params }) {
 					[tipo]: [],
 				},
 			}));
+			setLegendasFotos((atuais) => ({
+				...atuais,
+				[idEvolucao]: {
+					...atuais[idEvolucao],
+					[tipo]: [],
+				},
+			}));
 			toast.error(erro);
 			input.value = "";
 			return;
@@ -341,6 +392,13 @@ export default function EvolucaoPacientePage({ params }) {
 			[idEvolucao]: {
 				...atuais[idEvolucao],
 				[tipo]: arquivos,
+			},
+		}));
+		setLegendasFotos((atuais) => ({
+			...atuais,
+			[idEvolucao]: {
+				...atuais[idEvolucao],
+				[tipo]: arquivos.map(() => ""),
 			},
 		}));
 		input.value = "";
@@ -356,6 +414,7 @@ export default function EvolucaoPacientePage({ params }) {
 			return;
 		}
 		setFotosNovas((atuais) => ({ ...atuais, [tipo]: arquivos }));
+		setLegendasNovas((atuais) => ({ ...atuais, [tipo]: arquivos.map(() => "") }));
 		input.value = "";
 	}
 
@@ -364,7 +423,18 @@ export default function EvolucaoPacientePage({ params }) {
 			...atuais,
 			[tipo]: atuais[tipo].filter((_, itemIndice) => itemIndice !== indice),
 		}));
+		setLegendasNovas((atuais) => ({
+			...atuais,
+			[tipo]: atuais[tipo].filter((_, itemIndice) => itemIndice !== indice),
+		}));
 		setErrosFotos((atuais) => ({ ...atuais, [`novo-${tipo}`]: "" }));
+	}
+
+	function alterarLegendaNova(tipo, indice, legenda) {
+		setLegendasNovas((atuais) => ({
+			...atuais,
+			[tipo]: atuais[tipo].map((atual, itemIndice) => itemIndice === indice ? legenda : atual),
+		}));
 	}
 
 	function removerFotoSelecionada(idEvolucao, tipo, indice) {
@@ -375,21 +445,52 @@ export default function EvolucaoPacientePage({ params }) {
 				[tipo]: (atuais[idEvolucao]?.[tipo] ?? []).filter((_, itemIndice) => itemIndice !== indice),
 			},
 		}));
+		setLegendasFotos((atuais) => ({
+			...atuais,
+			[idEvolucao]: {
+				...atuais[idEvolucao],
+				[tipo]: (atuais[idEvolucao]?.[tipo] ?? []).filter((_, itemIndice) => itemIndice !== indice),
+			},
+		}));
 		setErrosFotos((atuais) => ({ ...atuais, [`${idEvolucao}-${tipo}`]: "" }));
 	}
 
-	async function enviarFotos(idEvolucao, selecionadas) {
+	function alterarLegendaSelecionada(idEvolucao, tipo, indice, legenda) {
+		setLegendasFotos((atuais) => ({
+			...atuais,
+			[idEvolucao]: {
+				...atuais[idEvolucao],
+				[tipo]: (atuais[idEvolucao]?.[tipo] ?? []).map((atual, itemIndice) =>
+					itemIndice === indice ? legenda : atual,
+				),
+			},
+		}));
+	}
+
+	async function enviarFotos(idEvolucao, selecionadas, legendas = {}) {
 		const antes = selecionadas.antes ?? [];
 		const depois = selecionadas.depois ?? [];
+		const legendasAntes = legendas.antes ?? [];
+		const legendasDepois = legendas.depois ?? [];
 		if (!antes.length && !depois.length) {
 			throw new Error("Selecione ao menos uma foto de antes ou depois.");
 		}
 		const erroValidacao = validarArquivosFoto(antes) || validarArquivosFoto(depois);
 		if (erroValidacao) throw new Error(erroValidacao);
+		const erroLegenda =
+			(antes.length && validarLegendasFoto(antes, legendasAntes)) ||
+			(depois.length && validarLegendasFoto(depois, legendasDepois));
+		if (erroLegenda) throw new Error(erroLegenda);
 
 		const dados = new FormData();
-		antes.forEach((arquivo) => dados.append("antes", arquivo));
-		depois.forEach((arquivo) => dados.append("depois", arquivo));
+		antes.forEach((arquivo, indice) => {
+			dados.append("antes", arquivo);
+			dados.append("legendasAntes[]", legendasAntes[indice].trim());
+		});
+		depois.forEach((arquivo, indice) => {
+			dados.append("depois", arquivo);
+			dados.append("legendasDepois[]", legendasDepois[indice].trim());
+		});
 
 		const resposta = await apiClient.postFormData(`/evolucao/${idEvolucao}/fotos`, dados);
 		if (!resposta?.msg) throw new Error("A API não confirmou o envio das fotos.");
@@ -398,11 +499,24 @@ export default function EvolucaoPacientePage({ params }) {
 
 	async function adicionarFotos(evolucao) {
 		const selecionadas = arquivosFotos[evolucao.prog_id] ?? {};
+		const legendas = legendasFotos[evolucao.prog_id] ?? {};
+		const erroLegenda =
+			(selecionadas.antes?.length && validarLegendasFoto(selecionadas.antes, legendas.antes ?? [])) ||
+			(selecionadas.depois?.length && validarLegendasFoto(selecionadas.depois, legendas.depois ?? []));
+		if (erroLegenda) {
+			toast.error(erroLegenda);
+			return;
+		}
 		setEnviandoFotosId(evolucao.prog_id);
 		try {
-			const resposta = await enviarFotos(evolucao.prog_id, selecionadas);
+			const resposta = await enviarFotos(evolucao.prog_id, selecionadas, legendas);
 			toast.success(resposta.msg);
 			setArquivosFotos((atuais) => {
+				const proximo = { ...atuais };
+				delete proximo[evolucao.prog_id];
+				return proximo;
+			});
+			setLegendasFotos((atuais) => {
 				const proximo = { ...atuais };
 				delete proximo[evolucao.prog_id];
 				return proximo;
@@ -570,6 +684,10 @@ export default function EvolucaoPacientePage({ params }) {
 												)}
 												<PrevisualizacaoFotos
 													arquivos={fotosNovas[chave]}
+													legendas={legendasNovas[chave]}
+													aoAlterarLegenda={(indice, legenda) =>
+														alterarLegendaNova(chave, indice, legenda)
+													}
 													aoRemover={(indice) => removerFotoNova(chave, indice)}
 													desabilitado={salvando}
 												/>
@@ -753,6 +871,10 @@ export default function EvolucaoPacientePage({ params }) {
 															<>
 																<PrevisualizacaoFotos
 																	arquivos={arquivosSelecionados}
+																	legendas={legendasFotos[evolucao.prog_id]?.[chave] ?? []}
+																	aoAlterarLegenda={(indice, legenda) =>
+																		alterarLegendaSelecionada(evolucao.prog_id, chave, indice, legenda)
+																	}
 																	aoRemover={(indice) => removerFotoSelecionada(evolucao.prog_id, chave, indice)}
 																	desabilitado={enviandoFotosId === evolucao.prog_id}
 																/>
