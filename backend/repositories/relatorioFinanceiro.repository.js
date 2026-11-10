@@ -163,7 +163,7 @@ export default class RelatorioFinanceiroRepository {
 				ROUND(COALESCE(SUM(rf.valor), 0), 2) AS receitas
 			${this.#joins}
 			${consulta.where}
-			GROUP BY DATE_FORMAT(rf.data, '%Y-%m')
+			GROUP BY DATE_FORMAT(rf.data, '%Y-%m-01')
 			ORDER BY periodo ASC
 		`;
 
