@@ -73,3 +73,12 @@ test("UsuarioEntity.toMap converte linha de banco em entidade", () => {
 	assert.equal(entidade.usu_perfil, "SECRETARIA");
 });
 
+test("UsuarioEntity.toJSON não expõe senha nem hash", () => {
+	const usuario = new UsuarioEntity(8, "teste@clinica.com", "scrypt$v1$salt$hash", "ADM");
+
+	assert.deepEqual(JSON.parse(JSON.stringify(usuario)), {
+		usu_id: 8,
+		usu_email: "teste@clinica.com",
+		usu_perfil: "ADM",
+	});
+});

@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LockKeyhole, Mail, UserPlus, Stethoscope } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Mail, Stethoscope } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { apiClient } from "../../utils/apiClient";
-import Link from "next/link";
 
 export default function Home() {
 	const router = useRouter();
@@ -13,19 +12,6 @@ export default function Home() {
 	const [senha, setSenha] = useState("");
 	const [mostrarSenha, setMostrarSenha] = useState(false);
 	const [enviando, setEnviando] = useState(false);
-
-	useEffect(() => {
-		const emailCadastro = sessionStorage.getItem("cadastroEmail");
-		const senhaCadastro = sessionStorage.getItem("cadastroSenha");
-
-		sessionStorage.removeItem("cadastroEmail");
-		sessionStorage.removeItem("cadastroSenha");
-
-		if (emailCadastro !== null && senhaCadastro !== null) {
-			setEmail(emailCadastro);
-			setSenha(senhaCadastro);
-		}
-	}, []);
 
 	async function entrar(event) {
 		event.preventDefault();
@@ -140,16 +126,6 @@ export default function Home() {
 							{enviando ? "Entrando..." : "Entrar"}
 						</button>
 
-						<div className="flex items-center justify-center gap-2 text-sm text-[#8a7773]">
-							<span>Ainda não possui uma conta?</span>
-							<Link
-								href="/cadastro"
-								className="inline-flex items-center gap-1 font-semibold text-[#b05f58] transition hover:text-[#8b5f5b]"
-							>
-								<UserPlus size={16} />
-								Cadastrar usuário
-							</Link>
-						</div>
 					</form>
 				</section>
 			</main>

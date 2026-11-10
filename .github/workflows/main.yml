@@ -13,11 +13,11 @@ jobs:
 
     steps:
       - name: Sincronizando com o GitHub
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
 
       - name: Transferindo arquivos para a VM
-        uses: easingthemes/ssh-deploy@v5.1.0
+        uses: easingthemes/ssh-deploy@ece05a22752e524363164bfb2f69a5ba4f8ded0d
         env:
           SSH_PRIVATE_KEY: ${{ secrets.key }}
           ARGS: "-rlptzvc -i"
@@ -29,7 +29,7 @@ jobs:
 
           
       - name: Instalando e publicando aplicações
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17
         with:
           host: ${{ secrets.host }}
           username: ubuntu

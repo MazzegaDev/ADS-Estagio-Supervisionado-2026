@@ -29,7 +29,7 @@ const conexao = mysql.createPool({
 });
 
 conexao.on("error", (error) => {
-	console.error("[DB POOL ERRO] Erro inesperado no pool de conexões MySQL:", error);
+	console.error(`[DB POOL ERRO] Erro inesperado no pool de conexões MySQL: ${error?.code || error?.name || "Error"}`);
 });
 
 const transacaoAtual = new AsyncLocalStorage();
@@ -49,7 +49,7 @@ export default class Database {
 		return new Promise((resolve, reject) => {
 			conexao.end((error) => {
 				if (error) {
-					console.error("[DB POOL] Erro ao fechar o pool de conexões:", error);
+					console.error(`[DB POOL] Erro ao fechar o pool de conexões: ${error?.code || error?.name || "Error"}`);
 					reject(error);
 				} else {
 					console.log("[DB POOL] Conexões do pool encerradas.");
@@ -72,7 +72,7 @@ export default class Database {
 		const conexaoTransacao = await new Promise((resolve, reject) => {
 			conexao.getConnection((error, connection) => {
 				if (error) {
-					console.error("[DB TRANSACTION ERRO] Falha ao obter conexão para transação:", error.message);
+					console.error(`[DB TRANSACTION ERRO] Falha ao obter conexão para transação: ${error?.code || error?.name || "Error"}`);
 					reject(error);
 				} else {
 					resolve(connection);
@@ -92,12 +92,12 @@ export default class Database {
 					console.log(`[DB TRANSACTION] Commit realizado com sucesso (${duracao}ms).`);
 					return resultado;
 				} catch (error) {
-					console.error(`[DB TRANSACTION] Erro na transação (${error.message}). Realizando rollback...`);
+					console.error(`[DB TRANSACTION] Erro na transação (${error?.code || error?.name || "Error"}). Realizando rollback...`);
 					try {
 						await this.#executarAcaoTransacao(conexaoTransacao, "rollback");
 						console.log("[DB TRANSACTION] Rollback concluído com sucesso.");
 					} catch (erroRollback) {
-						console.error("[DB TRANSACTION ERRO] Falha crítica durante o rollback:", erroRollback);
+						console.error(`[DB TRANSACTION ERRO] Falha crítica durante o rollback: ${erroRollback?.code || erroRollback?.name || "Error"}`);
 						throw new AggregateError(
 							[error, erroRollback],
 							"A operação falhou e não foi possível reverter a transação.",
@@ -120,10 +120,13 @@ export default class Database {
 				const duracao = Date.now() - inicio;
 
 				if (error) {
-					console.error(
-						`[DB SQL ERRO] (${duracao}ms) Código: ${error.code} | Msg: ${error.message}\n  SQL: ${sql.trim().replace(/\s+/g, " ")}\n  Valores: ${JSON.stringify(valores)}`,
-					);
-					reject(error);
+					console.error(`[DB SQL ERRO] (${duracao}ms) Código: ${error?.code || error?.name || "Error"}`);
+					const erroSeguro = new Error("Falha ao executar operação no banco de dados.");
+					erroSeguro.name = error?.name || "DatabaseError";
+					if (error?.code) erroSeguro.code = error.code;
+					if (error?.status) erroSeguro.status = error.status;
+					if (error?.statusCode) erroSeguro.statusCode = error.statusCode;
+					reject(erroSeguro);
 				} else {
 					const sqlLimpo = sql.trim().replace(/\s+/g, " ");
 					const resumoSql = sqlLimpo.length > 120 ? `${sqlLimpo.slice(0, 120)}...` : sqlLimpo;
@@ -139,7 +142,7 @@ export default class Database {
 		return new Promise((resolve, reject) => {
 			conexaoTransacao[acao]((error) => {
 				if (error) {
-					console.error(`[DB TRANSACTION ERRO] Falha na ação '${acao}':`, error.message);
+					console.error(`[DB TRANSACTION ERRO] Falha na ação '${acao}': ${error?.code || error?.name || "Error"}`);
 					reject(error);
 				} else {
 					resolve();

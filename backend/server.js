@@ -16,12 +16,12 @@ const server = app.listen(port, () => {
 // Captura de rejeições de Promises e exceções não tratadas
 process.on("unhandledRejection", (motivo, promessa) => {
 	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
-	console.error(`[${ts}] [PROCESSO ERRO] Rejeição de Promise não tratada:`, motivo);
+	console.error(`[${ts}] [PROCESSO ERRO] Rejeição de Promise não tratada: ${motivo?.name || typeof motivo}`);
 });
 
 process.on("uncaughtException", (erro) => {
 	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
-	console.error(`[${ts}] [PROCESSO CRÍTICO] Exceção não capturada:`, erro);
+	console.error(`[${ts}] [PROCESSO CRÍTICO] Exceção não capturada: ${erro?.name || "Error"}`);
 });
 
 const finalizar = async (sinal) => {
@@ -33,7 +33,7 @@ const finalizar = async (sinal) => {
 			console.log(`[${ts}] [ENCERRAMENTO] Pool de conexões finalizado com sucesso.`);
 			process.exit(0);
 		} catch (error) {
-			console.error(`[${ts}] [ENCERRAMENTO ERRO] Erro ao fechar pool de conexões:`, error);
+			console.error(`[${ts}] [ENCERRAMENTO ERRO] Erro ao fechar pool de conexões: ${error?.code || error?.name || "Error"}`);
 			process.exit(1);
 		}
 	});
@@ -47,4 +47,3 @@ const finalizar = async (sinal) => {
 
 process.on("SIGTERM", () => finalizar("SIGTERM"));
 process.on("SIGINT", () => finalizar("SIGINT"));
-

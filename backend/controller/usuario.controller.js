@@ -191,16 +191,21 @@ export default class UsuarioController {
 	async atualizar(req, res) {
 		try {
 			const body = req.body;
+			const senhaValida = body.usu_senha === undefined
+				|| body.usu_senha === null
+				|| typeof body.usu_senha === "string";
+			const emailValido = typeof body.usu_email === "string" && body.usu_email.includes("@");
+			const perfilValido = typeof body.usu_perfil === "string" && body.usu_perfil.length > 0;
+			if (!body.usu_id || !emailValido || !perfilValido || !senhaValida) {
+				return res.status(400).json({ msg: "Dados inválidos para atualização." });
+			}
+
 			const entidade = new UsuarioEntity(
 				body.usu_id,
 				body.usu_email,
-				body.usu_senha,
+				body.usu_senha || "",
 				body.usu_perfil,
 			);
-
-			if (!entidade.validar() || !body.usu_id) {
-				return res.status(400).json({ msg: "Dados inválidos para atualização." });
-			}
 
 			//Pegamos o ID do registro que queremos alterar
 			const usuarioEncontrado = await this.#repo.obter(body.usu_id);

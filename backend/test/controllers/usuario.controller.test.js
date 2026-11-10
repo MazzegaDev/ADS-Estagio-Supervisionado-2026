@@ -235,6 +235,23 @@ test("atualizar usuário com dados válidos retorna 200", async () => {
 	assert.equal(chamadas.atualizar.length, 1);
 });
 
+test("atualizar usuário sem senha mantém a senha atual", async () => {
+	const { controller, res, chamadas } = criarContexto();
+	const req = {
+		body: {
+			usu_id: 1,
+			usu_email: "admin@sage.com",
+			usu_perfil: "ADM",
+		},
+		usuarioLogado: { usu_id: 1 },
+	};
+
+	await controller.atualizar(req, res);
+
+	assert.equal(res.statusCode, 200);
+	assert.equal(chamadas.atualizar[0].usu_senha, "");
+});
+
 test("atualizar usuário com id ausente ou dados inválidos retorna 400", async () => {
 	const { controller, res } = criarContexto();
 	const req = {
@@ -308,4 +325,3 @@ test("deletar usuário retorna 409 quando vinculado a profissional", async () =>
 	assert.equal(res.statusCode, 409);
 	assert.match(res.corpo?.msg, /vinculado a um profissional/i);
 });
-

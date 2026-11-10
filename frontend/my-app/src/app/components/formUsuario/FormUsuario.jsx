@@ -19,7 +19,7 @@ export default function FormUsuario({ usuario }) {
 	useEffect(() => {
 		if (usuario) {
 			emailRef.current.value = usuario.usu_email;
-			senhaRef.current.value = usuario.usu_senha; // Em produção, senhas não devem ser retornadas assim
+			senhaRef.current.value = "";
 			perfilRef.current.value = usuario.usu_perfil;
 			setAlterar(true);
 		}
@@ -33,8 +33,8 @@ export default function FormUsuario({ usuario }) {
 		};
 	}
 
-	function validarDados({ usu_email, usu_senha, usu_perfil }) {
-		if (!usu_email.includes("@") || !usu_senha || !usu_perfil) {
+	function validarDados({ usu_email, usu_senha, usu_perfil }, exigirSenha = true) {
+		if (!usu_email.includes("@") || (exigirSenha && !usu_senha) || !usu_perfil) {
 			toast.error("Preencha todos os campos corretamente");
 			return false;
 		}
@@ -60,7 +60,7 @@ export default function FormUsuario({ usuario }) {
 	async function alterarUsuario(event) {
 		event.preventDefault();
 		const usuarioObj = { usu_id: usuario.usu_id, ...obterDados() };
-		if (!validarDados(usuarioObj)) return;
+		if (!validarDados(usuarioObj, false)) return;
 
 		try {
 			const response = await apiClient.put("/usuario", usuarioObj);
@@ -134,7 +134,8 @@ export default function FormUsuario({ usuario }) {
 									id="senha"
 									type="password"
 									ref={senhaRef}
-									placeholder="Digite a senha"
+									autoComplete="new-password"
+									placeholder={alterar ? "Em branco mantém a senha atual" : "Digite a senha"}
 									className="w-full rounded-lg border border-[#eadbd7] bg-[#f3e1de] px-4 py-3 text-sm text-[#514743] shadow-sm outline-none transition focus:border-[#b9827d]"
 								/>
 							</div>

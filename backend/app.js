@@ -75,16 +75,16 @@ app.get("/health", (req, res, next) => {
 // Tratamento de rotas inexistentes (404)
 app.use((req, res) => {
 	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
-	console.warn(`[${ts}] [HTTP 404 NOT FOUND] Rota não encontrada: ${req.method} ${req.originalUrl || req.url}`);
-	res.status(404).json({ msg: `Rota ${req.method} ${req.originalUrl || req.url} não encontrada no servidor.` });
+	console.warn(`[${ts}] [HTTP 404 NOT FOUND] Requisição não encontrada (${req.method})`);
+	res.status(404).json({ msg: "Rota não encontrada no servidor." });
 });
 
 // Middleware de tratamento global de exceções não capturadas
 app.use((err, req, res, next) => {
 	const ts = new Date().toLocaleString("pt-BR", { hour12: false });
-	console.error(`[${ts}] [HTTP 500 CRÍTICO] Erro não tratado em ${req.method} ${req.originalUrl || req.url}:`, err);
+	console.error(`[${ts}] [HTTP 500 CRÍTICO] Erro não tratado (${req.method}): ${err?.name || "Error"}`);
 	res.status(err.status || 500).json({
-		msg: err.message || "Erro interno no servidor",
+		msg: "Erro interno no servidor",
 	});
 });
 

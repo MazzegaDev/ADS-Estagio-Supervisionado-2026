@@ -1,18 +1,21 @@
 import AppError from "../exceptions/appError.js";
 import UsuarioRepository from "../repositories/usuario.repository.js";
 import AuthMiddleware from "../middleware/auth.middleware.js";
-import UsuarioEntity from "../entities/usuario.entity.js";
-import ProfissionalRepository from "../repositories/profissional.repository.js";
-import ProfissionalEntity from "../entities/profissional.entity.js";
 
 export default class AuthController {
 	#userRepo;
 	#middleware;
-	#proRepo;
-	constructor() {
-		this.#proRepo = new ProfissionalRepository();
-		this.#userRepo = new UsuarioRepository();
-		this.#middleware = new AuthMiddleware();
+	constructor(userRepo = new UsuarioRepository(), middleware = new AuthMiddleware()) {
+		this.#userRepo = userRepo;
+		this.#middleware = middleware;
+	}
+
+	#opcoesCookie() {
+		return {
+			httpOnly: true,
+			secure: process.env.NODE_ENV === "production",
+			sameSite: "lax",
+		};
 	}
 
 	async usuarioLogado(req, res) {
@@ -44,7 +47,6 @@ export default class AuthController {
 
 			//Pegar id pelo validado e procurar o completo
 			const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
-			console.log(usuarioCompleto);
 
 			if (!usuarioCompleto) {
 				const usuarioToken = this.#middleware.gerarToken(
@@ -54,9 +56,7 @@ export default class AuthController {
 					"Usuario",
 				);
 
-				res.cookie(`token`, usuarioToken, {
-					httpOnly: true,
-				});
+				res.cookie("token", usuarioToken, this.#opcoesCookie());
 
 				return res.status(200).json(usuarioToken);
 			}
@@ -69,9 +69,7 @@ export default class AuthController {
 				usuarioCompleto.pro_id,
 			);
 
-			res.cookie(`token`, usuarioToken, {
-				httpOnly: true,
-			});
+			res.cookie("token", usuarioToken, this.#opcoesCookie());
 
 			return res.status(200).json(usuarioToken);
 		} catch (error) {
@@ -87,59 +85,9 @@ export default class AuthController {
 		}
 	}
 
-	async cadastrar(req, res) {
-		try {
-			//Em prod removor os dados do proficionalm
-			const { email, senha, nome, cpf, telefone, especialidade } = req.body;
-			if (!email || !email.includes("@") || !senha) {
-				throw new AppError("Informe um e-mail e uma senha válidos", 400);
-			}
-
-			const existente = await this.#userRepo.obterPorEmail(email.trim());
-			if (existente) {
-				throw new AppError("Este usuário já está cadastrado", 409);
-			}
-
-			const usuario = new UsuarioEntity(0, email.trim(), senha, "ADM");
-			if (!usuario.validar()) {
-				throw new AppError("Dados inválidos para cadastro", 400);
-			}
-
-			//Função para criar usuario e profissional DEVE SER EXCLUIDA EM PROD
-
-			const usuarioId = await this.#userRepo.gravar(usuario);
-
-			const profissionalEntity = new ProfissionalEntity(
-				0,
-				nome,
-				cpf,
-				telefone,
-				especialidade,
-				usuarioId,
-			);
-
-			if (!profissionalEntity.validar()) {
-				return res.status(400).json({ msg: "Dados do profissional invalido" });
-			}
-
-			await this.#proRepo.gravar(profissionalEntity);
-
-			return res.status(201).json({
-				msg: "Usuário cadastrado com sucesso",
-			});
-		} catch (error) {
-			console.log(error);
-			return res.status(error.statusCode || 500).json({
-				msg: error.message || "Não foi possível cadastrar o usuário",
-			});
-		}
-	}
-
 	async logout(req, res) {
 		try {
-			res.clearCookie("token", {
-				httpOnly: true,
-			});
+			res.clearCookie("token", this.#opcoesCookie());
 			return res.status(200).json({ msg: "Sessão encerrada com sucesso." });
 		} catch (error) {
 			console.log("Erro ao efetuar logout:", error);
