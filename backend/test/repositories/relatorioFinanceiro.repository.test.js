@@ -85,6 +85,24 @@ test("indicadores não estimam despesas, quitação ou pendências ausentes do m
 	assert.equal(indicadores.pendentes, null);
 });
 
+test("opções do relatório incluem atendimentos identificados por data e paciente", async () => {
+	const consultas = [];
+	const repository = new RelatorioFinanceiroRepository({
+		async ExecutaComando(sql) {
+			consultas.push(sql);
+			if (sql.includes("AS paciente")) {
+				return [{ id: 8, data: "2026-11-10", paciente: "Ana" }];
+			}
+			return [];
+		},
+	});
+
+	const opcoes = await repository.obterOpcoesFiltros();
+
+	assert.ok(consultas.some((sql) => sql.includes("SELECT DISTINCT a.id, a.data, p.nome AS paciente")));
+	assert.deepEqual(opcoes.atendimentos, [{ id: 8, data: "2026-11-10", paciente: "Ana" }]);
+});
+
 test("gráfico completa meses sem movimentações com zero", async () => {
 	let consultaExecutada;
 	const repository = new RelatorioFinanceiroRepository({

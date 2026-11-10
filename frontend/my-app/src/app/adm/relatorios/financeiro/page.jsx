@@ -73,7 +73,7 @@ function gerarQuery(filtros, pagina = 1, ordenacao = { ordenarPor: "data", ordem
 
 export default function RelatorioFinanceiroPage() {
 	const [resultado, setResultado] = useState(vazio);
-	const [opcoes, setOpcoes] = useState({ formasPagamento: [], pacientes: [], tratamentos: [], servicos: [] });
+	const [opcoes, setOpcoes] = useState({ formasPagamento: [], pacientes: [], tratamentos: [], servicos: [], atendimentos: [] });
 	const [filtros, setFiltros] = useState(filtrosVazios);
 	const [filtrosAtivos, setFiltrosAtivos] = useState(filtrosVazios);
 	const [ordenacao, setOrdenacao] = useState({ ordenarPor: "data", ordem: "desc" });
@@ -253,6 +253,12 @@ export default function RelatorioFinanceiroPage() {
 		return listas[tipo]?.find((item) => String(item.id) === String(id))?.nome || id;
 	}
 
+	function obterNomeAtendimento(id) {
+		const atendimento = opcoes.atendimentos.find((item) => String(item.id) === String(id));
+		if (!atendimento) return id;
+		return `#${atendimento.id} · ${formatarData(atendimento.data)} · ${atendimento.paciente || "Paciente não informado"}`;
+	}
+
 	const camposAtivos = [
 		["Período", filtrosAtivos.dataInicio || filtrosAtivos.dataFim
 			? `${formatarData(filtrosAtivos.dataInicio)} a ${formatarData(filtrosAtivos.dataFim)}`
@@ -261,7 +267,7 @@ export default function RelatorioFinanceiroPage() {
 		["Paciente", filtrosAtivos.idPaciente ? obterNomeOpcao("paciente", filtrosAtivos.idPaciente) : ""],
 		["Tratamento", filtrosAtivos.idTratamento ? obterNomeOpcao("tratamento", filtrosAtivos.idTratamento) : ""],
 		["Serviço", filtrosAtivos.idServico ? obterNomeOpcao("servico", filtrosAtivos.idServico) : ""],
-		["Atendimento", filtrosAtivos.idAtendimento],
+		["Atendimento", filtrosAtivos.idAtendimento ? obterNomeAtendimento(filtrosAtivos.idAtendimento) : ""],
 	].filter(([, valor]) => valor);
 
 	return (
@@ -373,8 +379,15 @@ export default function RelatorioFinanceiroPage() {
 						</select>
 					</label>
 					<label className="text-xs font-medium text-[#71645f]">
-						Atendimento (ID)
-						<input type="number" min="1" value={filtros.idAtendimento} onChange={(event) => setFiltros({ ...filtros, idAtendimento: event.target.value })} placeholder="Todos" className="mt-1 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm" />
+						Atendimento
+						<select value={filtros.idAtendimento} onChange={(event) => setFiltros({ ...filtros, idAtendimento: event.target.value })} className="mt-1 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2 text-sm">
+							<option value="">Todos</option>
+							{opcoes.atendimentos.map((item) => (
+								<option key={item.id} value={item.id}>
+									#{item.id} · {formatarData(item.data)} · {item.paciente || "Paciente não informado"}
+								</option>
+							))}
+						</select>
 					</label>
 					<label className="text-xs font-medium text-[#71645f]">
 						Comparar com
@@ -395,10 +408,6 @@ export default function RelatorioFinanceiroPage() {
 						: <span className="text-xs text-[#8b7b76]">Todo o período e todas as opções</span>}
 				</div>
 			</section>
-
-			<div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-				O banco registra valor, data, forma de pagamento e atendimento. Não registra despesas, vencimentos nem confirmação de quitação; os valores abaixo são receitas cadastradas, não saldo, lucro ou pendências.
-			</div>
 
 			<section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
 				{[
