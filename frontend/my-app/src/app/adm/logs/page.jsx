@@ -1,7 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
 	Activity,
 	ChevronLeft,
@@ -15,7 +14,7 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import appContexto from "../../context/appContext";
+import AdminOnly from "../../components/auth/AdminOnly";
 import { apiClient } from "../../../../utils/apiClient";
 
 const filtrosVazios = {
@@ -69,11 +68,7 @@ function CartaoIndicador({ titulo, valor, detalhe, icone: Icone, cor }) {
 	);
 }
 
-export default function LogsPage() {
-	const { user } = useContext(appContexto);
-	const router = useRouter();
-	const perfilUsuario = user?.usu_perfil || user?.usu_id?.usu_perfil;
-	const usuarioAdmin = perfilUsuario?.toUpperCase() === "ADM";
+function LogsPageContent() {
 	const [filtros, setFiltros] = useState(filtrosVazios);
 	const [filtrosAtivos, setFiltrosAtivos] = useState(filtrosVazios);
 	const [opcoes, setOpcoes] = useState({ usuarios: [], acoes: [], modulos: [] });
@@ -118,13 +113,9 @@ export default function LogsPage() {
 	}
 
 	useEffect(() => {
-		if (!usuarioAdmin) {
-			router.replace("/");
-			return;
-		}
 		carregarOpcoes();
 		carregarLogs(filtrosVazios, 1, "desc");
-	}, [usuarioAdmin]);
+	}, []);
 
 	async function abrirDetalhes(id) {
 		setCarregandoDetalhe(true);
@@ -181,14 +172,6 @@ export default function LogsPage() {
 		const novaOrdem = ordem === "desc" ? "asc" : "desc";
 		setOrdem(novaOrdem);
 		carregarLogs(filtrosAtivos, 1, novaOrdem);
-	}
-
-	if (!usuarioAdmin) {
-		return (
-			<div className="rounded-2xl border border-[#eadbd7] bg-white p-8 text-center text-sm text-[#71645f]">
-				Verificando permissões de acesso...
-			</div>
-		);
 	}
 
 	const cards = [
@@ -460,5 +443,13 @@ export default function LogsPage() {
 				</div>
 			)}
 		</div>
+	);
+}
+
+export default function LogsPage() {
+	return (
+		<AdminOnly>
+			<LogsPageContent />
+		</AdminOnly>
 	);
 }

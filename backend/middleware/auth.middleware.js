@@ -3,8 +3,8 @@ import UsuarioRepository from "../repositories/usuario.repository.js";
 
 export default class AuthMiddleware {
 	#userRepo;
-	constructor() {
-		this.#userRepo = new UsuarioRepository();
+	constructor(userRepo = new UsuarioRepository()) {
+		this.#userRepo = userRepo;
 	}
 
 	gerarToken(id, email, perfil, nomeProfissional, idProfissional) {

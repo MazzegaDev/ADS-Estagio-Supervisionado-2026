@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState, useContext } from "react";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
-import appContexto, { ContextProvider } from "../context/appContext";
+import appContexto, { ContextProvider, ehAdministrador } from "../context/appContext";
 import StatusConexaoHeader from "../components/statusConexao/StatusConexaoHeader";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
@@ -35,8 +35,7 @@ function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user, logout } = useContext(appContexto);
 	const pathname = usePathname();
-	const perfilUsuario = user?.usu_perfil || user?.usu_id?.usu_perfil;
-	const usuarioAdmin = perfilUsuario?.toUpperCase() === "ADM";
+	const usuarioAdmin = ehAdministrador(user);
 
 	function isActive(href) {
 		if (!pathname) return false;
@@ -184,6 +183,7 @@ function AdminLayoutContent({ children }) {
 					name: "Saúde e Conexão",
 					href: "/adm/diagnostico",
 					icon: Activity,
+					adminOnly: true,
 				},
 			],
 		},

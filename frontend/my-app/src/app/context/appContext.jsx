@@ -5,6 +5,11 @@ import { createContext, useEffect, useState } from "react";
 
 const appContexto = createContext();
 
+export function ehAdministrador(user) {
+	const perfil = user?.usu_perfil || user?.usu_id?.usu_perfil;
+	return typeof perfil === "string" && perfil.trim().toUpperCase() === "ADM";
+}
+
 export const ContextProvider = ({ children }) => {
 	const [user, setUser] = useState(null);
 	const [loading, setLoading] = useState(true);
