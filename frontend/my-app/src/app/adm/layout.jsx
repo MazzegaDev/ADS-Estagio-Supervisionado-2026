@@ -28,12 +28,15 @@ import {
 	BarChart3,
 	LogOut,
 	ClipboardCheck,
+	ScrollText,
 } from "lucide-react";
 
 function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user, logout } = useContext(appContexto);
 	const pathname = usePathname();
+	const perfilUsuario = user?.usu_perfil || user?.usu_id?.usu_perfil;
+	const usuarioAdmin = perfilUsuario?.toUpperCase() === "ADM";
 
 	function isActive(href) {
 		if (!pathname) return false;
@@ -172,6 +175,12 @@ function AdminLayoutContent({ children }) {
 			name: "Sistema",
 			items: [
 				{
+					name: "Logs do Sistema",
+					href: "/adm/logs",
+					icon: ScrollText,
+					adminOnly: true,
+				},
+				{
 					name: "Saúde e Conexão",
 					href: "/adm/diagnostico",
 					icon: Activity,
@@ -287,6 +296,7 @@ function AdminLayoutContent({ children }) {
 								</h2>
 								<div className="space-y-1">
 									{group.items.map((item) => {
+										if (item.adminOnly && !usuarioAdmin) return null;
 										const Icon = item.icon;
 										const itemAtivo = isActive(item.href);
 

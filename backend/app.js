@@ -22,6 +22,7 @@ import relatorioFinanceiroRouter from "./routes/relatorioFinanceiro.route.js";
 import relatorioInsumoRouter from "./routes/relatorioInsumo.route.js";
 import relatorioPacienteRouter from "./routes/relatorioPaciente.route.js";
 import relatorioAvaliacaoRouter from "./routes/relatorioAvaliacao.route.js";
+import logRouter from "./routes/log.route.js";
 
 import avaliacaoRouter from "./routes/avaliacao.route.js";
 import diagnosticoRouter from "./routes/diagnostico.route.js";
@@ -61,6 +62,7 @@ app.use("/relatorios", relatorioFinanceiroRouter);
 app.use("/relatorios", relatorioInsumoRouter);
 app.use("/relatorios", relatorioPacienteRouter);
 app.use("/relatorios", relatorioAvaliacaoRouter);
+app.use("/logs", logRouter);
 app.use("/atendimento", atendimentoRouter);
 app.use("/auth", authRouter);
 app.use("/diagnostico", diagnosticoRouter);
