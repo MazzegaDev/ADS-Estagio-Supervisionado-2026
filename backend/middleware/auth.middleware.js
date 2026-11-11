@@ -23,7 +23,11 @@ export default class AuthMiddleware {
 		return JWT;
 	}
 
-	validarToken = async (req, res, next) => {
+	validarToken = (req, res, next) => this.#validarToken(req, res, next, false);
+
+	validarAdmin = (req, res, next) => this.#validarToken(req, res, next, true);
+
+	async #validarToken(req, res, next, apenasAdministrador) {
 		if (!req.cookies.token) {
 			return res.status(401).json({ msg: "Token não encontrado" });
 		}
@@ -39,27 +43,29 @@ export default class AuthMiddleware {
 					return res.status(404).json({ msg: "Usuario não encontrado" });
 				}
 
-				if (usuarioSemProfissional.usu_perfil.toUpperCase() != "ADM") {
+				if (
+					apenasAdministrador &&
+					usuarioSemProfissional.usu_perfil?.toUpperCase() !== "ADM"
+				) {
 					return res.status(403).json({ msg: "Usuario sem permissão" });
 				}
 
 				req.usuarioLogado = usuarioSemProfissional;
-				console.log("id usuario atual " + req.usuarioLogado.usu_id);
-				console.log("Usuario sem profissional");
 				return next();
 			}
 
-			if (usuario.usu_id.usu_perfil.toUpperCase() != "ADM") {
+			if (
+				apenasAdministrador &&
+				usuario.usu_id?.usu_perfil?.toUpperCase() !== "ADM"
+			) {
 				return res.status(403).json({ msg: "Usuario sem permissão" });
 			}
 
 			req.usuarioLogado = usuario;
-			console.log("id usuario atual " + req.usuarioLogado.usu_id.usu_id);
-			console.log("Profisional autal " + req.usuarioLogado.pro_nome);
 			return next();
 		} catch (error) {
 			console.log(error);
 			return res.status(401).json({ msg: "Token invalido" });
 		}
-	};
+	}
 }

@@ -21,7 +21,7 @@ function criarResposta() {
 	};
 }
 
-test("usuário ADM autenticado pelo perfil do banco recebe autorização", async () => {
+test("usuário ADM autenticado pelo perfil do banco recebe autorização administrativa", async () => {
 	const auth = new AuthMiddleware({
 		async obterComRelacionamento() {
 			return { usu_id: { usu_id: 7, usu_perfil: "ADM" } };
@@ -32,7 +32,7 @@ test("usuário ADM autenticado pelo perfil do banco recebe autorização", async
 	const res = criarResposta();
 	let chamouProximo = false;
 
-	await auth.validarToken(req, res, () => {
+	await auth.validarAdmin(req, res, () => {
 		chamouProximo = true;
 	});
 
@@ -41,7 +41,7 @@ test("usuário ADM autenticado pelo perfil do banco recebe autorização", async
 	assert.equal(res.statusCode, null);
 });
 
-test("usuário não ADM recebe 403 mesmo com perfil ADM adulterado no JWT", async () => {
+test("usuário não ADM recebe acesso geral mesmo com perfil ADM adulterado no JWT", async () => {
 	const auth = new AuthMiddleware({
 		async obterComRelacionamento() {
 			return { usu_id: { usu_id: 8, usu_perfil: "PROFISSIONAL" } };
@@ -56,8 +56,9 @@ test("usuário não ADM recebe 403 mesmo com perfil ADM adulterado no JWT", asyn
 		chamouProximo = true;
 	});
 
-	assert.equal(chamouProximo, false);
-	assert.equal(res.statusCode, 403);
+	assert.equal(chamouProximo, true);
+	assert.equal(req.usuarioLogado.usu_id.usu_perfil, "PROFISSIONAL");
+	assert.equal(res.statusCode, null);
 });
 
 test("requisição sem token recebe 401", async () => {
@@ -75,7 +76,28 @@ test("requisição sem token recebe 401", async () => {
 	assert.equal(res.statusCode, 401);
 });
 
-test("usuário não ADM sem profissional também recebe 403", async () => {
+test("usuário não ADM sem profissional recebe acesso geral", async () => {
+	const auth = new AuthMiddleware({
+		async obterComRelacionamento() {
+			return null;
+		},
+		async obter() {
+			return { usu_id: 9, usu_perfil: "SECRETARIA" };
+		},
+	});
+	const token = auth.gerarToken(9, "secretaria@example.com", "ADM");
+	const res = criarResposta();
+	let chamouProximo = false;
+
+	await auth.validarToken({ cookies: { token } }, res, () => {
+		chamouProximo = true;
+	});
+
+	assert.equal(chamouProximo, true);
+	assert.equal(res.statusCode, null);
+});
+
+test("usuário não ADM sem profissional não recebe acesso administrativo", async () => {
 	const auth = new AuthMiddleware({
 		async obterComRelacionamento() {
 			return null;
@@ -87,11 +109,48 @@ test("usuário não ADM sem profissional também recebe 403", async () => {
 	const token = auth.gerarToken(9, "secretaria@example.com", "ADM");
 	const res = criarResposta();
 
-	await auth.validarToken({ cookies: { token } }, res, () => {
-		assert.fail("Usuário não ADM não deve prosseguir.");
+	await auth.validarAdmin({ cookies: { token } }, res, () => {
+		assert.fail("Usuário não ADM não deve prosseguir para rotas administrativas.");
 	});
 
 	assert.equal(res.statusCode, 403);
+});
+
+test("usuário não ADM não recebe acesso administrativo mesmo com perfil ADM adulterado no JWT", async () => {
+	const auth = new AuthMiddleware({
+		async obterComRelacionamento() {
+			return { usu_id: { usu_id: 8, usu_perfil: "PROFISSIONAL" } };
+		},
+	});
+	const token = auth.gerarToken(8, "profissional@example.com", "ADM");
+	const res = criarResposta();
+
+	await auth.validarAdmin({ cookies: { token } }, res, () => {
+		assert.fail("Usuário não ADM não deve prosseguir para rotas administrativas.");
+	});
+
+	assert.equal(res.statusCode, 403);
+});
+
+test("usuário ADM sem profissional recebe acesso administrativo", async () => {
+	const auth = new AuthMiddleware({
+		async obterComRelacionamento() {
+			return null;
+		},
+		async obter() {
+			return { usu_id: 10, usu_perfil: "ADM" };
+		},
+	});
+	const token = auth.gerarToken(10, "admin@example.com", "PROFISSIONAL");
+	const res = criarResposta();
+	let chamouProximo = false;
+
+	await auth.validarAdmin({ cookies: { token } }, res, () => {
+		chamouProximo = true;
+	});
+
+	assert.equal(chamouProximo, true);
+	assert.equal(res.statusCode, null);
 });
 
 test.after(async () => {
