@@ -613,10 +613,6 @@ export default function RelatorioFinanceiroPage() {
 				</div>
 			</section>
 
-			<section className="rounded-xl border border-[#eadbd7] bg-[#fffaf9] px-4 py-3 text-xs leading-relaxed text-[#71645f]">
-				<p><strong>Limitações dos dados:</strong> não é possível calcular despesas, resultado financeiro, lucro, valores pendentes/atrasados ou confirmação de recebimento porque esses campos não existem no modelo atual.</p>
-				<p className="mt-1"><strong>Serviços:</strong> o filtro inclui receitas de atendimentos que possuem o serviço selecionado, mas o valor não pode ser atribuído individualmente a cada serviço sem rateio arbitrário.</p>
-			</section>
 		</div>
 	);
 }
