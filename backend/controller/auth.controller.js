@@ -1,13 +1,31 @@
 import AppError from "../exceptions/appError.js";
 import UsuarioRepository from "../repositories/usuario.repository.js";
+import PacienteRepository from "../repositories/paciente.repository.js";
 import AuthMiddleware from "../middleware/auth.middleware.js";
+import Database from "../database/db.js";
+import PacienteEntity from "../entities/paciente.entity.js";
+import {
+	formatarTelefone,
+	obterDigitos,
+	validarCPF,
+} from "../utils/cadastroPublico.validation.js";
 
 export default class AuthController {
 	#userRepo;
 	#middleware;
-	constructor(userRepo = new UsuarioRepository(), middleware = new AuthMiddleware()) {
+	#pacienteRepo;
+	#banco;
+
+	constructor(
+		userRepo = new UsuarioRepository(),
+		middleware = new AuthMiddleware(),
+		pacienteRepo = new PacienteRepository(),
+		banco = new Database(),
+	) {
 		this.#userRepo = userRepo;
 		this.#middleware = middleware;
+		this.#pacienteRepo = pacienteRepo;
+		this.#banco = banco;
 	}
 
 	#opcoesCookie() {
@@ -44,6 +62,9 @@ export default class AuthController {
 			if (!validado) {
 				throw new AppError("Email ou senha não batem", 403);
 			}
+			if (validado.usu_perfil?.toUpperCase() === "PACIENTE") {
+				throw new AppError("Contas de paciente não têm acesso ao sistema interno.", 403);
+			}
 
 			//Pegar id pelo validado e procurar o completo
 			const usuarioCompleto = await this.#userRepo.obterComRelacionamento(validado.usu_id);
@@ -73,15 +94,64 @@ export default class AuthController {
 
 			return res.status(200).json(usuarioToken);
 		} catch (error) {
-			console.log(error);
-
 			if (error.statusCode) {
 				return res.status(error.statusCode).json({
 					msg: error.message,
 				});
 			}
 
+			console.log(error);
 			return res.status(500).json({ msg: "Erro interno no servidor" });
+		}
+	}
+
+	async cadastrarPublico(req, res) {
+		try {
+			const body = req.body || {};
+			const email = typeof body.email === "string" ? body.email.trim() : "";
+			const senha = typeof body.senha === "string" ? body.senha : "";
+			const nome = typeof body.nome === "string" ? body.nome.trim() : "";
+			const cpf = typeof body.cpf === "string" ? obterDigitos(body.cpf) : "";
+			const telefoneDigitos = typeof body.telefone === "string"
+				? obterDigitos(body.telefone)
+				: "";
+			const telefone = formatarTelefone(telefoneDigitos);
+			const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+			if (
+				!emailValido
+				|| email.length > 100
+				|| !nome
+				|| nome.length > 100
+				|| !validarCPF(cpf)
+				|| !telefone
+				|| Buffer.byteLength(senha) < 6
+				|| Buffer.byteLength(senha) > 72
+			) {
+				return res.status(400).json({ msg: "Informe dados válidos para criar a conta." });
+			}
+
+			if (await this.#userRepo.obterPorEmail(email)) {
+				return res.status(409).json({ msg: "Já existe uma conta cadastrada com este e-mail." });
+			}
+
+			await this.#banco.ExecutaTransacao(async () => {
+				const usuarioId = await this.#userRepo.gravarCadastroPublico(email, senha);
+				if (!usuarioId) throw new Error("Não foi possível criar a conta.");
+				await this.#pacienteRepo.gravar(
+					new PacienteEntity(0, nome, cpf, null, telefone, null),
+				);
+			});
+
+			return res.status(201).json({
+				msg: "Conta de paciente criada. O sistema atual é destinado à equipe da clínica.",
+			});
+		} catch (error) {
+			if (error.code === "ER_DUP_ENTRY") {
+				return res.status(409).json({ msg: "O e-mail ou CPF informado já está cadastrado." });
+			}
+			console.error("Erro ao criar conta pública", error?.code || error?.name || "Error");
+			return res.status(500).json({ msg: "Não foi possível criar a conta." });
 		}
 	}
 

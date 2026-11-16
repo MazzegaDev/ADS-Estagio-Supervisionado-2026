@@ -1,7 +1,12 @@
 import DataBase from "../database/db.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
 import ProfissionalEntity from "../entities/profissional.entity.js";
-import { hashPassword, isPasswordHashed, verifyPassword } from "../utils/password.js";
+import {
+	hashPassword,
+	hashPasswordBcrypt,
+	isPasswordHashed,
+	verifyPassword,
+} from "../utils/password.js";
 
 export default class UsuarioRepository {
 	#db;
@@ -26,6 +31,12 @@ export default class UsuarioRepository {
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
 		return result;
+	}
+
+	async gravarCadastroPublico(email, senha) {
+		const sql = "INSERT INTO usuario (email, senha, perfil) VALUES (?, ?, ?)";
+		const senhaHash = await hashPasswordBcrypt(senha);
+		return this.#db.ExecutaComandoLastInserted(sql, [email, senhaHash, "PACIENTE"]);
 	}
 
 	async atualizar(entidade) {

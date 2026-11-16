@@ -43,6 +43,10 @@ export default class AuthMiddleware {
 					return res.status(404).json({ msg: "Usuario não encontrado" });
 				}
 
+				if (usuarioSemProfissional.usu_perfil?.toUpperCase() === "PACIENTE") {
+					return res.status(403).json({ msg: "Perfil sem acesso ao sistema interno" });
+				}
+
 				if (
 					apenasAdministrador &&
 					usuarioSemProfissional.usu_perfil?.toUpperCase() !== "ADM"
@@ -52,6 +56,10 @@ export default class AuthMiddleware {
 
 				req.usuarioLogado = usuarioSemProfissional;
 				return next();
+			}
+
+			if (usuario.usu_id?.usu_perfil?.toUpperCase() === "PACIENTE") {
+				return res.status(403).json({ msg: "Perfil sem acesso ao sistema interno" });
 			}
 
 			if (

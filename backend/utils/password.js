@@ -1,10 +1,14 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import bcrypt from "bcryptjs";
 
 const scrypt = promisify(scryptCallback);
 const KEY_LENGTH = 64;
 const MAX_PASSWORD_BYTES = 1024;
+const MAX_BCRYPT_PASSWORD_BYTES = 72;
+const BCRYPT_ROUNDS = 12;
 const HASH_PREFIX = "scrypt$v1$";
+const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 
 export async function hashPassword(password) {
 	if (typeof password !== "string" || Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
@@ -16,6 +20,17 @@ export async function hashPassword(password) {
 	return `${HASH_PREFIX}${salt.toString("hex")}$${hash.toString("hex")}`;
 }
 
+export async function hashPasswordBcrypt(password) {
+	if (
+		typeof password !== "string"
+		|| Buffer.byteLength(password) > MAX_BCRYPT_PASSWORD_BYTES
+	) {
+		throw new TypeError("A senha deve ter no máximo 72 bytes.");
+	}
+
+	return bcrypt.hash(password, BCRYPT_ROUNDS);
+}
+
 export async function verifyPassword(password, storedPassword) {
 	if (
 		typeof password !== "string"
@@ -23,6 +38,11 @@ export async function verifyPassword(password, storedPassword) {
 		|| typeof storedPassword !== "string"
 	) {
 		return false;
+	}
+
+	if (BCRYPT_HASH_PATTERN.test(storedPassword)) {
+		if (Buffer.byteLength(password) > MAX_BCRYPT_PASSWORD_BYTES) return false;
+		return bcrypt.compare(password, storedPassword);
 	}
 
 	if (!storedPassword.startsWith(HASH_PREFIX)) {
@@ -49,5 +69,6 @@ export async function verifyPassword(password, storedPassword) {
 }
 
 export function isPasswordHashed(password) {
-	return typeof password === "string" && password.startsWith(HASH_PREFIX);
+	return typeof password === "string"
+		&& (password.startsWith(HASH_PREFIX) || BCRYPT_HASH_PATTERN.test(password));
 }
