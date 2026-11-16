@@ -1,4 +1,5 @@
 import RelatorioAgendamentoRepository from "../repositories/relatorioAgendamento.repository.js";
+import { gerarRelatorioAgendamentosPDF } from "../utils/gerarRelatorioAgendamentosPDF.js";
 
 export default class RelatorioAgendamentoController {
     #repo;
@@ -24,12 +25,12 @@ export default class RelatorioAgendamentoController {
             dataConvertida.toISOString().slice(0, 10) === data;
     }
 
-    async obterRelatorioAgendamentos(req, res) {
-        const { dataInicio, dataFim, status, idProfissional } = req.query;
+    #extrairEValidarFiltros(query = {}) {
+        const { dataInicio, dataFim, status, idProfissional } = query;
         const parametros = { dataInicio, dataFim, status, idProfissional };
 
         if (Object.values(parametros).some((valor) => valor !== undefined && typeof valor !== "string")) {
-            return res.status(400).json({ msg: "Os filtros devem ser informados como valores únicos." });
+            return { erro: "Os filtros devem ser informados como valores únicos." };
         }
 
         const filtros = {
@@ -40,15 +41,15 @@ export default class RelatorioAgendamentoController {
         };
 
         if (!this.#validarData(filtros.dataInicio) || !this.#validarData(filtros.dataFim)) {
-            return res.status(400).json({ msg: "As datas devem estar no formato válido AAAA-MM-DD." });
+            return { erro: "As datas devem estar no formato válido AAAA-MM-DD." };
         }
 
         if (filtros.dataInicio && filtros.dataFim && filtros.dataInicio > filtros.dataFim) {
-            return res.status(400).json({ msg: "A data inicial não pode ser posterior à data final." });
+            return { erro: "A data inicial não pode ser posterior à data final." };
         }
 
         if (filtros.idProfissional && !/^[1-9]\d*$/.test(filtros.idProfissional)) {
-            return res.status(400).json({ msg: "O profissional informado não é válido." });
+            return { erro: "O profissional informado não é válido." };
         }
 
         const statusPermitidos = new Set([
@@ -60,10 +61,20 @@ export default class RelatorioAgendamentoController {
             "pendente"
         ]);
         if (filtros.status && !statusPermitidos.has(this.#normalizarStatus(filtros.status))) {
-            return res.status(400).json({ msg: "O status informado não é válido." });
+            return { erro: "O status informado não é válido." };
+        }
+
+        return { filtros };
+    }
+
+    async obterRelatorioAgendamentos(req, res) {
+        const validacao = this.#extrairEValidarFiltros(req.query || {});
+        if (validacao.erro) {
+            return res.status(400).json({ msg: validacao.erro });
         }
 
         try {
+            const { filtros } = validacao;
             const [indicadores, agendamentos] = await Promise.all([
                 this.#repo.gerarEstatisticasAgendamentos(filtros),
                 this.#repo.gerarListaAgendamentos(filtros)
@@ -73,6 +84,33 @@ export default class RelatorioAgendamentoController {
         } catch (error) {
             console.error("Erro ao gerar relatório de agendamentos", error);
             return res.status(500).json({ msg: "Erro interno ao gerar relatório de agendamentos." });
+        }
+    }
+
+    async exportarPdf(req, res) {
+        const validacao = this.#extrairEValidarFiltros(req.query || {});
+        if (validacao.erro) {
+            return res.status(400).json({ msg: validacao.erro });
+        }
+
+        try {
+            const { filtros } = validacao;
+            const [indicadores, agendamentos] = await Promise.all([
+                this.#repo.gerarEstatisticasAgendamentos(filtros),
+                this.#repo.gerarListaAgendamentos(filtros),
+            ]);
+            const pdf = await gerarRelatorioAgendamentosPDF({ filtros, indicadores, agendamentos });
+            const dataEmissao = new Date().toISOString().slice(0, 10);
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="relatorio-agendamentos-${dataEmissao}.pdf"`,
+            );
+            return res.status(200).send(Buffer.from(pdf));
+        } catch (error) {
+            console.error("Erro ao exportar PDF do relatório de agendamentos", error);
+            return res.status(500).json({ msg: "Erro interno ao gerar o PDF do relatório de agendamentos." });
         }
     }
 }

@@ -6,6 +6,10 @@ const auth = new AuthMiddleware();
 const ctrl = new RelatorioEvolucaoController();
 const router = express.Router();
 
+router.get("/evolucoes/pdf", auth.validarToken, (req, res) =>
+	ctrl.exportarPdf(req, res),
+);
+
 router.get("/evolucoes", auth.validarToken, (req, res) =>
 	ctrl.obterRelatorioEvolucao(req, res),
 );

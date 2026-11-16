@@ -27,6 +27,7 @@ import {
 	Users,
 } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+import { baixarPDFAutenticado } from "../../../../../utils/downloadPdf";
 
 const CORES_GRAFICO = ["#8b5f5b", "#b9827d", "#d8a6a1", "#c5a77d", "#9d8b83", "#eadbd7"];
 
@@ -53,12 +54,6 @@ function formatarData(data) {
 
 function formatarQuantidade(valor) {
 	return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(Number(valor) || 0);
-}
-
-function csvSeguro(valor) {
-	const texto = String(valor ?? "").replace(/^\uFEFF/, "");
-	const protegido = /^[\s\uFEFF]*[=+\-@]/.test(texto) ? `'${texto}` : texto;
-	return `"${protegido.replace(/"/g, '""')}"`;
 }
 
 function CartaoIndicador({ titulo, valor, detalhe, icone: Icone, destaque = false }) {
@@ -143,6 +138,7 @@ export default function RelatorioAvaliacoesPage() {
 		listaDetalhada: [],
 	});
 	const [carregando, setCarregando] = useState(true);
+	const [exportandoPdf, setExportandoPdf] = useState(false);
 	const [erro, setErro] = useState("");
 	const [erroProfissionais, setErroProfissionais] = useState("");
 	const requisicaoAtual = useRef(0);
@@ -244,39 +240,28 @@ export default function RelatorioAvaliacoesPage() {
 		setFiltrosAplicados({ ...filtros });
 	}
 
-	function exportarCsv() {
-		const cabecalho = [
-			"Data",
-			"Paciente",
-			"CPF do paciente",
-			"Profissional responsável",
-			"Queixa / objetivo",
-			"Resultado / diagnóstico",
-			"Status",
-			"Observações",
-		];
-		const linhas = relatorio.listaDetalhada.map((avaliacao) => [
-			formatarData(avaliacao.dataAvaliacao),
-			avaliacao.paciente_nome || "—",
-			avaliacao.paciente_cpf || "—",
-			avaliacao.profissional_nome || "—",
-			avaliacao.queixa || "—",
-			avaliacao.resultado || "—",
-			avaliacao.status || "—",
-			avaliacao.observacao || "—",
-		]);
-		const conteudo = [cabecalho, ...linhas]
-			.map((linha) => linha.map(csvSeguro).join(";"))
-			.join("\r\n");
-		const arquivo = new Blob(["\uFEFF", conteudo], { type: "text/csv;charset=utf-8;" });
-		const url = URL.createObjectURL(arquivo);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `relatorio-avaliacoes-${filtrosAplicados.dataInicio}-${filtrosAplicados.dataFim}.csv`;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		URL.revokeObjectURL(url);
+	async function exportarPDF() {
+		setExportandoPdf(true);
+		setErro("");
+		try {
+			const parametros = new URLSearchParams({
+				dataInicio: filtrosAplicados.dataInicio,
+				dataFim: filtrosAplicados.dataFim,
+			});
+			if (filtrosAplicados.id_profissional) {
+				parametros.set("id_profissional", filtrosAplicados.id_profissional);
+			}
+			if (filtrosAplicados.paciente) parametros.set("paciente", filtrosAplicados.paciente);
+			await baixarPDFAutenticado(
+				`/relatorios/avaliacoes/pdf?${parametros.toString()}`,
+				`relatorio-avaliacoes-${new Date().toISOString().slice(0, 10)}.pdf`,
+			);
+		} catch (error) {
+			console.error("Erro ao exportar relatório de avaliações", error);
+			setErro(error.message || "Não foi possível exportar o relatório em PDF.");
+		} finally {
+			setExportandoPdf(false);
+		}
 	}
 
 	const melhorProfissional = relatorio.estatisticas.profissionalDestaque;
@@ -391,11 +376,11 @@ export default function RelatorioAvaliacoesPage() {
 				</button>
 				<button
 					type="button"
-					onClick={exportarCsv}
-					disabled={carregando || relatorio.listaDetalhada.length === 0}
+					onClick={exportarPDF}
+					disabled={carregando || exportandoPdf || relatorio.listaDetalhada.length === 0}
 					className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#b9827d] bg-[#fcf0ee] px-4 py-3 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#f5e1dd] focus:outline-none focus:ring-2 focus:ring-[#b9827d] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					<Download size={17} /> Exportar CSV
+					<Download size={17} /> {exportandoPdf ? "Gerando PDF..." : "Exportar PDF"}
 				</button>
 			</form>
 

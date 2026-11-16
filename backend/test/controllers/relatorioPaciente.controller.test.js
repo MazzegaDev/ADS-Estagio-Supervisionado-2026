@@ -30,11 +30,19 @@ function criarContexto({ erroRepo = null } = {}) {
 	const res = {
 		statusCode: null,
 		corpo: null,
+		headers: {},
 		status(code) {
 			this.statusCode = code;
 			return this;
 		},
 		json(data) {
+			this.corpo = data;
+			return this;
+		},
+		setHeader(chave, valor) {
+			this.headers[chave] = valor;
+		},
+		send(data) {
 			this.corpo = data;
 			return this;
 		},
@@ -127,4 +135,25 @@ test("retorna 500 quando a consulta falha", async () => {
 
 	assert.equal(res.statusCode, 500);
 	assert.match(res.corpo.msg, /Erro interno/);
+});
+
+test("exporta PDF válido e rejeita filtros inválidos", async () => {
+	const { controller, res, chamadas } = criarContexto();
+	await controller.exportarPdf({
+		query: { dataCadastroInicio: "2026-01-01", dataCadastroFim: "2026-12-31" },
+	}, res);
+
+	assert.equal(res.statusCode, 200);
+	assert.equal(res.headers["Content-Type"], "application/pdf");
+	assert.match(res.headers["Content-Disposition"], /relatorio-pacientes-\d{4}-\d{2}-\d{2}\.pdf/);
+	assert.equal(res.corpo.toString("ascii", 0, 5), "%PDF-");
+	assert.equal(chamadas.estatisticas.length, 1);
+	assert.equal(chamadas.lista.length, 1);
+
+	const contextoInvalido = criarContexto();
+	await contextoInvalido.controller.exportarPdf({
+		query: { dataCadastroInicio: "2026-02-30" },
+	}, contextoInvalido.res);
+	assert.equal(contextoInvalido.res.statusCode, 400);
+	assert.equal(contextoInvalido.chamadas.estatisticas.length, 0);
 });

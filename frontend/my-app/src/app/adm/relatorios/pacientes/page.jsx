@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Search, Users } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+import { baixarPDFAutenticado } from "../../../../../utils/downloadPdf";
 
 const indicadoresVazios = {
 	totalPacientes: 0,
@@ -15,12 +16,6 @@ function formatarData(data) {
 	if (!data) return "—";
 	const partes = String(data).slice(0, 10).split("-");
 	return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : "—";
-}
-
-function csvSeguro(valor) {
-	const texto = String(valor ?? "");
-	const protegido = /^[=+\-@]/.test(texto) ? `'${texto}` : texto;
-	return `"${protegido.replace(/"/g, '""')}"`;
 }
 
 function CartaoIndicador({ titulo, valor, detalhe }) {
@@ -165,6 +160,7 @@ export default function RelatorioPacientesPage() {
 	const [grafico, setGrafico] = useState([]);
 	const [listaDetalhada, setListaDetalhada] = useState([]);
 	const [carregando, setCarregando] = useState(true);
+	const [exportandoPdf, setExportandoPdf] = useState(false);
 	const [erro, setErro] = useState("");
 	const requisicaoAtual = useRef(0);
 
@@ -252,31 +248,25 @@ export default function RelatorioPacientesPage() {
 		});
 	}
 
-	function exportarCsv() {
-		const colunas = ["Nome", "CPF", "Telefone", "Data de Cadastro", "Status"];
-		const linhas = listaDetalhada.map((paciente) => [
-			paciente.nome,
-			paciente.cpf,
-			paciente.telefone || "—",
-			formatarData(paciente.dataCadastro),
-			paciente.status,
-		]);
-		const conteudo = [colunas, ...linhas]
-			.map((linha) => linha.map(csvSeguro).join(";"))
-			.join("\r\n");
-		const arquivo = new Blob(["\uFEFF", conteudo], {
-			type: "text/csv;charset=utf-8;",
-		});
-		const url = URL.createObjectURL(arquivo);
-		const link = document.createElement("a");
-		const inicio = filtrosAtivos.dataCadastroInicio || "todos";
-		const fim = filtrosAtivos.dataCadastroFim || "todos";
-		link.href = url;
-		link.download = `relatorio-pacientes-${inicio}-${fim}.csv`;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		URL.revokeObjectURL(url);
+	async function exportarPDF() {
+		setExportandoPdf(true);
+		setErro("");
+		try {
+			const parametros = new URLSearchParams();
+			Object.entries(filtrosAtivos).forEach(([chave, valor]) => {
+				if (valor) parametros.set(chave, valor);
+			});
+			const query = parametros.toString();
+			await baixarPDFAutenticado(
+				`/relatorios/pacientes/pdf${query ? `?${query}` : ""}`,
+				`relatorio-pacientes-${new Date().toISOString().slice(0, 10)}.pdf`,
+			);
+		} catch (error) {
+			console.error("Erro ao exportar relatório de pacientes", error);
+			setErro(error.message || "Não foi possível exportar o relatório em PDF.");
+		} finally {
+			setExportandoPdf(false);
+		}
 	}
 
 	return (
@@ -364,12 +354,12 @@ export default function RelatorioPacientesPage() {
 						</button>
 						<button
 							type="button"
-							onClick={exportarCsv}
-							disabled={carregando || listaDetalhada.length === 0}
+							onClick={exportarPDF}
+							disabled={carregando || exportandoPdf || listaDetalhada.length === 0}
 							className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#eadbd7] px-4 py-2.5 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fffaf9] disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							<Download size={16} />
-							Exportar CSV
+							{exportandoPdf ? "Gerando PDF..." : "Exportar PDF"}
 						</button>
 						<button
 							type="button"

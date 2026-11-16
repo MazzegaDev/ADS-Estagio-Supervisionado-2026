@@ -32,11 +32,19 @@ function criarContexto() {
 	const res = {
 		statusCode: 200,
 		body: null,
+		headers: {},
 		status(statusCode) {
 			this.statusCode = statusCode;
 			return this;
 		},
 		json(body) {
+			this.body = body;
+			return this;
+		},
+		setHeader(chave, valor) {
+			this.headers[chave] = valor;
+		},
+		send(body) {
 			this.body = body;
 			return this;
 		},
@@ -84,4 +92,20 @@ test("obterRelatorioAvaliacao returns the complete report with validated filters
 		id_profissional: "4",
 		paciente: "Maria",
 	});
+});
+
+test("exporta PDF válido e retorna 400 para filtros inválidos", async () => {
+	const { controller, res } = criarContexto();
+	await controller.exportarPdf({
+		query: { dataInicio: "2026-11-01", dataFim: "2026-11-09", id_profissional: "4" },
+	}, res);
+
+	assert.equal(res.statusCode, 200);
+	assert.equal(res.headers["Content-Type"], "application/pdf");
+	assert.match(res.headers["Content-Disposition"], /relatorio-avaliacoes-\d{4}-\d{2}-\d{2}\.pdf/);
+	assert.equal(res.body.toString("ascii", 0, 5), "%PDF-");
+
+	await controller.exportarPdf({ query: { dataInicio: "2026-02-30" } }, res);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.body.msg, /formato válido/i);
 });

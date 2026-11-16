@@ -197,5 +197,10 @@ test("exportarPdf gera documento com headers corretos e anexo PDF", async () => 
 	assert.equal(res.headers["Content-Type"], "application/pdf");
 	assert.match(res.headers["Content-Disposition"], /attachment; filename="relatorio-atendimentos/);
 	assert.ok(res.corpo instanceof Buffer);
+	assert.equal(res.corpo.toString("ascii", 0, 5), "%PDF-");
 	assert.ok(res.corpo.length > 500);
+
+	await controller.exportarPdf({ query: { dataFim: "2026-02-30" } }, res);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.corpo.msg, /formato válido AAAA-MM-DD/);
 });

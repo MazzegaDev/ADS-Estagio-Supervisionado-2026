@@ -118,7 +118,12 @@ test("exportarPdf gera PDF com headers corretos", async () => {
 	assert.equal(res.headers["Content-Type"], "application/pdf");
 	assert.match(res.headers["Content-Disposition"], /attachment; filename="relatorio-financeiro-/);
 	assert.ok(Buffer.isBuffer(res.corpo));
+	assert.equal(res.corpo.toString("ascii", 0, 5), "%PDF-");
 	assert.ok(res.corpo.length > 500);
+
+	await controller.exportarPdf({ query: { dataFim: "2026-02-30" } }, res);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.corpo.msg, /formato válido AAAA-MM-DD/);
 });
 
 test("exportarPdf pagina todas as movimentações além da primeira página", async () => {
