@@ -28,6 +28,7 @@ import {
 	Users,
 } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+import { baixarPDFAutenticado } from "../../../../../utils/downloadPdf";
 
 const CORES_GRAFICO = {
 	evolucoes: "#8b5f5b",
@@ -59,12 +60,6 @@ function formatarData(data) {
 
 function formatarQuantidade(valor) {
 	return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(Number(valor) || 0);
-}
-
-function csvSeguro(valor) {
-	const texto = String(valor ?? "").replace(/^\uFEFF/, "");
-	const protegido = /^[\s\uFEFF]*[=+\-@]/.test(texto) ? `'${texto}` : texto;
-	return `"${protegido.replace(/"/g, '""')}"`;
 }
 
 function CartaoIndicador({ titulo, valor, detalhe, icone: Icone, destaque = false }) {
@@ -156,6 +151,7 @@ export default function RelatorioEvolucoesPage() {
 		listaDetalhada: [],
 	});
 	const [carregando, setCarregando] = useState(true);
+	const [exportandoPdf, setExportandoPdf] = useState(false);
 	const [erro, setErro] = useState("");
 	const [erroProfissionais, setErroProfissionais] = useState("");
 	const requisicaoAtual = useRef(0);
@@ -267,37 +263,29 @@ export default function RelatorioEvolucoesPage() {
 		setFiltrosAplicados(filtrosLimpos);
 	}
 
-	function exportarCsv() {
-		const cabecalho = [
-			"Data",
-			"Paciente",
-			"Profissional",
-			"Anotações",
-			"Fotos Antes",
-			"Fotos Depois",
-			"Total de Fotos",
-		];
-		const linhas = relatorio.listaDetalhada.map((evolucao) => [
-			formatarData(evolucao.data),
-			evolucao.paciente_nome || "—",
-			evolucao.profissional_nome || "—",
-			evolucao.descricao || "—",
-			evolucao.fotos_antes ?? 0,
-			evolucao.fotos_depois ?? 0,
-			evolucao.total_fotos ?? 0,
-		]);
-		const conteudo = [cabecalho, ...linhas]
-			.map((linha) => linha.map(csvSeguro).join(";"))
-			.join("\r\n");
-		const arquivo = new Blob(["\uFEFF", conteudo], { type: "text/csv;charset=utf-8;" });
-		const url = URL.createObjectURL(arquivo);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `relatorio-evolucoes-${filtrosAplicados.dataInicio}-${filtrosAplicados.dataFim}.csv`;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+	async function exportarPDF() {
+		setExportandoPdf(true);
+		setErro("");
+		try {
+			const parametros = new URLSearchParams({
+				dataInicio: filtrosAplicados.dataInicio,
+				dataFim: filtrosAplicados.dataFim,
+				comFotos: filtrosAplicados.comFotos,
+			});
+			if (filtrosAplicados.id_profissional) {
+				parametros.set("id_profissional", filtrosAplicados.id_profissional);
+			}
+			if (filtrosAplicados.paciente) parametros.set("paciente", filtrosAplicados.paciente);
+			await baixarPDFAutenticado(
+				`/relatorios/evolucoes/pdf?${parametros.toString()}`,
+				`relatorio-evolucoes-${new Date().toISOString().slice(0, 10)}.pdf`,
+			);
+		} catch (error) {
+			console.error("Erro ao exportar relatório de evoluções", error);
+			setErro(error.message || "Não foi possível exportar o relatório em PDF.");
+		} finally {
+			setExportandoPdf(false);
+		}
 	}
 
 	const classeCampo = "mt-1 w-full rounded-xl border border-[#eadbd7] bg-white px-3.5 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20";
@@ -423,11 +411,11 @@ export default function RelatorioEvolucoesPage() {
 				</button>
 				<button
 					type="button"
-					onClick={exportarCsv}
-					disabled={carregando || relatorio.listaDetalhada.length === 0}
+					onClick={exportarPDF}
+					disabled={carregando || exportandoPdf || relatorio.listaDetalhada.length === 0}
 					className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#b9827d] bg-[#fcf0ee] px-4 py-3 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#f5e1dd] focus:outline-none focus:ring-2 focus:ring-[#b9827d] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					<Download size={17} /> Exportar CSV
+					<Download size={17} /> {exportandoPdf ? "Gerando PDF..." : "Exportar PDF"}
 				</button>
 			</form>
 

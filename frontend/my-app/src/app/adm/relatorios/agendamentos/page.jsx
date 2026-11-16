@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Search } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+import { baixarPDFAutenticado } from "../../../../../utils/downloadPdf";
 
 const STATUS_RELATORIO = [
     { valor: "", texto: "Todos os status" },
@@ -48,12 +49,6 @@ function formatarStatus(agendamento) {
     return statusEhPendente(agendamento) ? "Pendente" : agendamento.age_status;
 }
 
-function csvSeguro(valor) {
-    const texto = String(valor ?? "");
-    const protegido = /^[=+\-@]/.test(texto) ? `'${texto}` : texto;
-    return `"${protegido.replace(/"/g, '""')}"`;
-}
-
 function Indicador({ titulo, valor, detalhe, cor }) {
     return (
         <article className="rounded-xl border border-[#eadbd7] bg-white p-5 shadow-sm">
@@ -74,6 +69,7 @@ export default function RelatorioAgendamentosPage() {
     const [indicadores, setIndicadores] = useState(null);
     const [agendamentos, setAgendamentos] = useState([]);
     const [carregando, setCarregando] = useState(false);
+    const [exportandoPdf, setExportandoPdf] = useState(false);
     const [erro, setErro] = useState("");
     const requisicaoAtual = useRef(0);
 
@@ -139,27 +135,23 @@ export default function RelatorioAgendamentosPage() {
         }
     }, [dataInicio, dataFim, idProfissional, status]);
 
-    function exportarCsv() {
-        const colunas = ["Data", "Horário", "Paciente", "Profissional", "Serviços", "Status", "Observações"];
-        const linhas = agendamentos.map((agendamento) => [
-            formatarData(agendamento.age_data),
-            agendamento.age_hora?.slice(0, 5) || "08:00",
-            agendamento.paciente_nome,
-            agendamento.profissional_nome,
-            agendamento.servicos_nomes,
-            formatarStatus(agendamento),
-            agendamento.age_observacao
-        ]);
-        const conteudo = [colunas, ...linhas]
-            .map((linha) => linha.map(csvSeguro).join(";"))
-            .join("\r\n");
-        const arquivo = new Blob(["\uFEFF", conteudo], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(arquivo);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `relatorio-agendamentos-${dataInicio}-${dataFim}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
+    async function exportarPDF() {
+        setExportandoPdf(true);
+        setErro("");
+        try {
+            const parametros = new URLSearchParams({ dataInicio, dataFim });
+            if (idProfissional) parametros.set("idProfissional", idProfissional);
+            if (status) parametros.set("status", status);
+            await baixarPDFAutenticado(
+                `/relatorios/agendamentos/pdf?${parametros.toString()}`,
+                `relatorio-agendamentos-${new Date().toISOString().slice(0, 10)}.pdf`,
+            );
+        } catch (error) {
+            console.error("Erro ao exportar relatório de agendamentos", error);
+            setErro(error.message || "Não foi possível exportar o relatório em PDF.");
+        } finally {
+            setExportandoPdf(false);
+        }
     }
 
     const classeCampo = "mt-1 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2.5 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20";
@@ -284,11 +276,11 @@ export default function RelatorioAgendamentosPage() {
                     </div>
                     <button
                         type="button"
-                        onClick={exportarCsv}
-                        disabled={!agendamentos.length || carregando}
+                        onClick={exportarPDF}
+                        disabled={!agendamentos.length || carregando || exportandoPdf}
                         className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#eadbd7] px-3 py-2 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fcf0ee] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <Download size={16} /> Exportar CSV
+                        <Download size={16} /> {exportandoPdf ? "Gerando PDF..." : "Exportar PDF"}
                     </button>
                 </div>
 

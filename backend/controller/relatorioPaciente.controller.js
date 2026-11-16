@@ -1,4 +1,5 @@
 import RelatorioPacienteRepository from "../repositories/relatorioPaciente.repository.js";
+import { gerarRelatorioPacientesPDF } from "../utils/gerarRelatorioPacientesPDF.js";
 
 export default class RelatorioPacienteController {
 	#repo;
@@ -89,6 +90,33 @@ export default class RelatorioPacienteController {
 		} catch (error) {
 			console.error("Erro ao gerar relatório de pacientes", error);
 			return res.status(500).json({ msg: "Erro interno ao gerar relatório de pacientes." });
+		}
+	}
+
+	async exportarPdf(req, res) {
+		try {
+			const validacao = this.#extrairEValidarFiltros(req.query || {});
+			if (validacao.erro) {
+				return res.status(400).json({ msg: validacao.erro });
+			}
+
+			const { filtros } = validacao;
+			const [estatisticas, listaDetalhada] = await Promise.all([
+				this.#repo.gerarEstatisticas(filtros),
+				this.#repo.gerarListaDetalhada(filtros),
+			]);
+			const pdf = await gerarRelatorioPacientesPDF({ filtros, estatisticas, listaDetalhada });
+			const dataEmissao = new Date().toISOString().slice(0, 10);
+
+			res.setHeader("Content-Type", "application/pdf");
+			res.setHeader(
+				"Content-Disposition",
+				`attachment; filename="relatorio-pacientes-${dataEmissao}.pdf"`,
+			);
+			return res.status(200).send(Buffer.from(pdf));
+		} catch (error) {
+			console.error("Erro ao exportar PDF do relatório de pacientes", error);
+			return res.status(500).json({ msg: "Erro interno ao gerar o PDF do relatório de pacientes." });
 		}
 	}
 }

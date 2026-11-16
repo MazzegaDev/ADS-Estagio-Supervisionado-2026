@@ -1,0 +1,18 @@
+.numericInput {
+	font-variant-numeric: tabular-nums;
+}
+
+.invalidField {
+	border-color: #b42318;
+}
+
+.disabledButton {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.fieldError {
+	color: #b42318;
+	font-size: 0.75rem;
+	line-height: 1rem;
+}

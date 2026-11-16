@@ -14,6 +14,7 @@ import {
 	Wallet,
 } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+import { baixarPDFAutenticado } from "../../../../../utils/downloadPdf";
 
 const vazio = {
 	indicadores: {},
@@ -59,13 +60,20 @@ function formatarData(data) {
 	return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : String(data);
 }
 
-function gerarQuery(filtros, pagina = 1, ordenacao = { ordenarPor: "data", ordem: "desc" }) {
+function gerarQuery(
+	filtros,
+	pagina = 1,
+	ordenacao = { ordenarPor: "data", ordem: "desc" },
+	incluirPaginacao = true,
+) {
 	const parametros = new URLSearchParams();
 	for (const chave of ["dataInicio", "dataFim", "formaPagamento", "idPaciente", "idTratamento", "idServico", "idAtendimento", "compararCom"]) {
 		if (filtros[chave]) parametros.set(chave, filtros[chave]);
 	}
-	parametros.set("pagina", String(pagina));
-	parametros.set("limite", "10");
+	if (incluirPaginacao) {
+		parametros.set("pagina", String(pagina));
+		parametros.set("limite", "10");
+	}
 	parametros.set("ordenarPor", ordenacao.ordenarPor);
 	parametros.set("ordem", ordenacao.ordem);
 	return parametros.toString();
@@ -78,6 +86,7 @@ export default function RelatorioFinanceiroPage() {
 	const [filtrosAtivos, setFiltrosAtivos] = useState(filtrosVazios);
 	const [ordenacao, setOrdenacao] = useState({ ordenarPor: "data", ordem: "desc" });
 	const [carregando, setCarregando] = useState(false);
+	const [exportandoPdf, setExportandoPdf] = useState(false);
 	const [erro, setErro] = useState("");
 
 	async function carregarOpcoes() {
@@ -201,19 +210,19 @@ export default function RelatorioFinanceiroPage() {
 	}
 
 	async function exportarRelatorioPDF() {
+		setExportandoPdf(true);
+		setErro("");
 		try {
-			const query = gerarQuery(filtrosAtivos, 1, ordenacao);
-			const resposta = await apiClient.getBlob(`/relatorios/financeiro/pdf?${query}`);
-			if (!resposta?.blob) throw new Error("Não foi possível gerar o PDF.");
-			const url = window.URL.createObjectURL(resposta.blob);
-			const link = document.createElement("a");
-			link.href = url;
-			link.download = `relatorio-financeiro-${dataLocal(new Date())}.pdf`;
-			link.click();
-			window.URL.revokeObjectURL(url);
+			const query = gerarQuery(filtrosAtivos, 1, ordenacao, false);
+			await baixarPDFAutenticado(
+				`/relatorios/financeiro/pdf?${query}`,
+				`relatorio-financeiro-${dataLocal(new Date())}.pdf`,
+			);
 		} catch (error) {
 			console.error("Erro ao exportar relatório financeiro", error);
 			setErro(error.message || "Não foi possível exportar o relatório financeiro.");
+		} finally {
+			setExportandoPdf(false);
 		}
 	}
 
@@ -291,10 +300,11 @@ export default function RelatorioFinanceiroPage() {
 					<button
 						type="button"
 						onClick={exportarRelatorioPDF}
-						className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-sm font-semibold text-white"
+						disabled={carregando || exportandoPdf}
+						className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						<Download size={16} />
-						Exportar PDF completo
+						{exportandoPdf ? "Gerando PDF..." : "Exportar PDF completo"}
 					</button>
 				</div>
 			</div>

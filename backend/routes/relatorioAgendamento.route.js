@@ -6,6 +6,10 @@ const auth = new AuthMiddleware();
 const ctrl = new RelatorioAgendamentoController();
 const router = express.Router();
 
+router.get("/agendamentos/pdf", auth.validarToken, (req, res) =>
+    ctrl.exportarPdf(req, res)
+);
+
 router.get("/agendamentos", auth.validarToken, (req, res) =>
     ctrl.obterRelatorioAgendamentos(req, res)
 );

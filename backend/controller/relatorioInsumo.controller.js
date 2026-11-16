@@ -15,7 +15,7 @@ export default class RelatorioInsumoController {
 		return !Number.isNaN(dataConvertida.getTime()) && dataConvertida.toISOString().slice(0, 10) === data;
 	}
 
-	#extrairEValidarFiltros(query) {
+	#extrairEValidarFiltros(query = {}) {
 		const {
 			dataInicio,
 			dataFim,
@@ -28,6 +28,24 @@ export default class RelatorioInsumoController {
 			ordenarPor = "data",
 			ordem = "desc",
 		} = query;
+
+		const parametros = {
+			dataInicio,
+			dataFim,
+			idInsumo,
+			idPaciente,
+			idTratamento,
+			idAtendimento,
+			pagina,
+			limite,
+			ordenarPor,
+			ordem,
+		};
+		if (Object.values(parametros).some(
+			(valor) => valor !== undefined && typeof valor !== "string",
+		)) {
+			return { erro: "Os filtros devem ser informados como valores únicos." };
+		}
 
 		const filtros = {
 			dataInicio: (dataInicio || "").trim(),

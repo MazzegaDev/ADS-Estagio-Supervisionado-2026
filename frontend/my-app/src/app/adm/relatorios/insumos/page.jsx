@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Package, RefreshCw } from "lucide-react";
+import { Download, LoaderCircle, Package, RefreshCw, Search } from "lucide-react";
 import { apiClient } from "../../../../../utils/apiClient";
+import { baixarPDFAutenticado } from "../../../../../utils/downloadPdf";
 
 export default function RelatorioInsumosPage() {
 	const calcularPercentual = (valor, itens) => {
@@ -17,16 +18,22 @@ export default function RelatorioInsumosPage() {
 		paginacao: {},
 	});
 	const [carregando, setCarregando] = useState(false);
+	const [exportandoPdf, setExportandoPdf] = useState(false);
 	const [erro, setErro] = useState("");
+	const [filtros, setFiltros] = useState({ dataInicio: "", dataFim: "" });
+	const [filtrosAtivos, setFiltrosAtivos] = useState({ dataInicio: "", dataFim: "" });
 
-	async function carregarRelatorio() {
+	async function carregarRelatorio(criterios = filtrosAtivos) {
 		setCarregando(true);
 		setErro("");
 		try {
-			const resposta = await apiClient.get("/relatorios/insumos");
+			const parametros = new URLSearchParams();
+			if (criterios.dataInicio) parametros.set("dataInicio", criterios.dataInicio);
+			if (criterios.dataFim) parametros.set("dataFim", criterios.dataFim);
+			const query = parametros.toString();
+			const resposta = await apiClient.get(`/relatorios/insumos${query ? `?${query}` : ""}`);
 			if (!resposta) {
-				setResultado({ indicadores: {}, grafico: [], insumos: [], paginacao: {} });
-				return;
+				throw new Error("Não foi possível gerar o relatório de insumos.");
 			}
 			setResultado({
 				indicadores: resposta.indicadores || {},
@@ -34,26 +41,53 @@ export default function RelatorioInsumosPage() {
 				insumos: resposta.insumos || [],
 				paginacao: resposta.paginacao || {},
 			});
+			setFiltrosAtivos(criterios);
 		} catch (error) {
-			setErro("Não foi possível carregar o relatório de insumos.");
+			console.error("Erro ao carregar relatório de insumos", error);
+			setResultado({ indicadores: {}, grafico: [], insumos: [], paginacao: {} });
+			setErro(error.message || "Não foi possível carregar o relatório de insumos.");
 		} finally {
 			setCarregando(false);
 		}
 	}
 
+	function consultar(event) {
+		event.preventDefault();
+		if (filtros.dataInicio && filtros.dataFim && filtros.dataInicio > filtros.dataFim) {
+			setErro("A data inicial não pode ser posterior à data final.");
+			return;
+		}
+		carregarRelatorio({ ...filtros });
+	}
+
+	function limparFiltros() {
+		const limpos = { dataInicio: "", dataFim: "" };
+		setFiltros(limpos);
+		carregarRelatorio(limpos);
+	}
+
 	async function exportarRelatorioPDF() {
-		const resposta = await apiClient.getBlob("/relatorios/insumos/pdf");
-		if (!resposta || !resposta.blob) return;
-		const url = window.URL.createObjectURL(resposta.blob);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `relatorio-insumos-${new Date().toISOString().slice(0, 10)}.pdf`;
-		link.click();
-		window.URL.revokeObjectURL(url);
+		setExportandoPdf(true);
+		setErro("");
+		try {
+			const parametros = new URLSearchParams();
+			if (filtrosAtivos.dataInicio) parametros.set("dataInicio", filtrosAtivos.dataInicio);
+			if (filtrosAtivos.dataFim) parametros.set("dataFim", filtrosAtivos.dataFim);
+			const query = parametros.toString();
+			await baixarPDFAutenticado(
+				`/relatorios/insumos/pdf${query ? `?${query}` : ""}`,
+				`relatorio-insumos-${new Date().toISOString().slice(0, 10)}.pdf`,
+			);
+		} catch (error) {
+			console.error("Erro ao exportar relatório de insumos", error);
+			setErro(error.message || "Não foi possível exportar o relatório em PDF.");
+		} finally {
+			setExportandoPdf(false);
+		}
 	}
 
 	useEffect(() => {
-		carregarRelatorio();
+		carregarRelatorio({ dataInicio: "", dataFim: "" });
 	}, []);
 
 	return (
@@ -66,7 +100,8 @@ export default function RelatorioInsumosPage() {
 				<div className="flex items-center gap-2">
 					<button
 						type="button"
-						onClick={carregarRelatorio}
+						onClick={() => carregarRelatorio()}
+						disabled={carregando}
 						className="inline-flex items-center gap-2 rounded-lg border border-[#eadbd7] bg-[#fffaf9] px-3 py-2 text-sm font-medium text-[#514743]"
 					>
 						<RefreshCw size={16} className={carregando ? "animate-spin" : ""} />
@@ -75,13 +110,56 @@ export default function RelatorioInsumosPage() {
 					<button
 						type="button"
 						onClick={exportarRelatorioPDF}
-						className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-sm font-semibold text-white"
+						disabled={carregando || exportandoPdf || resultado.insumos.length === 0}
+						className="inline-flex items-center gap-2 rounded-lg bg-[#b9827d] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						<Download size={16} />
-						Exportar PDF
+						{exportandoPdf ? "Gerando PDF..." : "Exportar PDF"}
 					</button>
 				</div>
 			</div>
+
+			<form
+				onSubmit={consultar}
+				className="grid gap-3 rounded-2xl border border-[#eadbd7] bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+			>
+				<label className="text-xs font-semibold text-[#8b7b76]">
+					Data inicial de utilização
+					<input
+						type="date"
+						value={filtros.dataInicio}
+						onChange={(event) => setFiltros({ ...filtros, dataInicio: event.target.value })}
+						className="mt-1 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2.5 text-sm text-[#514743] outline-none focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+					/>
+				</label>
+				<label className="text-xs font-semibold text-[#8b7b76]">
+					Data final de utilização
+					<input
+						type="date"
+						value={filtros.dataFim}
+						onChange={(event) => setFiltros({ ...filtros, dataFim: event.target.value })}
+						className="mt-1 w-full rounded-lg border border-[#eadbd7] bg-white px-3 py-2.5 text-sm text-[#514743] outline-none focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20"
+					/>
+				</label>
+				<div className="flex flex-wrap gap-2 sm:col-span-2">
+					<button
+						type="submit"
+						disabled={carregando}
+						className="inline-flex items-center gap-2 rounded-lg bg-[#8b5f5b] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+					>
+						{carregando ? <LoaderCircle size={16} className="animate-spin" /> : <Search size={16} />}
+						{carregando ? "Consultando..." : "Filtrar / Consultar"}
+					</button>
+					<button
+						type="button"
+						onClick={limparFiltros}
+						disabled={carregando}
+						className="rounded-lg border border-[#eadbd7] px-4 py-2.5 text-sm font-semibold text-[#8b5f5b] disabled:opacity-50"
+					>
+						Limpar filtros
+					</button>
+				</div>
+			</form>
 
 			{erro && (
 				<div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</div>

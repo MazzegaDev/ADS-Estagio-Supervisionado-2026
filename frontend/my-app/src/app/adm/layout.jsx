@@ -149,6 +149,11 @@ function AdminLayoutContent({ children }) {
 					icon: FileText,
 				},
 				{
+					name: "Serviços",
+					href: "/adm/relatorios/servicos",
+					icon: Wrench,
+				},
+				{
 					name: "Insumos",
 					href: "/adm/relatorios/insumos",
 					icon: Package,

@@ -27,11 +27,19 @@ function criarContexto() {
 	const res = {
 		statusCode: 200,
 		body: null,
+		headers: {},
 		status(statusCode) {
 			this.statusCode = statusCode;
 			return this;
 		},
 		json(body) {
+			this.body = body;
+			return this;
+		},
+		setHeader(chave, valor) {
+			this.headers[chave] = valor;
+		},
+		send(body) {
 			this.body = body;
 			return this;
 		},
@@ -108,4 +116,20 @@ test("obterRelatorioEvolucao retorna 500 para falhas internas", async () => {
 
 	assert.equal(res.statusCode, 500);
 	assert.equal(res.body.msg, "Erro interno ao gerar relatório de evoluções.");
+});
+
+test("exporta PDF válido e retorna 400 para filtro fotográfico inválido", async () => {
+	const { controller, res } = criarContexto();
+	await controller.exportarPdf({
+		query: { dataInicio: "2026-11-01", dataFim: "2026-11-16", comFotos: "sem_fotos" },
+	}, res);
+
+	assert.equal(res.statusCode, 200);
+	assert.equal(res.headers["Content-Type"], "application/pdf");
+	assert.match(res.headers["Content-Disposition"], /relatorio-evolucoes-\d{4}-\d{2}-\d{2}\.pdf/);
+	assert.equal(res.body.toString("ascii", 0, 5), "%PDF-");
+
+	await controller.exportarPdf({ query: { comFotos: "sim" } }, res);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.body.msg, /documentação fotográfica/i);
 });

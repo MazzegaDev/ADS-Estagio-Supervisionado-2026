@@ -6,6 +6,10 @@ const auth = new AuthMiddleware();
 const ctrl = new RelatorioAvaliacaoController();
 const router = express.Router();
 
+router.get("/avaliacoes/pdf", auth.validarToken, (req, res) =>
+	ctrl.exportarPdf(req, res),
+);
+
 router.get("/avaliacoes", auth.validarToken, (req, res) =>
 	ctrl.obterRelatorioAvaliacao(req, res),
 );

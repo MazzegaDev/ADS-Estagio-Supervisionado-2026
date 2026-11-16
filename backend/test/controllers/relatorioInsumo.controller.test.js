@@ -85,5 +85,10 @@ test("exportarPdf gera PDF em buffer válido", async () => {
 	assert.equal(res.headers["Content-Type"], "application/pdf");
 	assert.match(res.headers["Content-Disposition"], /attachment; filename="relatorio-insumos-/);
 	assert.ok(Buffer.isBuffer(res.corpo));
+	assert.equal(res.corpo.toString("ascii", 0, 5), "%PDF-");
 	assert.ok(res.corpo.length > 500);
+
+	await controller.exportarPdf({ query: { dataInicio: "2026-02-30" } }, res);
+	assert.equal(res.statusCode, 400);
+	assert.match(res.corpo.msg, /formato válido AAAA-MM-DD/);
 });

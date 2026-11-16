@@ -30,11 +30,19 @@ function criarContexto({
     const res = {
         statusCode: 200,
         corpo: null,
+        headers: {},
         status(code) {
             this.statusCode = code;
             return this;
         },
         json(data) {
+            this.corpo = data;
+            return this;
+        },
+        setHeader(chave, valor) {
+            this.headers[chave] = valor;
+        },
+        send(data) {
             this.corpo = data;
             return this;
         },
@@ -124,5 +132,21 @@ test("obterRelatorioAgendamentos retorna 500 em caso de erro no repositório", a
 
     assert.equal(res.statusCode, 500);
     assert.match(res.corpo.msg, /erro interno/i);
+});
+
+test("exporta PDF válido e rejeita filtros inválidos", async () => {
+    const { controller, res } = criarContexto();
+    await controller.exportarPdf({
+        query: { dataInicio: "2026-10-01", dataFim: "2026-10-31", idProfissional: "3" },
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers["Content-Type"], "application/pdf");
+    assert.match(res.headers["Content-Disposition"], /relatorio-agendamentos-\d{4}-\d{2}-\d{2}\.pdf/);
+    assert.equal(res.corpo.toString("ascii", 0, 5), "%PDF-");
+
+    await controller.exportarPdf({ query: { idProfissional: "abc" } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.corpo.msg, /profissional informado não é válido/i);
 });
 
