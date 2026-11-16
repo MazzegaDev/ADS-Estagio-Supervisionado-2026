@@ -28,6 +28,7 @@ import {
 	XCircle,
 } from "lucide-react";
 import { apiClient } from "../../../../utils/apiClient";
+import AdminOnly from "../../components/auth/AdminOnly";
 
 function formatarTempoOnline(segundos) {
 	if (!segundos || segundos < 1) return "Recém iniciado";
@@ -42,7 +43,7 @@ function formatarTempoOnline(segundos) {
 	return partes.join(" ");
 }
 
-export default function DiagnosticoPage() {
+function DiagnosticoPageContent() {
 	const [carregando, setCarregando] = useState(true);
 	const [autoAtualizar, setAutoAtualizar] = useState(false);
 	const [dados, setDados] = useState(null);
@@ -600,5 +601,13 @@ export default function DiagnosticoPage() {
 				)}
 			</section>
 		</main>
+	);
+}
+
+export default function DiagnosticoPage() {
+	return (
+		<AdminOnly>
+			<DiagnosticoPageContent />
+		</AdminOnly>
 	);
 }

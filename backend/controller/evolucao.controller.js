@@ -185,17 +185,47 @@ export default class EvolucaoController {
 			const evolucao = await this.#evolucaoRepository.obterPorId(idEvolucao);
 			if (!evolucao) return res.status(404).json({ msg: "Evolução não encontrada." });
 
+			const legendas = {
+				antes: obterLegendas(req.body, "legendasAntes"),
+				depois: obterLegendas(req.body, "legendasDepois"),
+			};
+			const categorias = [
+				{ tipo: "ANTES", arquivos: req.files?.antes ?? [], legendas: legendas.antes },
+				{ tipo: "DEPOIS", arquivos: req.files?.depois ?? [], legendas: legendas.depois },
+			];
+			if (
+				categorias.some(({ arquivos, legendas: itens }) =>
+					arquivos.length !== itens.length ||
+					itens.some((legenda) =>
+						typeof legenda !== "string" || !legenda.trim() || legenda.trim().length > 255,
+					),
+				)
+			) {
+				return res.status(400).json({
+					msg: "Informe uma legenda de até 255 caracteres para cada foto.",
+				});
+			}
+
 			const arquivos = [
-				...(req.files?.antes ?? []).map((arquivo) => ({ arquivo, tipo: "ANTES" })),
-				...(req.files?.depois ?? []).map((arquivo) => ({ arquivo, tipo: "DEPOIS" })),
+				...(req.files?.antes ?? []).map((arquivo, indice) => ({
+					arquivo,
+					tipo: "ANTES",
+					legenda: legendas.antes[indice].trim(),
+				})),
+				...(req.files?.depois ?? []).map((arquivo, indice) => ({
+					arquivo,
+					tipo: "DEPOIS",
+					legenda: legendas.depois[indice].trim(),
+				})),
 			];
 			if (arquivos.length === 0) {
 				return res.status(400).json({ msg: "Selecione ao menos uma foto de antes ou depois." });
 			}
 
-			const arquivosValidados = arquivos.map(({ arquivo, tipo }) => ({
+			const arquivosValidados = arquivos.map(({ arquivo, tipo, legenda }) => ({
 				arquivo,
 				tipo,
+				legenda,
 				imagem: this.#fotoStorage.identificar(arquivo.buffer),
 			}));
 			if (arquivosValidados.some(({ imagem }) => !imagem)) {
@@ -205,7 +235,7 @@ export default class EvolucaoController {
 			}
 
 			const fotos = [];
-			for (const { arquivo, tipo, imagem } of arquivosValidados) {
+			for (const { arquivo, tipo, imagem, legenda } of arquivosValidados) {
 				const nomeArquivo = await this.#fotoStorage.salvar(arquivo.buffer, imagem.extensao);
 				arquivosSalvos.push(nomeArquivo);
 				fotos.push(
@@ -215,6 +245,7 @@ export default class EvolucaoController {
 						tipo,
 						idEvolucao,
 						tipo === "ANTES" ? "Antes do procedimento" : "Depois do procedimento",
+						legenda,
 					),
 				);
 			}
@@ -302,6 +333,12 @@ export default class EvolucaoController {
 			return res.status(500).json({ msg: "Erro interno ao excluir a foto." });
 		}
 	}
+}
+
+function obterLegendas(body, campo) {
+	const valor = body?.[campo] ?? body?.[`${campo}[]`];
+	if (valor === undefined) return [];
+	return Array.isArray(valor) ? valor : [valor];
 }
 
 function identificarImagemPorExtensao(nomeArquivo) {

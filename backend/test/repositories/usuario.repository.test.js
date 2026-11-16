@@ -3,6 +3,7 @@ import test, { after } from "node:test";
 import Database from "../../database/db.js";
 import UsuarioRepository from "../../repositories/usuario.repository.js";
 import UsuarioEntity from "../../entities/usuario.entity.js";
+import { hashPassword, isPasswordHashed, verifyPassword } from "../../utils/password.js";
 
 after(async () => {
 	await Database.fecharPool();
@@ -13,7 +14,7 @@ test("UsuarioRepository.listar retorna lista mapeada de usuários", async () => 
 	const mockDb = {
 		async ExecutaComando(sql) {
 			sqlExecutado = sql;
-			return [{ id: 1, email: "admin@sage.com", senha: "123", perfil: "ADM" }];
+			return [{ id: 1, email: "admin@sage.com", perfil: "ADM" }];
 		},
 	};
 
@@ -22,7 +23,7 @@ test("UsuarioRepository.listar retorna lista mapeada de usuários", async () => 
 
 	assert.equal(lista.length, 1);
 	assert.equal(lista[0].usu_email, "admin@sage.com");
-	assert.match(sqlExecutado, /SELECT id, email, senha, perfil FROM usuario/i);
+	assert.match(sqlExecutado, /SELECT id, email, perfil FROM usuario/i);
 });
 
 test("UsuarioRepository.gravar insere usuário e retorna id inserido", async () => {
@@ -42,7 +43,10 @@ test("UsuarioRepository.gravar insere usuário e retorna id inserido", async () 
 
 	assert.equal(id, 12);
 	assert.match(sqlExecutado, /INSERT INTO usuario/i);
-	assert.deepEqual(paramsExecutados, ["novo@sage.com", "hash123", "PROFISSIONAL"]);
+	assert.equal(paramsExecutados[0], "novo@sage.com");
+	assert.equal(paramsExecutados[2], "PROFISSIONAL");
+	assert.equal(isPasswordHashed(paramsExecutados[1]), true);
+	assert.equal(await verifyPassword("hash123", paramsExecutados[1]), true);
 });
 
 test("UsuarioRepository.atualizar executa UPDATE com valores corretos", async () => {
@@ -62,14 +66,37 @@ test("UsuarioRepository.atualizar executa UPDATE com valores corretos", async ()
 
 	assert.equal(resultado, true);
 	assert.match(sqlExecutado, /UPDATE usuario SET/i);
-	assert.deepEqual(paramsExecutados, ["atualizado@sage.com", "hashNovo", "ADM", 12]);
+	assert.equal(paramsExecutados[0], "atualizado@sage.com");
+	assert.equal(paramsExecutados[2], "ADM");
+	assert.equal(paramsExecutados[3], 12);
+	assert.equal(await verifyPassword("hashNovo", paramsExecutados[1]), true);
+});
+
+test("UsuarioRepository.atualizar preserva senha quando o campo está vazio", async () => {
+	let sqlExecutado = "";
+	let paramsExecutados = [];
+	const mockDb = {
+		async ExecutaComandoNonQuery(sql, params) {
+			sqlExecutado = sql;
+			paramsExecutados = params;
+			return true;
+		},
+	};
+
+	const repo = new UsuarioRepository(mockDb);
+	await repo.atualizar(new UsuarioEntity(12, "atualizado@sage.com", "", "ADM"));
+
+	assert.match(sqlExecutado, /UPDATE usuario SET email = \?, perfil = \? WHERE id = \?/i);
+	assert.deepEqual(paramsExecutados, ["atualizado@sage.com", "ADM", 12]);
 });
 
 test("UsuarioRepository.obter retorna entidade quando encontra e null quando não", async () => {
+	let sqlExecutado = "";
 	const mockDb = {
 		async ExecutaComando(sql, params) {
+			sqlExecutado = sql;
 			if (params[0] === 5) {
-				return [{ id: 5, email: "user5@sage.com", senha: "123", perfil: "ADM" }];
+				return [{ id: 5, email: "user5@sage.com", perfil: "ADM" }];
 			}
 			return [];
 		},
@@ -79,6 +106,7 @@ test("UsuarioRepository.obter retorna entidade quando encontra e null quando nã
 	const user = await repo.obter(5);
 	assert.ok(user);
 	assert.equal(user.usu_id, 5);
+	assert.match(sqlExecutado, /SELECT id, email, perfil FROM usuario/i);
 
 	const inexistente = await repo.obter(999);
 	assert.equal(inexistente, null);
@@ -115,12 +143,19 @@ test("UsuarioRepository.obterComRelacionamento retorna profissional com usuário
 });
 
 test("UsuarioRepository.validarAcesso retorna entidade para credenciais corretas e null para incorretas", async () => {
+	let senhaPersistida = "segredo123";
+	const comandosAtualizacao = [];
 	const mockDb = {
 		async ExecutaComando(sql, params) {
-			if (params[0] === "admin@sage.com" && params[1] === "segredo123") {
-				return [{ id: 1, email: "admin@sage.com", senha: "segredo123", perfil: "ADM" }];
+			if (params[0] === "admin@sage.com") {
+				return [{ id: 1, email: "admin@sage.com", senha: senhaPersistida, perfil: "ADM" }];
 			}
 			return [];
+		},
+		async ExecutaComandoNonQuery(sql, params) {
+			comandosAtualizacao.push({ sql, params });
+			senhaPersistida = params[0];
+			return true;
 		},
 	};
 
@@ -128,9 +163,53 @@ test("UsuarioRepository.validarAcesso retorna entidade para credenciais corretas
 	const ok = await repo.validarAcesso("admin@sage.com", "segredo123");
 	assert.ok(ok);
 	assert.equal(ok.usu_id, 1);
+	assert.equal(isPasswordHashed(senhaPersistida), true);
+	assert.equal(comandosAtualizacao.length, 1);
+	assert.match(comandosAtualizacao[0].sql, /WHERE id = \? AND senha = \?/i);
 
 	const fail = await repo.validarAcesso("admin@sage.com", "errada");
 	assert.equal(fail, null);
+});
+
+test("UsuarioRepository.validarAcesso aceita hashes e não os regrava", async () => {
+	const senhaPersistida = await hashPassword("segredo123");
+	let atualizacoes = 0;
+	const repo = new UsuarioRepository({
+		async ExecutaComando() {
+			return [{ id: 1, email: "admin@sage.com", senha: senhaPersistida, perfil: "ADM" }];
+		},
+		async ExecutaComandoNonQuery() {
+			atualizacoes++;
+		},
+	});
+
+	const usuario = await repo.validarAcesso("admin@sage.com", "segredo123");
+	assert.equal(usuario.usu_id, 1);
+	assert.equal(atualizacoes, 0);
+});
+
+test("UsuarioRepository.migrarSenhasLegadas atualiza somente senhas sem hash", async () => {
+	const senhaHash = await hashPassword("ja protegida");
+	const atualizacoes = [];
+	const repo = new UsuarioRepository({
+		async ExecutaComando() {
+			return [
+				{ id: 1, senha: "senha legada" },
+				{ id: 2, senha: senhaHash },
+			];
+		},
+		async ExecutaComandoNonQuery(sql, params) {
+			atualizacoes.push({ sql, params });
+			return true;
+		},
+	});
+
+	const total = await repo.migrarSenhasLegadas();
+
+	assert.equal(total, 1);
+	assert.equal(atualizacoes.length, 1);
+	assert.equal(atualizacoes[0].params[1], 1);
+	assert.equal(await verifyPassword("senha legada", atualizacoes[0].params[0]), true);
 });
 
 test("UsuarioRepository.obterPorEmail busca pelo email", async () => {
@@ -166,4 +245,3 @@ test("UsuarioRepository.excluir executa DELETE", async () => {
 	assert.equal(resultado, true);
 	assert.deepEqual(paramsExecutados, [4]);
 });
-

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState, useContext } from "react";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
-import appContexto, { ContextProvider } from "../context/appContext";
+import appContexto, { ContextProvider, ehAdministrador } from "../context/appContext";
 import StatusConexaoHeader from "../components/statusConexao/StatusConexaoHeader";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
@@ -28,12 +28,14 @@ import {
 	BarChart3,
 	LogOut,
 	ClipboardCheck,
+	ScrollText,
 } from "lucide-react";
 
 function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const { user, logout } = useContext(appContexto);
 	const pathname = usePathname();
+	const usuarioAdmin = ehAdministrador(user);
 
 	function isActive(href) {
 		if (!pathname) return false;
@@ -177,9 +179,16 @@ function AdminLayoutContent({ children }) {
 			name: "Sistema",
 			items: [
 				{
+					name: "Logs do Sistema",
+					href: "/adm/logs",
+					icon: ScrollText,
+					adminOnly: true,
+				},
+				{
 					name: "Saúde e Conexão",
 					href: "/adm/diagnostico",
 					icon: Activity,
+					adminOnly: true,
 				},
 			],
 		},
@@ -292,6 +301,7 @@ function AdminLayoutContent({ children }) {
 								</h2>
 								<div className="space-y-1">
 									{group.items.map((item) => {
+										if (item.adminOnly && !usuarioAdmin) return null;
 										const Icon = item.icon;
 										const itemAtivo = isActive(item.href);
 

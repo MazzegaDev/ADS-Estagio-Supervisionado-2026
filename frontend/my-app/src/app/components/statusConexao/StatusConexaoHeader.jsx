@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, CheckCircle2, ChevronRight, Cloud, Laptop, Wifi, WifiOff } from "lucide-react";
 import { apiClient } from "../../../../utils/apiClient";
+import appContexto, { ehAdministrador } from "../../context/appContext";
 
 export default function StatusConexaoHeader() {
+	const { user } = useContext(appContexto);
+	const usuarioAdmin = ehAdministrador(user);
 	const [status, setStatus] = useState("verificando"); // "conectado" | "indisponivel" | "offline"
 	const [ambiente, setAmbiente] = useState(null);
 	const [latenciaMs, setLatenciaMs] = useState(null);
@@ -35,6 +38,7 @@ export default function StatusConexaoHeader() {
 	};
 
 	useEffect(() => {
+		if (!usuarioAdmin) return undefined;
 		checarConectividade();
 
 		const lidarOnline = () => checarConectividade();
@@ -53,7 +57,9 @@ export default function StatusConexaoHeader() {
 			window.removeEventListener("offline", lidarOffline);
 			clearInterval(intervalo);
 		};
-	}, []);
+	}, [usuarioAdmin]);
+
+	if (!usuarioAdmin) return null;
 
 	const isConectado = status === "conectado";
 	const isOffline = status === "offline";

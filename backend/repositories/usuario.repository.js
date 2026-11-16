@@ -1,6 +1,7 @@
 import DataBase from "../database/db.js";
 import UsuarioEntity from "../entities/usuario.entity.js";
 import ProfissionalEntity from "../entities/profissional.entity.js";
+import { hashPassword, isPasswordHashed, verifyPassword } from "../utils/password.js";
 
 export default class UsuarioRepository {
 	#db;
@@ -13,13 +14,14 @@ export default class UsuarioRepository {
 		this.#db = db;
 	}
 	async listar() {
-		let rows = await this.#db.ExecutaComando("SELECT id, email, senha, perfil FROM usuario");
+		let rows = await this.#db.ExecutaComando("SELECT id, email, perfil FROM usuario");
 		return rows.map((row) => UsuarioEntity.toMap(row));
 	}
 
 	async gravar(entidade) {
 		let sql = "INSERT INTO usuario (email, senha, perfil) VALUES (?, ?, ?)";
-		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil];
+		const senhaHash = await hashPassword(entidade.usu_senha);
+		const values = [entidade.usu_email, senhaHash, entidade.usu_perfil];
 
 		const result = await this.#db.ExecutaComandoLastInserted(sql, values);
 
@@ -27,9 +29,13 @@ export default class UsuarioRepository {
 	}
 
 	async atualizar(entidade) {
-		let sql = "UPDATE usuario SET email = ?, senha = ?, perfil = ? WHERE id = ?";
-
-		const values = [entidade.usu_email, entidade.usu_senha, entidade.usu_perfil, entidade.usu_id];
+		const atualizaSenha = Boolean(entidade.usu_senha);
+		const sql = atualizaSenha
+			? "UPDATE usuario SET email = ?, senha = ?, perfil = ? WHERE id = ?"
+			: "UPDATE usuario SET email = ?, perfil = ? WHERE id = ?";
+		const values = atualizaSenha
+			? [entidade.usu_email, await hashPassword(entidade.usu_senha), entidade.usu_perfil, entidade.usu_id]
+			: [entidade.usu_email, entidade.usu_perfil, entidade.usu_id];
 
 		const result = await this.#db.ExecutaComandoNonQuery(sql, values);
 
@@ -38,7 +44,7 @@ export default class UsuarioRepository {
 
 	async obter(id) {
 		let rows = await this.#db.ExecutaComando(
-			"SELECT id, email, senha, perfil FROM usuario WHERE id = ?",
+			"SELECT id, email, perfil FROM usuario WHERE id = ?",
 			[id],
 		);
 		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
@@ -49,7 +55,6 @@ export default class UsuarioRepository {
         SELECT
             usuario.id AS usuario_id,
             usuario.email,
-            usuario.senha,
             usuario.perfil,
             profissional.id AS profissional_id,
             profissional.nome,
@@ -76,16 +81,48 @@ export default class UsuarioRepository {
 	}
 
 	async validarAcesso(email, senha) {
-		let rows = await this.#db.ExecutaComando(
-			"select * from usuario where email = ? and senha = ?",
-			[email, senha],
+		const [row] = await this.#db.ExecutaComando(
+			"SELECT id, email, senha, perfil FROM usuario WHERE email = ? LIMIT 1",
+			[email],
 		);
-		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
+		if (!row || !(await verifyPassword(senha, row.senha))) return null;
+
+		if (!isPasswordHashed(row.senha)) {
+			const senhaHash = await hashPassword(senha);
+			await this.#db.ExecutaComandoNonQuery(
+				"UPDATE usuario SET senha = ? WHERE id = ? AND senha = ?",
+				[senhaHash, row.id, row.senha],
+			);
+			row.senha = senhaHash;
+		}
+
+		return UsuarioEntity.toMap(row);
+	}
+
+	async migrarSenhasLegadas() {
+		const rows = await this.#db.ExecutaComando("SELECT id, senha FROM usuario");
+		let totalMigrado = 0;
+
+		for (const row of rows) {
+			if (isPasswordHashed(row.senha)) continue;
+			if (typeof row.senha !== "string") {
+				throw new TypeError(`Senha inválida para migração do usuário ${row.id}.`);
+			}
+
+			const senhaHash = await hashPassword(row.senha);
+			const atualizado = await this.#db.ExecutaComandoNonQuery(
+				"UPDATE usuario SET senha = ? WHERE id = ? AND senha = ?",
+				[senhaHash, row.id, row.senha],
+			);
+			if (atualizado) totalMigrado++;
+		}
+
+		return totalMigrado;
 	}
 
 	async obterPorEmail(email) {
 		const rows = await this.#db.ExecutaComando(
-			"SELECT id, email, senha, perfil FROM usuario WHERE email = ?",
+			"SELECT id, email, perfil FROM usuario WHERE email = ?",
 			[email],
 		);
 		return rows.length > 0 ? UsuarioEntity.toMap(rows[0]) : null;
@@ -109,7 +146,6 @@ export default class UsuarioRepository {
 
 		profissional.usu_id.usu_id = row["usuario_id"];
 		profissional.usu_id.usu_email = row["email"];
-		profissional.usu_id.usu_senha = row["senha"];
 		profissional.usu_id.usu_perfil = row["perfil"];
 
 		return profissional;

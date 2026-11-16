@@ -45,6 +45,14 @@ export default class UsuarioEntity extends Base {
 		return new UsuarioEntity(row["id"], row["email"], row["senha"], row["perfil"]);
 	}
 
+	toJSON() {
+		return {
+			usu_id: this.#usu_id,
+			usu_email: this.#usu_email,
+			usu_perfil: this.#usu_perfil,
+		};
+	}
+
 	validar() {
 		return typeof this.#usu_email === "string" && this.#usu_email.includes("@")
 			&& typeof this.#usu_senha === "string" && this.#usu_senha.length > 0

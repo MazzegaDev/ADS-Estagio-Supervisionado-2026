@@ -45,7 +45,7 @@ export default class EvolucaoRepository {
 		const placeholders = evolucoes.map(() => "?").join(", ");
 		const fotos = await this.#db.ExecutaComando(
 			`
-				SELECT id AS foto_id, caminho AS foto_caminho, descricao,
+				SELECT id AS foto_id, caminho AS foto_caminho, descricao, legenda AS foto_legenda,
 					tipo AS foto_tipo, id_progressao AS prog_id
 				FROM foto
 				WHERE id_progressao IN (${placeholders})
@@ -101,8 +101,8 @@ export default class EvolucaoRepository {
 			const inseridas = [];
 			for (const foto of fotos) {
 				const id = await this.#db.ExecutaComandoLastInserted(
-					"INSERT INTO foto (caminho, descricao, tipo, id_progressao) VALUES (?, ?, ?, ?)",
-					[foto.foto_caminho, foto.descricao, foto.foto_tipo, foto.prog_id],
+					"INSERT INTO foto (caminho, descricao, legenda, tipo, id_progressao) VALUES (?, ?, ?, ?, ?)",
+					[foto.foto_caminho, foto.descricao, foto.legenda, foto.foto_tipo, foto.prog_id],
 				);
 				if (!id) throw new Error("Não foi possível registrar uma foto da evolução.");
 				inseridas.push(id);
@@ -114,7 +114,7 @@ export default class EvolucaoRepository {
 	async listarFotosPorEvolucao(idEvolucao) {
 		const rows = await this.#db.ExecutaComando(
 			`
-				SELECT id AS foto_id, caminho AS foto_caminho, descricao,
+				SELECT id AS foto_id, caminho AS foto_caminho, descricao, legenda AS foto_legenda,
 					tipo AS foto_tipo, id_progressao AS prog_id
 				FROM foto
 				WHERE id_progressao = ?
@@ -128,7 +128,7 @@ export default class EvolucaoRepository {
 	async obterFotoPorId(id) {
 		const rows = await this.#db.ExecutaComando(
 			`
-				SELECT id AS foto_id, caminho AS foto_caminho, descricao,
+				SELECT id AS foto_id, caminho AS foto_caminho, descricao, legenda AS foto_legenda,
 					tipo AS foto_tipo, id_progressao AS prog_id
 				FROM foto
 				WHERE id = ?

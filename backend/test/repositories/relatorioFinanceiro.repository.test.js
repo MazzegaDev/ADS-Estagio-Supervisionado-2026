@@ -85,9 +85,29 @@ test("indicadores não estimam despesas, quitação ou pendências ausentes do m
 	assert.equal(indicadores.pendentes, null);
 });
 
-test("gráfico completa meses sem movimentações com zero", async () => {
+test("opções do relatório incluem atendimentos identificados por data e paciente", async () => {
+	const consultas = [];
 	const repository = new RelatorioFinanceiroRepository({
-		async ExecutaComando() {
+		async ExecutaComando(sql) {
+			consultas.push(sql);
+			if (sql.includes("AS paciente")) {
+				return [{ id: 8, data: "2026-11-10", paciente: "Ana" }];
+			}
+			return [];
+		},
+	});
+
+	const opcoes = await repository.obterOpcoesFiltros();
+
+	assert.ok(consultas.some((sql) => sql.includes("SELECT DISTINCT a.id, a.data, p.nome AS paciente")));
+	assert.deepEqual(opcoes.atendimentos, [{ id: 8, data: "2026-11-10", paciente: "Ana" }]);
+});
+
+test("gráfico completa meses sem movimentações com zero", async () => {
+	let consultaExecutada;
+	const repository = new RelatorioFinanceiroRepository({
+		async ExecutaComando(sql) {
+			consultaExecutada = sql;
 			return [
 				{ periodo: "2026-01-01", receitas: 100 },
 				{ periodo: "2026-03-01", receitas: 300 },
@@ -99,6 +119,8 @@ test("gráfico completa meses sem movimentações com zero", async () => {
 		dataFim: "2026-03-20",
 	});
 
+	assert.match(consultaExecutada, /DATE_FORMAT\(rf\.data, '%Y-%m-01'\) AS periodo/);
+	assert.match(consultaExecutada, /GROUP BY DATE_FORMAT\(rf\.data, '%Y-%m-01'\)/);
 	assert.deepEqual(grafico.map((item) => item.receitas), [100, 0, 300]);
 	assert.deepEqual(grafico.map((item) => item.periodo), ["2026-01-01", "2026-02-01", "2026-03-01"]);
 });

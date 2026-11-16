@@ -163,7 +163,7 @@ export default class RelatorioFinanceiroRepository {
 				ROUND(COALESCE(SUM(rf.valor), 0), 2) AS receitas
 			${this.#joins}
 			${consulta.where}
-			GROUP BY DATE_FORMAT(rf.data, '%Y-%m')
+			GROUP BY DATE_FORMAT(rf.data, '%Y-%m-01')
 			ORDER BY periodo ASC
 		`;
 
@@ -258,7 +258,7 @@ export default class RelatorioFinanceiroRepository {
 	}
 
 	async obterOpcoesFiltros() {
-		const [formasPagamento, pacientes, tratamentos, servicos] = await Promise.all([
+		const [formasPagamento, pacientes, tratamentos, servicos, atendimentos] = await Promise.all([
 			this.#banco.ExecutaComando(`
 				SELECT DISTINCT pagamento AS valor
 				FROM Receita_financeira
@@ -286,6 +286,12 @@ export default class RelatorioFinanceiroRepository {
 				INNER JOIN servico s ON s.id = ags.id_servico
 				ORDER BY s.nome
 			`),
+			this.#banco.ExecutaComando(`
+				SELECT DISTINCT a.id, a.data, p.nome AS paciente
+				${this.#joins}
+				WHERE a.id IS NOT NULL
+				ORDER BY a.data DESC, a.id DESC
+			`),
 		]);
 
 		return {
@@ -293,6 +299,11 @@ export default class RelatorioFinanceiroRepository {
 			pacientes: pacientes.map((linha) => ({ id: linha.id, nome: linha.nome })),
 			tratamentos: tratamentos.map((linha) => ({ id: linha.id, nome: linha.nome })),
 			servicos: servicos.map((linha) => ({ id: linha.id, nome: linha.nome })),
+			atendimentos: atendimentos.map((linha) => ({
+				id: linha.id,
+				data: linha.data,
+				paciente: linha.paciente,
+			})),
 		};
 	}
 
