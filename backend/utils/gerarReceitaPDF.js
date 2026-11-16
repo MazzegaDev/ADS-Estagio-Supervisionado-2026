@@ -1,9 +1,17 @@
 import { StandardFonts, PDFDocument } from "pdf-lib";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+import { sanitizarTextoPDF } from "./pdfRelatorioBase.helper.js";
 
 export async function gerarReceitaPDF(receita) {
-	const caminhoModeloPDF = path.join(process.cwd(), "templates", "ModeloReceita.pdf");
+	let caminhoModeloPDF = fileURLToPath(new URL("../templates/ModeloReceita.pdf", import.meta.url));
+	if (!fs.existsSync(caminhoModeloPDF)) {
+		caminhoModeloPDF = path.join(process.cwd(), "templates", "ModeloReceita.pdf");
+	}
+	if (!fs.existsSync(caminhoModeloPDF)) {
+		caminhoModeloPDF = path.join(process.cwd(), "backend", "templates", "ModeloReceita.pdf");
+	}
 
 	const modeloPDF = fs.readFileSync(caminhoModeloPDF);
 
@@ -37,7 +45,7 @@ export async function gerarReceitaPDF(receita) {
 	// DATA
 	// =========================
 
-	pagina.drawText(formatarData(receita.data), {
+	pagina.drawText(sanitizarTextoPDF(formatarData(receita.data)), {
 		x: posicoes.data.x,
 		y: posicoes.data.y,
 		size: tamanhoFonte,
@@ -48,7 +56,7 @@ export async function gerarReceitaPDF(receita) {
 	// PACIENTE
 	// =========================
 
-	pagina.drawText(`Paciente: ${receita.paciente}`, {
+	pagina.drawText(sanitizarTextoPDF(`Paciente: ${receita.paciente}`), {
 		x: posicoes.paciente.x,
 		y: posicoes.paciente.y,
 		size: tamanhoFonte,
@@ -118,7 +126,7 @@ function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanh
 	// MEDICAMENTO
 	// =========================
 
-	pagina.drawText(textoMedicamento, {
+	pagina.drawText(sanitizarTextoPDF(textoMedicamento), {
 		x: 60,
 		y,
 		size: tamanhoFonte,
@@ -129,9 +137,9 @@ function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanh
 	// QUANTIDADE POR USO
 	// =========================
 
-	const larguraMedicamento = fonte.widthOfTextAtSize(textoMedicamento, tamanhoFonte);
+	const larguraMedicamento = fonte.widthOfTextAtSize(sanitizarTextoPDF(textoMedicamento), tamanhoFonte);
 
-	const larguraQuantidade = fonte.widthOfTextAtSize(quantidadePorUso, tamanhoFonte);
+	const larguraQuantidade = fonte.widthOfTextAtSize(sanitizarTextoPDF(quantidadePorUso), tamanhoFonte);
 
 	const xQuantidade = 520 - larguraQuantidade;
 
@@ -155,7 +163,7 @@ function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanh
 	}
 
 	// Quantidade
-	pagina.drawText(quantidadePorUso, {
+	pagina.drawText(sanitizarTextoPDF(quantidadePorUso), {
 		x: xQuantidade,
 		y,
 		size: tamanhoFonte,
@@ -172,7 +180,7 @@ function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanh
 		const linhas = quebrarTexto(`Modo de usar: ${item.itreme_observacao}`, 95);
 
 		linhas.forEach((linha) => {
-			pagina.drawText(linha, {
+			pagina.drawText(sanitizarTextoPDF(linha), {
 				x: 60,
 				y,
 				size: tamanhoFonteModoUso,
@@ -191,7 +199,7 @@ function desenharMedicamento(pagina, fonte, item, index, y, tamanhoFonte, tamanh
 		const linhas = quebrarTexto(`Período de uso: ${item.itreme_tempoConsumo}`, 95);
 
 		linhas.forEach((linha) => {
-			pagina.drawText(linha, {
+			pagina.drawText(sanitizarTextoPDF(linha), {
 				x: 60,
 				y,
 				size: tamanhoFonteModoUso,
@@ -254,11 +262,16 @@ function quebrarTexto(texto, quantidadeCaracteres) {
 }
 
 function formatarData(data) {
-	const dataObj = new Date(data);
-
-	const dia = String(dataObj.getDate()).padStart(2, "0");
-	const mes = String(dataObj.getMonth() + 1).padStart(2, "0");
-	const ano = dataObj.getFullYear();
-
-	return `${dia}/${mes}/${ano}`;
+	if (!data) return "—";
+	if (data instanceof Date && !Number.isNaN(data.getTime())) {
+		const dia = String(data.getDate()).padStart(2, "0");
+		const mes = String(data.getMonth() + 1).padStart(2, "0");
+		const ano = data.getFullYear();
+		return `${dia}/${mes}/${ano}`;
+	}
+	const partes = String(data).slice(0, 10).split("-");
+	if (partes.length === 3 && partes.every(Boolean)) {
+		return `${partes[2]}/${partes[1]}/${partes[0]}`;
+	}
+	return String(data);
 }

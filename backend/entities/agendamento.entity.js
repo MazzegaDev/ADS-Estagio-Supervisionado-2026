@@ -69,17 +69,33 @@ export default class AgendamentoEntity extends Base {
     set tratamento_quantidade_sessoes(tratamento_quantidade_sessoes) { this.#tratamento_quantidade_sessoes = tratamento_quantidade_sessoes; }
 
     static toMap(row) {
+        let dataFormatada = row["data"];
+        if (dataFormatada instanceof Date) {
+            dataFormatada = [
+                dataFormatada.getFullYear(),
+                String(dataFormatada.getMonth() + 1).padStart(2, "0"),
+                String(dataFormatada.getDate()).padStart(2, "0"),
+            ].join("-");
+        } else if (typeof dataFormatada === "string") {
+            dataFormatada = dataFormatada.slice(0, 10);
+        }
+
+        let horaFormatada = row["age_hora"];
+        if (horaFormatada) {
+            horaFormatada = String(horaFormatada).slice(0, 8);
+        }
+
         const entidade = new AgendamentoEntity(
-            row["id"], 
-            row["data"], 
-            row["status"], 
-            row["observacao"], 
-            row["id_profissional"], 
+            row["id"],
+            dataFormatada,
+            row["status"],
+            row["observacao"],
+            row["id_profissional"],
             row["id_paciente"],
             row["tipo_agendamento"],
             [],
             row["id_tratamento"] ?? null,
-            row["age_hora"] ?? null
+            horaFormatada
         );
         if (row["tratamento_nome"]) entidade.tratamento_nome = row["tratamento_nome"];
         if (row["tratamento_valor_total"] != null) entidade.tratamento_valor_total = row["tratamento_valor_total"];

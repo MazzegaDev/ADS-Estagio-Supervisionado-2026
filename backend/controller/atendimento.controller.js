@@ -216,6 +216,10 @@ export default class AtendimentoController {
 
 				return res.status(200).json({ msg: "Atendimento concluído" });
 			}
+
+			return res.status(400).json({
+				msg: `Não é possível alterar o status de um atendimento com status '${atendimentoEncontrado.ate_status}'.`,
+			});
 		} catch (error) {
 			console.log(error);
 

@@ -32,9 +32,9 @@ export default class ReceitaFinanceiraRepository {
                 a.horarioFim AS ate_horarioFim,
                 a.tipo AS ate_tipo,
                 a.status AS ate_status,
-                p.id AS pac_id,
-                p.nome AS pac_nome,
-                p.cpf AS pac_cpf,
+                COALESCE(p.id, p2.id) AS pac_id,
+                COALESCE(p.nome, p2.nome, 'Não informado') AS pac_nome,
+                COALESCE(p.cpf, p2.cpf, '') AS pac_cpf,
                 t.id AS tra_id,
                 t.nome AS tra_nome,
                 t.valorTotal AS tra_valorTotal,
@@ -43,8 +43,9 @@ export default class ReceitaFinanceiraRepository {
                 COALESCE(SUM(rf.valor), 0) AS total_recebido
             FROM atendimento a
             INNER JOIN agendamento ag ON a.id_agendamento = ag.id
-            INNER JOIN Tratamento t ON a.id_tratamento = t.id
-            INNER JOIN paciente p ON t.id_paciente = p.id
+            LEFT JOIN Tratamento t ON a.id_tratamento = t.id
+            LEFT JOIN paciente p ON t.id_paciente = p.id
+            LEFT JOIN paciente p2 ON ag.id_paciente = p2.id
             LEFT JOIN profissional pro ON ag.id_profissional = pro.id
             LEFT JOIN Receita_financeira rf ON a.id = rf.id_atendimento
             WHERE a.status = 'Concluido'
@@ -68,7 +69,7 @@ export default class ReceitaFinanceiraRepository {
 
         sql += `
             GROUP BY a.id, a.data, a.horarioInicio, a.horarioFim, a.tipo, a.status, 
-                     p.id, p.nome, p.cpf, t.id, t.nome, t.valorTotal, pro.id, pro.nome
+                     p.id, p.nome, p.cpf, p2.id, p2.nome, p2.cpf, t.id, t.nome, t.valorTotal, pro.id, pro.nome
             ORDER BY a.data DESC, a.id DESC
         `;
 
