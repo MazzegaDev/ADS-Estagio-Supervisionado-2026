@@ -289,9 +289,9 @@ export default function RelatorioAvaliacoesPage() {
 		<main className="mx-auto w-full max-w-[1500px] px-5 py-8 text-[#514743] sm:px-8 sm:py-10 lg:px-12 lg:py-12">
 			<header className="flex flex-col gap-4 border-b border-[#eadbd7] pb-7 sm:flex-row sm:items-end sm:justify-between sm:pb-9">
 				<div>
-					<div className="inline-flex items-center gap-2 rounded-full bg-[#fcf0ee] px-3 py-1.5 text-xs font-semibold text-[#8b5f5b]">
+					{/* <div className="inline-flex items-center gap-2 rounded-full bg-[#fcf0ee] px-3 py-1.5 text-xs font-semibold text-[#8b5f5b]">
 						<Activity size={14} /> PAINEL EXECUTIVO
-					</div>
+					</div> */}
 					<h1 className="mt-3 text-3xl font-semibold leading-tight sm:text-4xl">
 						Relatório de Avaliações
 					</h1>
