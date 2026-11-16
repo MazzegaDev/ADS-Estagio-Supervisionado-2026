@@ -7,7 +7,12 @@ export default class RelatorioAvaliacaoRepository {
 		this.#banco = banco;
 	}
 
-	#criarFiltros({ dataInicio = "", dataFim = "", id_profissional = "" } = {}) {
+	#criarFiltros({
+		dataInicio = "",
+		dataFim = "",
+		id_profissional = "",
+		paciente = "",
+	} = {}) {
 		const filtros = [];
 		const valores = [];
 
@@ -26,6 +31,20 @@ export default class RelatorioAvaliacaoRepository {
 			valores.push(id_profissional);
 		}
 
+		if (paciente) {
+			const cpfPesquisado = paciente.replace(/\D/g, "");
+			if (cpfPesquisado) {
+				filtros.push(`(
+					pac.nome LIKE ?
+					OR REPLACE(REPLACE(REPLACE(pac.cpf, '.', ''), '-', ''), ' ', '') LIKE ?
+				)`);
+				valores.push(`%${paciente}%`, `%${cpfPesquisado}%`);
+			} else {
+				filtros.push("pac.nome LIKE ?");
+				valores.push(`%${paciente}%`);
+			}
+		}
+
 		return {
 			where: filtros.length ? `WHERE ${filtros.join(" AND ")}` : "",
 			valores,
@@ -34,20 +53,40 @@ export default class RelatorioAvaliacaoRepository {
 
 	async gerarEstatisticas(filtros = {}) {
 		const consulta = this.#criarFiltros(filtros);
-		const [resultado] = await this.#banco.ExecutaComando(
-			`
-				SELECT
-					COUNT(*) AS totalAvaliacoes,
-					MIN(av.dataAvaliacao) AS primeiraData,
-					MAX(av.dataAvaliacao) AS ultimaData
-				FROM avaliacao av
-				JOIN agendamento ag ON ag.id = av.id_agendamento
-				LEFT JOIN paciente pac ON pac.id = ag.id_paciente
-				LEFT JOIN profissional prof ON prof.id = ag.id_profissional
-				${consulta.where}
-			`,
-			consulta.valores,
-		);
+		const fromWhere = `
+			FROM avaliacao av
+			JOIN agendamento ag ON ag.id = av.id_agendamento
+			LEFT JOIN paciente pac ON pac.id = ag.id_paciente
+			LEFT JOIN profissional prof ON prof.id = ag.id_profissional
+			${consulta.where}
+		`;
+		const [resultados, destaques] = await Promise.all([
+			this.#banco.ExecutaComando(
+				`
+					SELECT
+						COUNT(*) AS totalAvaliacoes,
+						COUNT(DISTINCT pac.id) AS pacientesUnicos,
+						MIN(av.dataAvaliacao) AS primeiraData,
+						MAX(av.dataAvaliacao) AS ultimaData
+					${fromWhere}
+				`,
+				consulta.valores,
+			),
+			this.#banco.ExecutaComando(
+				`
+					SELECT
+						COALESCE(prof.nome, 'Não informado') AS profissional,
+						COUNT(*) AS quantidade
+					${fromWhere}
+					GROUP BY prof.id, prof.nome
+					ORDER BY quantidade DESC, profissional ASC
+					LIMIT 1
+				`,
+				consulta.valores,
+			),
+		]);
+		const [resultado] = resultados;
+		const [destaque] = destaques;
 		const totalAvaliacoes = Number(resultado?.totalAvaliacoes ?? 0);
 		const dataInicio = filtros.dataInicio || formatarDataBanco(resultado?.primeiraData);
 		const dataFim = filtros.dataFim || formatarDataBanco(resultado?.ultimaData);
@@ -57,11 +96,18 @@ export default class RelatorioAvaliacaoRepository {
 
 		return {
 			totalAvaliacoes,
+			pacientesUnicos: Number(resultado?.pacientesUnicos ?? 0),
 			mediaDiaria: diasNoPeriodo ? Number((totalAvaliacoes / diasNoPeriodo).toFixed(2)) : 0,
+			profissionalDestaque: destaque
+				? {
+					nome: destaque.profissional,
+					quantidade: Number(destaque.quantidade ?? 0),
+				}
+				: null,
 		};
 	}
 
-	async gerarDadosGrafico(filtros = {}) {
+	async gerarGraficos(filtros = {}) {
 		const consulta = this.#criarFiltros(filtros);
 		const agrupamento = intervaloEmDias(filtros.dataInicio, filtros.dataFim) <= 45
 			? "diario"
@@ -90,6 +136,8 @@ export default class RelatorioAvaliacaoRepository {
 					COUNT(*) AS quantidade
 				FROM avaliacao av
 				JOIN agendamento ag ON ag.id = av.id_agendamento
+				LEFT JOIN paciente pac ON pac.id = ag.id_paciente
+				LEFT JOIN profissional prof ON prof.id = ag.id_profissional
 				${consulta.where}
 				GROUP BY DATE_FORMAT(
 					DATE_SUB(av.dataAvaliacao, INTERVAL WEEKDAY(av.dataAvaliacao) DAY),
@@ -138,7 +186,9 @@ export default class RelatorioAvaliacaoRepository {
 					av.queixa,
 					av.resultado,
 					ag.status,
+					ag.observacao,
 					pac.nome AS paciente_nome,
+					pac.cpf AS paciente_cpf,
 					prof.nome AS profissional_nome
 				FROM avaliacao av
 				JOIN agendamento ag ON ag.id = av.id_agendamento

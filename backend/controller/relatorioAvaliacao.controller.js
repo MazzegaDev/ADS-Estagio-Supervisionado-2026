@@ -10,8 +10,8 @@ export default class RelatorioAvaliacaoController {
 	async obterRelatorioAvaliacao(req, res) {
 		try {
 			const query = req.query ?? {};
-			const { dataInicio, dataFim, id_profissional, idProfissional } = query;
-			const parametros = { dataInicio, dataFim, id_profissional, idProfissional };
+			const { dataInicio, dataFim, id_profissional, idProfissional, paciente } = query;
+			const parametros = { dataInicio, dataFim, id_profissional, idProfissional, paciente };
 			if (Object.values(parametros).some(
 				(valor) => valor !== undefined && typeof valor !== "string",
 			)) {
@@ -30,6 +30,7 @@ export default class RelatorioAvaliacaoController {
 				dataInicio: (dataInicio || "").trim(),
 				dataFim: (dataFim || "").trim(),
 				id_profissional: (id_profissional || idProfissional || "").trim(),
+				paciente: (paciente || "").trim(),
 			};
 
 			if (!this.#validarData(filtros.dataInicio) || !this.#validarData(filtros.dataFim)) {
@@ -48,9 +49,13 @@ export default class RelatorioAvaliacaoController {
 				return res.status(400).json({ msg: "O profissional informado não é válido." });
 			}
 
+			if (filtros.paciente.length > 100) {
+				return res.status(400).json({ msg: "A busca por paciente deve ter até 100 caracteres." });
+			}
+
 			const [estatisticas, graficos, listaDetalhada] = await Promise.all([
 				this.#repo.gerarEstatisticas(filtros),
-				this.#repo.gerarDadosGrafico(filtros),
+				this.#repo.gerarGraficos(filtros),
 				this.#repo.gerarListaDetalhada(filtros),
 			]);
 

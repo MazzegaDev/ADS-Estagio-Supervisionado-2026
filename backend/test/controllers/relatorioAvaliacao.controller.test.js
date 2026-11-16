@@ -12,9 +12,14 @@ function criarContexto() {
 	const repo = {
 		async gerarEstatisticas(filtros) {
 			chamadas.push(["estatisticas", filtros]);
-			return { totalAvaliacoes: 2, mediaDiaria: 1 };
+			return {
+				totalAvaliacoes: 2,
+				pacientesUnicos: 2,
+				mediaDiaria: 1,
+				profissionalDestaque: null,
+			};
 		},
-		async gerarDadosGrafico(filtros) {
+		async gerarGraficos(filtros) {
 			chamadas.push(["graficos", filtros]);
 			return { agrupamento: "diario", volumePorPeriodo: [], porProfissional: [] };
 		},
@@ -46,6 +51,8 @@ test("obterRelatorioAvaliacao valida datas e profissional antes de consultar", a
 		{ dataInicio: "2026-11-10", dataFim: "2026-11-09" },
 		{ id_profissional: "1 OR 1=1" },
 		{ dataInicio: ["2026-11-01"] },
+		{ paciente: ["Maria"] },
+		{ paciente: "x".repeat(101) },
 	]) {
 		await t.test(JSON.stringify(query), async () => {
 			const { controller, res, chamadas } = criarContexto();
@@ -64,6 +71,7 @@ test("obterRelatorioAvaliacao returns the complete report with validated filters
 			dataInicio: "2026-11-01",
 			dataFim: "2026-11-09",
 			id_profissional: "4",
+			paciente: "Maria",
 		},
 	}, res);
 
@@ -74,5 +82,6 @@ test("obterRelatorioAvaliacao returns the complete report with validated filters
 		dataInicio: "2026-11-01",
 		dataFim: "2026-11-09",
 		id_profissional: "4",
+		paciente: "Maria",
 	});
 });
