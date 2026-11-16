@@ -168,6 +168,11 @@ function AdminLayoutContent({ children }) {
 					href: "/adm/relatorios/avaliacoes",
 					icon: ClipboardCheck,
 				},
+				{
+					name: "Evolução de Clientes",
+					href: "/adm/relatorios/evolucoes",
+					icon: Activity,
+				},
 			],
 		},
 		{
