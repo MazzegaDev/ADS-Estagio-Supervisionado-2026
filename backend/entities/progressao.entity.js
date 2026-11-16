@@ -88,9 +88,20 @@ export default class ProgressaoEntity extends Base {
 	}
 
 	static toMap(row) {
+		let dataFormatada = row["data"];
+		if (dataFormatada instanceof Date) {
+			dataFormatada = [
+				dataFormatada.getFullYear(),
+				String(dataFormatada.getMonth() + 1).padStart(2, "0"),
+				String(dataFormatada.getDate()).padStart(2, "0"),
+			].join("-");
+		} else if (typeof dataFormatada === "string") {
+			dataFormatada = dataFormatada.slice(0, 10);
+		}
+
 		return new ProgressaoEntity(
 			row["prog_id"] ?? row["id"],
-			row["data"],
+			dataFormatada,
 			row["prog_descricao"] ?? row["descricao"],
 			row["pac_id"] ?? row["id_paciente"],
 			row["pro_id"] ?? row["id_profissional"],

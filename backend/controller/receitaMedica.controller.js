@@ -53,7 +53,10 @@ export default class ReceitaMedicaController {
 
 			const pdf = await gerarReceitaPDF(dadosPDF);
 
-			const nomePaciente = dadosReceita.pac_id.pac_nome;
+			const nomePaciente = String(dadosReceita.pac_id?.pac_nome || "Paciente")
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.replace(/[^a-zA-Z0-9_-]/g, "_");
 
 			res.setHeader("Content-Type", "application/pdf");
 
@@ -62,7 +65,7 @@ export default class ReceitaMedicaController {
 			res.send(Buffer.from(pdf));
 
 			this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"EXPORTAR",
 				"RECEITA MEDICA",
 				id,
@@ -233,7 +236,7 @@ export default class ReceitaMedicaController {
 			});
 
 			this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"CRIAR",
 				"RECEITA MEDICA",
 				idReceita,

@@ -50,17 +50,19 @@ export function sanitizarTextoPDF(valor) {
 
 export function formatarDataPDF(valor) {
 	if (!valor) return "—";
-	const data = valor instanceof Date
-		? [
-			valor.getFullYear(),
-			String(valor.getMonth() + 1).padStart(2, "0"),
-			String(valor.getDate()).padStart(2, "0"),
-		].join("-")
-		: String(valor).slice(0, 10);
-	const partes = data.split("-");
-	return partes.length === 3 && partes.every(Boolean)
+	if (valor instanceof Date) {
+		if (Number.isNaN(valor.getTime())) return "—";
+		const dia = String(valor.getDate()).padStart(2, "0");
+		const mes = String(valor.getMonth() + 1).padStart(2, "0");
+		const ano = valor.getFullYear();
+		return `${dia}/${mes}/${ano}`;
+	}
+	const str = String(valor).slice(0, 10);
+	if (str === "Invalid Da" || str.includes("NaN")) return "—";
+	const partes = str.split("-");
+	return partes.length === 3 && partes.every((p) => p && !Number.isNaN(Number(p)))
 		? `${partes[2]}/${partes[1]}/${partes[0]}`
-		: data;
+		: str;
 }
 
 export function formatarPeriodoPDF(dataInicio, dataFim) {

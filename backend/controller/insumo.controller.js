@@ -191,23 +191,28 @@ export default class InsumoController {
 			const body = req.body;
 
 			const { servIns_unidades, serv_id, ins_id } = body;
+			const idServico = typeof serv_id === "object" && serv_id !== null ? serv_id.serv_id : serv_id;
+			const idInsumo = typeof ins_id === "object" && ins_id !== null ? ins_id.ins_id : ins_id;
 
-			const servico = await this.#serv_repo.consultarPorId(serv_id.serv_id);
+			const servico = await this.#serv_repo.consultarPorId(idServico);
 			if (!servico) {
 				throw new AppError("Serviço não encontrado", 404);
 			}
 
-			await this.#ins_repo.consultarPorId(ins_id.ins_id);
+			const insumo = await this.#ins_repo.consultarPorId(idInsumo);
+			if (!insumo) {
+				throw new AppError("Insumo não encontrado", 404);
+			}
 
-			if (servIns_unidades > 0) {
+			if (servIns_unidades === undefined || servIns_unidades === null || Number(servIns_unidades) <= 0) {
 				throw new AppError("A unidade deve ser maior que zero", 400);
 			}
 
 			const insumoServicoEntity = new ServicoInsumoEntity(
 				0,
-				servIns_unidades,
-				new ServicoEntity(serv_id.serv_id),
-				new InsumoEntity(ins_id.ins_id),
+				Number(servIns_unidades),
+				new ServicoEntity(idServico),
+				new InsumoEntity(idInsumo),
 			);
 
 			const insumoServico = await this.#ins_repo.registrarConsumo(insumoServicoEntity);

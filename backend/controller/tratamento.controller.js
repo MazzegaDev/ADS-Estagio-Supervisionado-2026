@@ -97,7 +97,7 @@ export default class TratamentoController {
 			});
 
 			this.#log.gerarLog(
-				req.usuarioLogado.usu_id,
+				req.usuarioLogado?.usu_id,
 				"CRIAR",
 				"TRATAMENTO",
 				tratamentoId,
@@ -198,10 +198,7 @@ export default class TratamentoController {
 					throw new Error("Não foi possivel atualizar os dados do tratamento");
 				}
 
-				const deletado = await this.#tRepository.deletarTratamentoServico(tra_id);
-				if (!deletado) {
-					throw new Error("Erro ao deletar servicos antigos");
-				}
+				await this.#tRepository.deletarTratamentoServico(tra_id);
 
 				for (const servicos of servicosValidados) {
 					const servicoEncontrado = await this.#sRepository.consultarPorId(servicos);

@@ -32,7 +32,8 @@ export default class ReceitaFinanceiraController {
 			if (!atendimento) {
 				return res.status(404).json({ msg: "Atendimento não encontrado." });
 			}
-			if (atendimento.ate_status !== "Concluido" || atendimento.age_status === "Cancelado") {
+			const statusAgendamento = atendimento.age_id?.age_status ?? atendimento.age_status;
+			if (atendimento.ate_status !== "Concluido" || statusAgendamento === "Cancelado") {
 				return res
 					.status(400)
 					.json({ msg: "Apenas atendimentos realizados podem ter receita financeira." });
@@ -124,7 +125,8 @@ export default class ReceitaFinanceiraController {
 			if (!atendimento) {
 				return res.status(404).json({ msg: "Atendimento não encontrado." });
 			}
-			if (atendimento.ate_status !== "Concluido" || atendimento.age_status === "Cancelado") {
+			const statusAgendamento = atendimento.age_id?.age_status ?? atendimento.age_status;
+			if (atendimento.ate_status !== "Concluido" || statusAgendamento === "Cancelado") {
 				return res
 					.status(400)
 					.json({ msg: "Apenas atendimentos realizados podem ter receita financeira." });

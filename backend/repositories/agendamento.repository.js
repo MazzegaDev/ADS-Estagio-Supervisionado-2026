@@ -49,9 +49,20 @@ export default class AgendamentoRepository {
     }
 
     async verificarDisponibilidade(id_profissional, data, hora, id_agendamento = null, tipo_agendamento = null) {
+        let dataStr = data;
+        if (dataStr instanceof Date) {
+            dataStr = [
+                dataStr.getFullYear(),
+                String(dataStr.getMonth() + 1).padStart(2, "0"),
+                String(dataStr.getDate()).padStart(2, "0"),
+            ].join("-");
+        } else if (typeof dataStr === "string") {
+            dataStr = dataStr.slice(0, 10);
+        }
+
         const bloqueioDiaInteiro = tipo_agendamento === "Bloqueio Administrativo"
             && (hora === "00:00" || hora === "00:00:00");
-        const valores = [id_profissional, data];
+        const valores = [id_profissional, dataStr];
         let filtroId = "";
 
         if (id_agendamento !== null && id_agendamento !== undefined) {
@@ -63,7 +74,7 @@ export default class AgendamentoRepository {
             : `AND status NOT IN ('Cancelado', 'Faltou')
                AND (
                    age_hora = ?
-                   OR (tipo_agendamento = 'Bloqueio Administrativo' AND age_hora = '00:00:00')
+                   OR (tipo_agendamento = 'Bloqueio Administrativo' AND (age_hora = '00:00:00' OR age_hora = '00:00'))
                )`;
         if (!bloqueioDiaInteiro) valores.push(hora);
         if (id_agendamento !== null && id_agendamento !== undefined) valores.push(id_agendamento);
@@ -103,37 +114,46 @@ export default class AgendamentoRepository {
     }
 
     async gravar(entidade) {
-        let sql = "INSERT INTO agendamento (data, age_hora, status, observacao, id_profissional, id_paciente, tipo_agendamento, id_tratamento) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        
-        let idAgendamento = await this.banco.ExecutaComandoLastInserted(sql, [
-            entidade.age_data, 
-            entidade.age_hora,
-            entidade.age_status, 
-            entidade.age_observacao, 
-            entidade.age_id_profissional, 
-            entidade.age_id_paciente,
-            entidade.age_tipo_agendamento,
-            entidade.age_id_tratamento || null
-        ]);
+        const executarTransacao = typeof this.banco?.ExecutaTransacao === "function"
+            ? (op) => this.banco.ExecutaTransacao(op)
+            : (op) => op();
 
-        let servicosParaInserir = entidade.age_servicos || [];
-        if ((!servicosParaInserir || servicosParaInserir.length === 0) && entidade.age_id_tratamento) {
-            const servicosTratamento = await this.banco.ExecutaComando(
-                "SELECT id_servico FROM tratamento_servico WHERE id_tratamento = ?",
-                [entidade.age_id_tratamento]
-            );
-            servicosParaInserir = servicosTratamento.map(st => st.id_servico);
-        }
+        return await executarTransacao(async () => {
+            let sql = "INSERT INTO agendamento (data, age_hora, status, observacao, id_profissional, id_paciente, tipo_agendamento, id_tratamento) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            const horaNormalizada = typeof entidade.age_hora === "string" && entidade.age_hora.length === 5
+                ? `${entidade.age_hora}:00`
+                : (entidade.age_hora || "08:00:00");
 
-        if (servicosParaInserir && servicosParaInserir.length > 0) {
-            for (let id_servico of servicosParaInserir) {
-                await this.banco.ExecutaComandoNonQuery(
-                    "INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES (?, ?)",
-                    [idAgendamento, id_servico]
+            let idAgendamento = await this.banco.ExecutaComandoLastInserted(sql, [
+                entidade.age_data,
+                horaNormalizada,
+                entidade.age_status,
+                entidade.age_observacao,
+                entidade.age_id_profissional,
+                entidade.age_id_paciente,
+                entidade.age_tipo_agendamento,
+                entidade.age_id_tratamento || null
+            ]);
+
+            let servicosParaInserir = entidade.age_servicos || [];
+            if ((!servicosParaInserir || servicosParaInserir.length === 0) && entidade.age_id_tratamento) {
+                const servicosTratamento = await this.banco.ExecutaComando(
+                    "SELECT id_servico FROM tratamento_servico WHERE id_tratamento = ?",
+                    [entidade.age_id_tratamento]
                 );
+                servicosParaInserir = servicosTratamento.map(st => st.id_servico);
             }
-        }
-        return true;
+
+            if (servicosParaInserir && servicosParaInserir.length > 0) {
+                for (let id_servico of servicosParaInserir) {
+                    await this.banco.ExecutaComandoNonQuery(
+                        "INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES (?, ?)",
+                        [idAgendamento, id_servico]
+                    );
+                }
+            }
+            return true;
+        });
     }
 
     async obter(id) {
@@ -159,39 +179,49 @@ export default class AgendamentoRepository {
     }
 
     async atualizar(entidade) {
-        let sql = "UPDATE agendamento SET data = ?, age_hora = ?, status = ?, observacao = ?, id_profissional = ?, id_paciente = ?, tipo_agendamento = ?, id_tratamento = ? WHERE id = ?";
-        await this.banco.ExecutaComandoNonQuery(sql, [
-            entidade.age_data, 
-            entidade.age_hora,
-            entidade.age_status, 
-            entidade.age_observacao, 
-            entidade.age_id_profissional, 
-            entidade.age_id_paciente, 
-            entidade.age_tipo_agendamento,
-            entidade.age_id_tratamento || null,
-            entidade.age_id
-        ]);
+        const executarTransacao = typeof this.banco?.ExecutaTransacao === "function"
+            ? (op) => this.banco.ExecutaTransacao(op)
+            : (op) => op();
 
-        await this.banco.ExecutaComandoNonQuery("DELETE FROM agendamento_servico WHERE id_agendamento = ?", [entidade.age_id]);
-        
-        let servicosParaInserir = entidade.age_servicos || [];
-        if ((!servicosParaInserir || servicosParaInserir.length === 0) && entidade.age_id_tratamento) {
-            const servicosTratamento = await this.banco.ExecutaComando(
-                "SELECT id_servico FROM tratamento_servico WHERE id_tratamento = ?",
-                [entidade.age_id_tratamento]
-            );
-            servicosParaInserir = servicosTratamento.map(st => st.id_servico);
-        }
+        return await executarTransacao(async () => {
+            let sql = "UPDATE agendamento SET data = ?, age_hora = ?, status = ?, observacao = ?, id_profissional = ?, id_paciente = ?, tipo_agendamento = ?, id_tratamento = ? WHERE id = ?";
+            const horaNormalizada = typeof entidade.age_hora === "string" && entidade.age_hora.length === 5
+                ? `${entidade.age_hora}:00`
+                : (entidade.age_hora || "08:00:00");
 
-        if (servicosParaInserir && servicosParaInserir.length > 0) {
-            for (let id_servico of servicosParaInserir) {
-                await this.banco.ExecutaComandoNonQuery(
-                    "INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES (?, ?)",
-                    [entidade.age_id, id_servico]
+            await this.banco.ExecutaComandoNonQuery(sql, [
+                entidade.age_data,
+                horaNormalizada,
+                entidade.age_status,
+                entidade.age_observacao,
+                entidade.age_id_profissional,
+                entidade.age_id_paciente,
+                entidade.age_tipo_agendamento,
+                entidade.age_id_tratamento || null,
+                entidade.age_id
+            ]);
+
+            await this.banco.ExecutaComandoNonQuery("DELETE FROM agendamento_servico WHERE id_agendamento = ?", [entidade.age_id]);
+
+            let servicosParaInserir = entidade.age_servicos || [];
+            if ((!servicosParaInserir || servicosParaInserir.length === 0) && entidade.age_id_tratamento) {
+                const servicosTratamento = await this.banco.ExecutaComando(
+                    "SELECT id_servico FROM tratamento_servico WHERE id_tratamento = ?",
+                    [entidade.age_id_tratamento]
                 );
+                servicosParaInserir = servicosTratamento.map(st => st.id_servico);
             }
-        }
-        return true;
+
+            if (servicosParaInserir && servicosParaInserir.length > 0) {
+                for (let id_servico of servicosParaInserir) {
+                    await this.banco.ExecutaComandoNonQuery(
+                        "INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES (?, ?)",
+                        [entidade.age_id, id_servico]
+                    );
+                }
+            }
+            return true;
+        });
     }
 
     async atualizarStatus(id, status) {
