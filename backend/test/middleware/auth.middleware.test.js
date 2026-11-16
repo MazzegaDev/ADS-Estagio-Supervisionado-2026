@@ -97,6 +97,25 @@ test("usuário não ADM sem profissional recebe acesso geral", async () => {
 	assert.equal(res.statusCode, null);
 });
 
+test("usuário PACIENTE não acessa rotas internas autenticadas", async () => {
+	const auth = new AuthMiddleware({
+		async obterComRelacionamento() {
+			return null;
+		},
+		async obter() {
+			return { usu_id: 15, usu_perfil: "PACIENTE" };
+		},
+	});
+	const token = auth.gerarToken(15, "paciente@example.com", "PACIENTE");
+	const res = criarResposta();
+
+	await auth.validarToken({ cookies: { token } }, res, () => {
+		assert.fail("Conta de paciente não deve acessar endpoints internos.");
+	});
+
+	assert.equal(res.statusCode, 403);
+});
+
 test("usuário não ADM sem profissional não recebe acesso administrativo", async () => {
 	const auth = new AuthMiddleware({
 		async obterComRelacionamento() {

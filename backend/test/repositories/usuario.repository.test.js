@@ -49,6 +49,27 @@ test("UsuarioRepository.gravar insere usuário e retorna id inserido", async () 
 	assert.equal(await verifyPassword("hash123", paramsExecutados[1]), true);
 });
 
+test("gravarCadastroPublico fixa o perfil PACIENTE e usa bcrypt", async () => {
+	let sqlExecutado = "";
+	let paramsExecutados = [];
+	const repo = new UsuarioRepository({
+		async ExecutaComandoLastInserted(sql, params) {
+			sqlExecutado = sql;
+			paramsExecutados = params;
+			return 25;
+		},
+	});
+
+	const id = await repo.gravarCadastroPublico("paciente@example.com", "senhaSegura123");
+
+	assert.equal(id, 25);
+	assert.match(sqlExecutado, /INSERT INTO usuario \(email, senha, perfil\) VALUES \(\?, \?, \?\)/i);
+	assert.equal(paramsExecutados[0], "paciente@example.com");
+	assert.equal(paramsExecutados[2], "PACIENTE");
+	assert.match(paramsExecutados[1], /^\$2[aby]\$12\$/);
+	assert.equal(await verifyPassword("senhaSegura123", paramsExecutados[1]), true);
+});
+
 test("UsuarioRepository.atualizar executa UPDATE com valores corretos", async () => {
 	let sqlExecutado = "";
 	let paramsExecutados = [];

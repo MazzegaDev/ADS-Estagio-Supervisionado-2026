@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LockKeyhole, Mail, Stethoscope } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Mail, Stethoscope, UserPlus } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { apiClient } from "../../utils/apiClient";
 
@@ -125,7 +126,16 @@ export default function Home() {
 						>
 							{enviando ? "Entrando..." : "Entrar"}
 						</button>
-
+						<div className="flex items-center justify-center gap-2 text-sm text-[#8a7773]">
+							<span>Ainda não possui uma conta?</span>
+							<Link
+								href="/cadastro"
+								className="inline-flex items-center gap-1 font-semibold text-[#b05f58] transition hover:text-[#8b5f5b]"
+							>
+								<UserPlus size={16} />
+								Criar conta
+							</Link>
+						</div>
 					</form>
 				</section>
 			</main>
