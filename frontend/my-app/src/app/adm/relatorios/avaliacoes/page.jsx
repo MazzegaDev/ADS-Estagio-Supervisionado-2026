@@ -21,6 +21,7 @@ import {
 	ClipboardCheck,
 	Download,
 	LoaderCircle,
+	RotateCcw,
 	Search,
 	Stethoscope,
 	Users,
@@ -40,6 +41,7 @@ function datasDoMesAtual() {
 		dataInicio: `${dataFim.slice(0, 7)}-01`,
 		dataFim,
 		id_profissional: "",
+		paciente: "",
 	};
 }
 
@@ -55,7 +57,7 @@ function formatarQuantidade(valor) {
 
 function csvSeguro(valor) {
 	const texto = String(valor ?? "").replace(/^\uFEFF/, "");
-	const protegido = /^[\t\r\n ]*[=+\-@]/.test(texto) ? `'${texto}` : texto;
+	const protegido = /^[\s\uFEFF]*[=+\-@]/.test(texto) ? `'${texto}` : texto;
 	return `"${protegido.replace(/"/g, '""')}"`;
 }
 
@@ -142,6 +144,7 @@ export default function RelatorioAvaliacoesPage() {
 	});
 	const [carregando, setCarregando] = useState(true);
 	const [erro, setErro] = useState("");
+	const [erroProfissionais, setErroProfissionais] = useState("");
 	const requisicaoAtual = useRef(0);
 
 	useEffect(() => {
@@ -155,7 +158,7 @@ export default function RelatorioAvaliacoesPage() {
 				if (ativo) setProfissionais(resposta);
 			} catch (error) {
 				console.error("Erro ao carregar profissionais do relatório de avaliações", error);
-				if (ativo) setErro("Não foi possível carregar a lista de profissionais.");
+				if (ativo) setErroProfissionais("Não foi possível carregar a lista de profissionais.");
 			}
 		}
 		carregarProfissionais();
@@ -172,6 +175,9 @@ export default function RelatorioAvaliacoesPage() {
 		});
 		if (filtrosAplicados.id_profissional) {
 			parametros.set("id_profissional", filtrosAplicados.id_profissional);
+		}
+		if (filtrosAplicados.paciente) {
+			parametros.set("paciente", filtrosAplicados.paciente);
 		}
 		setCarregando(true);
 		setErro("");
@@ -214,6 +220,12 @@ export default function RelatorioAvaliacoesPage() {
 		setFiltros((atuais) => ({ ...atuais, [chave]: valor }));
 	}
 
+	function limparFiltros() {
+		const filtrosLimpos = datasDoMesAtual();
+		setFiltros(filtrosLimpos);
+		setFiltrosAplicados(filtrosLimpos);
+	}
+
 	function buscarRelatorio(event) {
 		event.preventDefault();
 		const hoje = datasDoMesAtual().dataFim;
@@ -233,13 +245,25 @@ export default function RelatorioAvaliacoesPage() {
 	}
 
 	function exportarCsv() {
-		const cabecalho = ["Data", "Paciente", "Profissional responsável", "Status", "Resumo"];
+		const cabecalho = [
+			"Data",
+			"Paciente",
+			"CPF do paciente",
+			"Profissional responsável",
+			"Queixa / objetivo",
+			"Resultado / diagnóstico",
+			"Status",
+			"Observações",
+		];
 		const linhas = relatorio.listaDetalhada.map((avaliacao) => [
 			formatarData(avaliacao.dataAvaliacao),
 			avaliacao.paciente_nome || "—",
+			avaliacao.paciente_cpf || "—",
 			avaliacao.profissional_nome || "—",
+			avaliacao.queixa || "—",
+			avaliacao.resultado || "—",
 			avaliacao.status || "—",
-			avaliacao.resultado || avaliacao.queixa || "—",
+			avaliacao.observacao || "—",
 		]);
 		const conteudo = [cabecalho, ...linhas]
 			.map((linha) => linha.map(csvSeguro).join(";"))
@@ -248,14 +272,15 @@ export default function RelatorioAvaliacoesPage() {
 		const url = URL.createObjectURL(arquivo);
 		const link = document.createElement("a");
 		link.href = url;
-		link.download = `relatorio-avaliacoes-${filtros.dataInicio}-${filtros.dataFim}.csv`;
+		link.download = `relatorio-avaliacoes-${filtrosAplicados.dataInicio}-${filtrosAplicados.dataFim}.csv`;
 		document.body.appendChild(link);
 		link.click();
 		link.remove();
 		URL.revokeObjectURL(url);
 	}
 
-	const melhorProfissional = relatorio.graficos.porProfissional[0];
+	const melhorProfissional = relatorio.estatisticas.profissionalDestaque;
+	const mensagemErro = erro || erroProfissionais;
 	const classeCampo = "mt-1 w-full rounded-xl border border-[#eadbd7] bg-white px-3.5 py-3 text-sm text-[#514743] outline-none transition focus:border-[#b9827d] focus:ring-2 focus:ring-[#b9827d]/20";
 	const dadosTemporais = relatorio.graficos.volumePorPeriodo;
 	const distribuicao = relatorio.graficos.porProfissional;
@@ -284,7 +309,7 @@ export default function RelatorioAvaliacoesPage() {
 
 			<form
 				onSubmit={buscarRelatorio}
-				className="mt-7 grid gap-4 rounded-2xl border border-[#eadbd7] bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_auto_auto] lg:items-end"
+				className="mt-7 grid gap-4 rounded-2xl border border-[#eadbd7] bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.1fr_1.3fr_auto_auto_auto] lg:items-end"
 			>
 				<div>
 					<label htmlFor="avaliacoes-data-inicio" className="text-xs font-semibold uppercase tracking-wide text-[#8b7b76]">
@@ -293,6 +318,7 @@ export default function RelatorioAvaliacoesPage() {
 					<input
 						id="avaliacoes-data-inicio"
 						type="date"
+						lang="pt-BR"
 						required
 						max={datasDoMesAtual().dataFim}
 						value={filtros.dataInicio}
@@ -307,6 +333,7 @@ export default function RelatorioAvaliacoesPage() {
 					<input
 						id="avaliacoes-data-fim"
 						type="date"
+						lang="pt-BR"
 						required
 						max={datasDoMesAtual().dataFim}
 						value={filtros.dataFim}
@@ -332,13 +359,35 @@ export default function RelatorioAvaliacoesPage() {
 						))}
 					</select>
 				</div>
+				<div>
+					<label htmlFor="avaliacoes-paciente" className="text-xs font-semibold uppercase tracking-wide text-[#8b7b76]">
+						Paciente
+					</label>
+					<input
+						id="avaliacoes-paciente"
+						type="search"
+						maxLength={100}
+						placeholder="Nome ou CPF"
+						value={filtros.paciente}
+						onChange={(event) => alterarFiltro("paciente", event.target.value)}
+						className={classeCampo}
+					/>
+				</div>
 				<button
 					type="submit"
 					disabled={carregando}
 					className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#8b5f5b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#754d49] focus:outline-none focus:ring-2 focus:ring-[#b9827d] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
 				>
 					{carregando ? <LoaderCircle size={17} className="animate-spin" /> : <Search size={17} />}
-					{carregando ? "Consultando..." : "Gerar relatório"}
+					{carregando ? "Consultando..." : "Filtrar / Consultar"}
+				</button>
+				<button
+					type="button"
+					onClick={limparFiltros}
+					disabled={carregando}
+					className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#eadbd7] bg-white px-4 py-3 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#fffaf9] focus:outline-none focus:ring-2 focus:ring-[#b9827d] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+				>
+					<RotateCcw size={16} /> Limpar filtros
 				</button>
 				<button
 					type="button"
@@ -346,17 +395,17 @@ export default function RelatorioAvaliacoesPage() {
 					disabled={carregando || relatorio.listaDetalhada.length === 0}
 					className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#b9827d] bg-[#fcf0ee] px-4 py-3 text-sm font-semibold text-[#8b5f5b] transition hover:bg-[#f5e1dd] focus:outline-none focus:ring-2 focus:ring-[#b9827d] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					<Download size={17} /> Exportar para CSV
+					<Download size={17} /> Exportar CSV
 				</button>
 			</form>
 
-			{erro && (
+			{mensagemErro && (
 				<div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-					{erro}
+					{mensagemErro}
 				</div>
 			)}
 
-			<section aria-label="Indicadores de avaliações" className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+			<section aria-label="Indicadores de avaliações" className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<CartaoIndicador
 					titulo="Total de avaliações"
 					valor={carregando ? "—" : formatarQuantidade(relatorio.estatisticas.totalAvaliacoes)}
@@ -364,13 +413,18 @@ export default function RelatorioAvaliacoesPage() {
 					icone={ClipboardCheck}
 				/>
 				<CartaoIndicador
+					titulo="Pacientes únicos"
+					valor={carregando ? "—" : formatarQuantidade(relatorio.estatisticas.pacientesUnicos)}
+					detalhe="Pessoas avaliadas no período"
+					icone={Users}
+				/>
+				<CartaoIndicador
 					titulo="Profissional destaque"
-					valor={carregando ? "—" : melhorProfissional?.profissional || "—"}
+					valor={carregando ? "—" : melhorProfissional?.nome || "—"}
 					detalhe={melhorProfissional
 						? `${formatarQuantidade(melhorProfissional.quantidade)} avaliação(ões) no período`
 						: "Sem avaliações para o filtro selecionado"}
 					icone={Stethoscope}
-					destaque
 				/>
 				<CartaoIndicador
 					titulo="Média diária"
@@ -508,17 +562,19 @@ export default function RelatorioAvaliacoesPage() {
 							<ClipboardCheck size={22} />
 						</span>
 						<p className="mt-3 text-sm font-semibold text-[#514743]">Nenhuma avaliação encontrada</p>
-						<p className="mt-1 text-xs text-[#8b7b76]">Tente outro período ou remova o filtro de profissional.</p>
+						<p className="mt-1 text-xs text-[#8b7b76]">Tente outro período ou ajuste os filtros de paciente e profissional.</p>
 					</div>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[760px] border-collapse text-left">
+						<table className="w-full min-w-[1100px] border-collapse text-left">
 							<thead className="bg-[#fffaf9]">
 								<tr className="text-[11px] font-semibold uppercase tracking-wide text-[#8b7b76]">
 									<th className="px-6 py-3.5">Data</th>
 									<th className="px-6 py-3.5">Paciente</th>
 									<th className="px-6 py-3.5">Profissional responsável</th>
-									<th className="px-6 py-3.5">Resumo / Status</th>
+									<th className="px-6 py-3.5">Queixa / objetivo</th>
+									<th className="px-6 py-3.5">Resultado / diagnóstico</th>
+									<th className="px-6 py-3.5">Status / observações</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-[#f1e8e5]">
@@ -534,6 +590,12 @@ export default function RelatorioAvaliacoesPage() {
 											{avaliacao.profissional_nome || "—"}
 										</td>
 										<td className="max-w-[420px] px-6 py-4">
+											<p className="text-sm text-[#6f625e]">{avaliacao.queixa || "—"}</p>
+										</td>
+										<td className="max-w-[420px] px-6 py-4">
+											<p className="text-sm text-[#6f625e]">{avaliacao.resultado || "—"}</p>
+										</td>
+										<td className="max-w-[420px] px-6 py-4">
 											<div className="flex flex-wrap items-center gap-2">
 												<span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
 													avaliacao.status
@@ -542,8 +604,8 @@ export default function RelatorioAvaliacoesPage() {
 												}`}>
 													{avaliacao.status || "—"}
 												</span>
-												<p className="min-w-0 flex-1 truncate text-sm text-[#6f625e]" title={avaliacao.resultado || avaliacao.queixa || ""}>
-													{avaliacao.resultado || avaliacao.queixa || "—"}
+												<p className="min-w-0 flex-1 text-sm text-[#6f625e]" title={avaliacao.observacao || ""}>
+													{avaliacao.observacao || "—"}
 												</p>
 											</div>
 										</td>
