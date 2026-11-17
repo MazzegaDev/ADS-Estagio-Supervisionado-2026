@@ -190,7 +190,7 @@ export default class AuthController {
 
 			return res.status(200).json({ msg: msgGenerica });
 		} catch (error) {
-			console.error("Erro ao solicitar reset de senha:", error?.code || error?.name || "Error");
+			console.error("Erro ao solicitar reset de senha:", error);
 			return res.status(500).json({ msg: "Não foi possível processar a solicitação." });
 		}
 	}
