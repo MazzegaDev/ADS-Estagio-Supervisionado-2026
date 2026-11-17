@@ -22,4 +22,12 @@ router.post("/logout", (req, res) => {
    ctrl.logout(req, res);
 })
 
+router.post("/recuperar-senha", (req, res) => {
+   ctrl.solicitarResetSenha(req, res);
+})
+
+router.post("/redefinir-senha", (req, res) => {
+   ctrl.redefinirSenha(req, res);
+})
+
 export default router;

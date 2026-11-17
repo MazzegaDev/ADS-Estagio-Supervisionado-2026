@@ -9,6 +9,9 @@ import {
 	obterDigitos,
 	validarCPF,
 } from "../utils/cadastroPublico.validation.js";
+import { randomBytes } from "node:crypto";
+import { hashPasswordBcrypt } from "../utils/password.js";
+import { enviarEmailRedefinicaoSenha } from "../utils/email.js";
 
 export default class AuthController {
 	#userRepo;
@@ -162,6 +165,60 @@ export default class AuthController {
 		} catch (error) {
 			console.log("Erro ao efetuar logout:", error);
 			return res.status(500).json({ msg: "Não foi possível encerrar a sessão." });
+		}
+	}
+
+	async solicitarResetSenha(req, res) {
+		try {
+			const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+			const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+			if (!email || !emailRegex.test(email)) {
+				return res.status(400).json({ msg: "Informe um e-mail válido." });
+			}
+
+			const usuario = await this.#userRepo.obterPorEmail(email);
+			const msgGenerica = "Se este e-mail estiver cadastrado, você receberá as instruções em breve.";
+			if (!usuario) {
+				return res.status(200).json({ msg: msgGenerica });
+			}
+
+			const token = randomBytes(32).toString("hex");
+			const expiracao = new Date(Date.now() + 60 * 60 * 1000);
+
+			await this.#userRepo.gravarTokenReset(usuario.usu_id, token, expiracao);
+			await enviarEmailRedefinicaoSenha(email, token);
+
+			return res.status(200).json({ msg: msgGenerica });
+		} catch (error) {
+			console.error("Erro ao solicitar reset de senha:", error?.code || error?.name || "Error");
+			return res.status(500).json({ msg: "Não foi possível processar a solicitação." });
+		}
+	}
+
+	async redefinirSenha(req, res) {
+		try {
+			const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+			const senha = typeof req.body?.senha === "string" ? req.body.senha : "";
+
+			if (!token || !senha || Buffer.byteLength(senha) < 6 || Buffer.byteLength(senha) > 72) {
+				return res.status(400).json({ msg: "Token ou senha inválidos." });
+			}
+
+			const idUsuario = await this.#userRepo.consumirTokenReset(token);
+			if (!idUsuario) {
+				return res.status(400).json({ msg: "Link inválido ou expirado." });
+			}
+
+			const senhaHash = await hashPasswordBcrypt(senha);
+			await this.#banco.ExecutaComandoNonQuery(
+				"UPDATE usuario SET senha = ? WHERE id = ?",
+				[senhaHash, idUsuario],
+			);
+
+			return res.status(200).json({ msg: "Senha redefinida com sucesso." });
+		} catch (error) {
+			console.error("Erro ao redefinir senha:", error?.code || error?.name || "Error");
+			return res.status(500).json({ msg: "Não foi possível redefinir a senha." });
 		}
 	}
 }

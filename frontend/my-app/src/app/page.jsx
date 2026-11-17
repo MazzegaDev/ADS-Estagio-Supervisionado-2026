@@ -126,7 +126,16 @@ export default function Home() {
 						>
 							{enviando ? "Entrando..." : "Entrar"}
 						</button>
-						<div className="flex items-center justify-center gap-2 text-sm text-[#8a7773]">
+						<div className="text-right -mt-2">
+					<Link
+						href="/recuperar-senha"
+						className="text-sm font-medium text-[#b05f58] transition hover:text-[#8b5f5b]"
+					>
+						Esqueceu sua senha?
+					</Link>
+				</div>
+
+				<div className="flex items-center justify-center gap-2 text-sm text-[#8a7773]">
 							<span>Ainda não possui uma conta?</span>
 							<Link
 								href="/cadastro"

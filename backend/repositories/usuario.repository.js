@@ -145,6 +145,29 @@ export default class UsuarioRepository {
 		return result;
 	}
 
+	async gravarTokenReset(idUsuario, token, expiracao) {
+		const sql = `
+			INSERT INTO reset_senha (id_usuario, token, expiracao, usado)
+			VALUES (?, ?, ?, 0)
+			ON DUPLICATE KEY UPDATE token = VALUES(token), expiracao = VALUES(expiracao), usado = 0
+		`;
+		await this.#db.ExecutaComandoNonQuery(sql, [idUsuario, token, expiracao]);
+	}
+
+	async consumirTokenReset(token) {
+		const [row] = await this.#db.ExecutaComando(
+			`SELECT id, id_usuario, expiracao, usado FROM reset_senha
+			 WHERE token = ? LIMIT 1`,
+			[token],
+		);
+		if (!row || row.usado || new Date(row.expiracao) < new Date()) return null;
+		await this.#db.ExecutaComandoNonQuery(
+			"UPDATE reset_senha SET usado = 1 WHERE id = ?",
+			[row.id],
+		);
+		return row.id_usuario;
+	}
+
 	toInnerJoin(row) {
 		let profissional = new ProfissionalEntity();
 
