@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Save } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
-import { apiClient } from "../../../../utils/apiClient";
+import { apiClient } from "../../../utils/apiClient";
 
 function RedefinirSenhaForm() {
 	const router = useRouter();

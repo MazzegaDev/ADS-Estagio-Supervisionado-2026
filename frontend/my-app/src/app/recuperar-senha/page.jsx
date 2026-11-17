@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Mail, Send } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
-import { apiClient } from "../../../../utils/apiClient";
+import { apiClient } from "../../../utils/apiClient";
 
 export default function RecuperarSenhaPage() {
 	const [email, setEmail] = useState("");
