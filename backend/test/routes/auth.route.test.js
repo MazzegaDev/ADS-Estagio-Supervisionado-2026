@@ -12,7 +12,14 @@ test("rota de autenticação expõe somente cadastro público de paciente", () =
 		.filter((camada) => camada.route)
 		.map((camada) => camada.route.path);
 
-	assert.deepEqual(caminhos, ["/", "/", "/cadastro", "/logout"]);
+	assert.deepEqual(caminhos, [
+		"/",
+		"/",
+		"/cadastro",
+		"/logout",
+		"/recuperar-senha",
+		"/redefinir-senha",
+	]);
 	const cadastro = authRouter.stack.find(
 		(camada) => camada.route?.path === "/cadastro",
 	);

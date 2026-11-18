@@ -1,21 +1,42 @@
+import dotenv from "dotenv";
+dotenv.config({ override: true });
 import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
-	host: process.env.SMTP_HOST,
-	port: Number(process.env.SMTP_PORT) || 587,
-	secure: false,
-	auth: {
-		user: process.env.SMTP_USER,
-		pass: process.env.SMTP_PASS,
-	},
-});
+function cleanEnv(val) {
+	if (typeof val !== "string") return "";
+	return val.replace(/^["']|["']$/g, "").trim();
+}
+
+function criarTransporter() {
+	dotenv.config({ override: true });
+
+	const host = cleanEnv(process.env.SMTP_HOST) || "smtp.email.sa-saopaulo-1.oci.oraclecloud.com";
+	const port = Number(cleanEnv(process.env.SMTP_PORT)) || 587;
+	const user = cleanEnv(process.env.SMTP_USER);
+	const pass = cleanEnv(process.env.SMTP_PASS);
+
+	console.log(`[EMAIL SMTP CONFIG] Host: ${host}:${port} | User: ${user ? user.substring(0, 20) + "..." : "VAZIO"} (tam ${user.length}) | Pass definida: ${Boolean(pass)} (tam ${pass.length})`);
+
+	return nodemailer.createTransport({
+		host,
+		port,
+		secure: port === 465,
+		auth: {
+			user,
+			pass,
+		},
+	});
+}
 
 export async function enviarEmailRedefinicaoSenha(destinatario, token) {
-	const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+	const frontendUrl = cleanEnv(process.env.FRONTEND_URL) || "http://localhost:3000";
+	const emailFrom = cleanEnv(process.env.EMAIL_FROM) || "naoresponda@sagesistemas.com.br";
 	const link = `${frontendUrl}/redefinir-senha?token=${token}`;
 
+	const transporter = criarTransporter();
+
 	await transporter.sendMail({
-		from: `"Clínica SAGE" <${process.env.EMAIL_FROM}>`,
+		from: `"Clínica SAGE" <${emailFrom}>`,
 		to: destinatario,
 		subject: "Redefinição de senha — Clínica SAGE",
 		html: `
