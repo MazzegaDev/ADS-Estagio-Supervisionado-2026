@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useContext } from "react";
+import { useState, useContext, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
 import appContexto, { ContextProvider, ehAdministrador } from "../context/appContext";
 import StatusConexaoHeader from "../components/statusConexao/StatusConexaoHeader";
+import TourSistema from "../../components/TourSistema";
 
 //Import dos icones da biblioteca lucide-react, que sao utilizados no menu lateral
 import {
@@ -33,6 +34,7 @@ import {
 
 function AdminLayoutContent({ children }) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
+	const abrirSidebarParaTour = useCallback(() => setSidebarOpen(true), []);
 	const { user, logout } = useContext(appContexto);
 	const pathname = usePathname();
 	const usuarioAdmin = ehAdministrador(user);
@@ -77,6 +79,7 @@ function AdminLayoutContent({ children }) {
 					name: "Insumos",
 					href: "/adm/insumos",
 					icon: Package,
+					tour: "insumos",
 				},
 				{
 					name: "Serviços",
@@ -97,6 +100,7 @@ function AdminLayoutContent({ children }) {
 					name: "Pacientes",
 					href: "/adm/pacientes",
 					icon: UserCircle,
+					tour: "pacientes",
 				},
 			],
 		},
@@ -117,21 +121,25 @@ function AdminLayoutContent({ children }) {
 					name: "Atendimentos",
 					href: "/adm/atendimentos",
 					icon: History,
+					tour: "atendimentos",
 				},
 				{
 					name: "Financeiro",
 					href: "/adm/financeiro",
 					icon: DollarSign,
+					tour: "financeiro",
 				},
 				{
 					name: "Agendamentos",
 					href: "/adm/agendamentos",
 					icon: CalendarDays,
+					tour: "agendamentos",
 				},
 				{
 					name: "Avaliações",
 					href: "/adm/avaliacao",
 					icon: ClipboardCheck,
+					tour: "avaliacoes",
 				},
 			],
 		},
@@ -142,6 +150,7 @@ function AdminLayoutContent({ children }) {
 					name: "Agendamentos",
 					href: "/adm/relatorios/agendamentos",
 					icon: BarChart3,
+					tour: "relatorios",
 				},
 				{
 					name: "Atendimentos",
@@ -177,6 +186,7 @@ function AdminLayoutContent({ children }) {
 					name: "Evolução de Clientes",
 					href: "/adm/relatorios/evolucoes",
 					icon: Activity,
+					tour: "evolucoes",
 				},
 			],
 		},
@@ -314,6 +324,7 @@ function AdminLayoutContent({ children }) {
 											<Link
 												key={item.href}
 												href={item.href}
+												data-tour={item.tour}
 												onClick={() => setSidebarOpen(false)}
 												className={`
 													group
@@ -378,6 +389,8 @@ function AdminLayoutContent({ children }) {
 
 						{/* Área direita com status, usuário e botão de logout */}
 						<div className="ml-auto flex items-center gap-3 sm:gap-4">
+							<TourSistema onTourStart={abrirSidebarParaTour} />
+
 							{/* Status de Conexão em Tempo Real */}
 							<StatusConexaoHeader />
 

@@ -1,0 +1,92 @@
+.sage-tour-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	border: 1px solid #eadbd7;
+	border-radius: 0.625rem;
+	background: #fff;
+	padding: 0.45rem 0.7rem;
+	color: #8b5f5b;
+	font: 600 0.75rem/1.2 Arial, Helvetica, sans-serif;
+	cursor: pointer;
+	transition:
+		background-color 160ms ease,
+		border-color 160ms ease,
+		color 160ms ease;
+}
+
+.sage-tour-trigger:hover {
+	border-color: #b9827d;
+	background: #fcf0ee;
+	color: #514743;
+}
+
+.sage-tour-trigger:focus-visible {
+	outline: 2px solid #b9827d;
+	outline-offset: 2px;
+}
+
+.driver-popover.sage-tour-popover {
+	box-sizing: border-box;
+	max-width: min(360px, calc(100vw - 32px));
+	border: 1px solid #eadbd7;
+	border-radius: 14px;
+	padding: 18px;
+	color: #514743;
+	font-family: Arial, Helvetica, sans-serif;
+	box-shadow: 0 12px 36px rgb(61 41 39 / 20%);
+}
+
+.sage-tour-popover .driver-popover-title {
+	padding-right: 1.5rem;
+	color: #8b5f5b;
+	font-size: 1rem;
+	line-height: 1.4;
+}
+
+.sage-tour-popover .driver-popover-description {
+	margin-top: 0.5rem;
+	color: #514743;
+	font-size: 0.875rem;
+	line-height: 1.55;
+}
+
+.sage-tour-popover .driver-popover-progress-text {
+	color: #8b7b76;
+	font-size: 0.75rem;
+}
+
+.sage-tour-popover .driver-popover-footer-btn {
+	border: 1px solid #eadbd7;
+	border-radius: 8px;
+	padding: 0.45rem 0.65rem;
+	color: #8b5f5b;
+	font: 600 0.75rem/1.2 Arial, Helvetica, sans-serif;
+}
+
+.sage-tour-popover .driver-popover-footer-btn:hover,
+.sage-tour-popover .driver-popover-footer-btn:focus-visible {
+	background: #fcf0ee;
+}
+
+.sage-tour-popover .driver-popover-next-btn {
+	border-color: #8b5f5b;
+	background: #8b5f5b;
+	color: #fff;
+}
+
+.sage-tour-popover .driver-popover-next-btn:hover,
+.sage-tour-popover .driver-popover-next-btn:focus-visible {
+	border-color: #704945;
+	background: #704945;
+	color: #fff;
+}
+
+.sage-tour-popover .driver-popover-close-btn {
+	color: #8b7b76;
+}
+
+.sage-tour-popover .driver-popover-close-btn:hover,
+.sage-tour-popover .driver-popover-close-btn:focus-visible {
+	color: #8b5f5b;
+}
