@@ -157,7 +157,10 @@ export default function AdmPage() {
 	return (
 		<main className="mx-auto w-full max-w-[1500px] px-5 py-8 text-[#514743] sm:px-8 sm:py-10 lg:px-12 lg:py-12">
 			{/* Cabeçalho de Boas-Vindas */}
-			<header className="flex flex-col gap-6 border-b border-[#eadbd7] pb-8 sm:flex-row sm:items-center sm:justify-between sm:pb-8">
+			<header
+				data-tour="inicio"
+				className="flex flex-col gap-6 border-b border-[#eadbd7] pb-8 sm:flex-row sm:items-center sm:justify-between sm:pb-8"
+			>
 				<div>
 					<p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b5f5b]">
 						Painel de Controle
@@ -182,7 +185,11 @@ export default function AdmPage() {
 			</header>
 
 			{/* Ações Rápidas Operacionais */}
-			<section className="py-6 border-b border-[#eadbd7]" aria-label="Ações rápidas">
+			<section
+				data-tour="acoes-rapidas"
+				className="py-6 border-b border-[#eadbd7]"
+				aria-label="Ações rápidas"
+			>
 				<h2 className="text-xs font-semibold uppercase tracking-wider text-[#8b7b76] mb-3">
 					Ações Rápidas do Dia a Dia
 				</h2>
@@ -275,6 +282,7 @@ export default function AdmPage() {
 			</section>
 
 			<section
+				data-tour="indicadores"
 				className="grid grid-cols-2 py-4 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4"
 				aria-label="Indicadores de serviços"
 			>
